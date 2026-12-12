@@ -955,3 +955,27 @@ kbd { font: 600 11px 'JetBrains Mono', monospace; background: var(--t2); border:
 .tipw::before { content: ''; position: absolute; right: 18px; bottom: calc(100% + 3px); border: 5px solid transparent; border-top-color: var(--am, #ffb547); opacity: 0; transition: opacity .15s; z-index: 5; }
 .tipw:hover::after, .tipw:focus-within::after { opacity: 1; transform: none; }
 .tipw:hover::before, .tipw:focus-within::before { opacity: 1; }
+
+/* ---------- Version téléphone (js/mobile.js) : intro, puis invitation à jouer sur PC ---------- */
+body.is-mobile { overflow: auto; }
+body.is-mobile > *:not(.mob):not(.mob-video):not(#cine) { display: none !important; }
+.mob { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px; box-sizing: border-box;
+  background: radial-gradient(120% 70% at 50% 0%, rgba(255, 181, 71, .14), transparent 60%), var(--bg); color: var(--ink); }
+.mob-carte { width: 100%; max-width: 440px; display: grid; gap: 18px; text-align: center; animation: mobIn .6s ease-out; }
+@keyframes mobIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.mob h1 { margin: 0; font: 700 clamp(48px, 16vw, 76px)/1 'Chakra Petch', sans-serif; letter-spacing: .18em; color: var(--ink); text-shadow: 0 0 28px rgba(255, 181, 71, .35); }
+.mob-pitch { margin: 0; font: 16px/1.55 'IBM Plex Sans', sans-serif; color: var(--mut); }
+.mob-pc { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; text-align: left; padding: 14px 16px;
+  border: 1px solid var(--ln2); border-radius: 10px; background: var(--t1); }
+.mob-pc svg { width: 56px; fill: none; stroke: var(--am); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.mob-pc p { margin: 0; font: 15px/1.5 'IBM Plex Sans', sans-serif; }
+.mob-pc b { color: var(--am); }
+.mob-invite { margin: 0; font: 16px/1.5 'IBM Plex Sans', sans-serif; }
+.mob-invite b { font: 700 20px 'JetBrains Mono', monospace; color: var(--mi); }
+.mob-invite span { color: var(--mut); font-size: 14px; }
+.mob-btns { display: grid; gap: 10px; }
+.mob-btns .btn { font-size: 16px; min-height: 48px; padding: 12px 18px; }
+.mob-video { position: fixed; inset: 0; z-index: 60; background: #000; display: grid; place-items: center; }
+.mob-video video { width: 100%; max-height: 100%; background: #000; }
+.mob-x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 1; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .14); color: #fff; font-size: 20px; cursor: pointer; }

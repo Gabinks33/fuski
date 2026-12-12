@@ -46,6 +46,7 @@
     ['ordi-mk3', 'Palier Mk III : fusée avec ordinateur de bord (pilote d’ascension, touche O)'],
     ['pose-givre-mk3', 'Palier Mk III : pose sur Givre avec gyroscope et pieds amortis'],
     ['palier4', 'Palier Mk IV : Tour haute finie, Cœur magnétique à ouvrir'],
+    ['avis-pose', 'Hangar : avis de Muski quand le moteur du haut est trop faible pour se poser'],
     ['arche-mk4', 'Palier Mk IV : deux modules vers l’Arche (soute double, pinces)'],
     ['vol', 'Vol : orbite de Garock et retour'],
     ['station', 'Station de Zéro : jeu Apesanteur'],
@@ -137,6 +138,8 @@
         readyRocket(S, ROCK.opaline.slice(0, -1).concat(['ordi', 'nacelle'])); break;
       case 'pose-givre-mk3': S = base(3); S.vitrine = { fossile: 1, lampe: 1, cristal: 1 }; conquer(S, WORLDS_BEFORE.givre);
         S.mission = { dest: 'givre', mk: 3, left: 0, stages: F.mkStages(['eclair', 'resM', 'kit', 'gyro', 'piedsAm', 'nacelle']).map(s => ({ keys: s.keys.slice(), fuel: s.fuel })), inj: 'Bon' }; break;
+      case 'avis-pose': S = base(3); S.vitrine = { fossile: 1, lampe: 1, cristal: 1 }; conquer(S, ['opaline', 'ocre', 'givre']);
+        ['nacelle', 'kit', 'eclair', 'etincelle', 'rafale', 'methane', 'tonnerre', 'resS', 'resM', 'resL', 'resX', 'legM', 'legL', 'decoupleur', 'coiffe', 'ailerons', 'pieds', 'parachute', 'bouclier'].forEach(k => { S.parts[k] = 4; }); break;
       case 'palier4': S = base(3); S.vitrine = { fossile: 1, lampe: 1, cristal: 1 }; S.liftLv = 3; conquer(S, ['opaline', 'ocre', 'givre', 'brasier']);
         S.silos.alliage = 200; S.silos.puce = 60; S.guideAt = F.GUIDE_INS[2].at; break;
       case 'arche-mk4': S = base(3); S.vitrine = { fossile: 1, lampe: 1, cristal: 1 }; conquer(S, WORLDS_BEFORE.arche); Object.keys(F.TECH).forEach(id => { S.tech.done[id] = 1; }); F.applyTech(S);
@@ -184,6 +187,7 @@
     switch (id) {
       case 'base': UI.goStop(3, true); say('base du début. Rien n’est sauvegardé.'); break;
       case 'palier3': UI.goStop(4, true); say('palier Mk III : les Réservoirs sont finis, creuse le puits jusqu’à −110 m. Rien n’est sauvegardé.'); break;
+      case 'avis-pose': UI.goStop(2, true); act('hangar'); say('monte une fusée pour Brasier avec un Éclair tout en haut : je te dirai si on peut se poser. Rien n’est sauvegardé.'); break;
       case 'palier4': UI.goStop(4, true); say('palier Mk IV : la Tour haute est finie, creuse le puits jusqu’à −130 m. Rien n’est sauvegardé.'); break;
       case 'ordi-mk3': UI.goStop(2, true); act('launch'); say('appuie sur O : l’ordinateur de bord pilote la montée. Rien n’est sauvegardé.'); break;
       case 'arche-mk4': act('launch:arche'); toOrbit(); break;
