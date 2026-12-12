@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fuski</title>
+<meta name="description" content="Fuski : creuse Garock, reconstruis le pas de tir et pars à la conquête du système.">
+<link rel="stylesheet" href="fonts.css"><!-- polices hébergées avec le jeu (avant : Google Fonts) -->
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Crect width=%2234%22 height=%2234%22 rx=%227%22 fill=%22%230f1513%22/%3E%3Ccircle cx=%2217%22 cy=%224%22 r=%222.2%22 fill=%22%23ffb547%22/%3E%3Crect x=%224%22 y=%228%22 width=%2226%22 height=%2220%22 rx=%226%22 fill=%22%23dbe7e1%22/%3E%3Crect x=%228%22 y=%2213%22 width=%2218%22 height=%228%22 rx=%224%22 fill=%22%230f1513%22/%3E%3Ccircle cx=%2213%22 cy=%2217%22 r=%222%22 fill=%22%2346e0a0%22/%3E%3Ccircle cx=%2221%22 cy=%2217%22 r=%222%22 fill=%22%2346e0a0%22/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="app">
+  <nav id="alti" aria-label="Altimètre : aller à une altitude"></nav>
+  <main id="world" tabindex="-1">
+    <section id="sec-orbite" class="layer"></section>
+    <section id="sec-surface" class="layer"></section>
+    <section id="sec-sous" class="layer"></section>
+  </main>
+  <header id="hud"></header>
+  <aside id="pane" hidden></aside>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="modal" hidden></div>
+  <input type="file" id="importf" accept=".json,application/json" hidden>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="muski" viewBox="0 0 34 34">
+      <line x1="17" y1="2" x2="17" y2="8" stroke="#dbe7e1" stroke-width="1.5"/>
+      <circle cx="17" cy="3" r="2.2" fill="#ffb547"/>
+      <rect x="3" y="8" width="28" height="22" rx="6" fill="#dbe7e1"/>
+      <rect x="7" y="13" width="20" height="9" rx="4" fill="#0f1513"/>
+      <circle cx="13" cy="17.5" r="2" fill="#46e0a0"/>
+      <circle cx="21" cy="17.5" r="2" fill="#46e0a0"/>
+      <rect x="9" y="30" width="5" height="4" rx="1" fill="#9fb3aa"/>
+      <rect x="20" y="30" width="5" height="4" rx="1" fill="#9fb3aa"/>
+    </symbol>
+    <pattern id="rock" width="14" height="14" patternUnits="userSpaceOnUse">
+      <rect width="14" height="14" fill="transparent"/>
+      <circle cx="3" cy="4" r="1.2" fill="#000" fill-opacity=".22"/>
+      <circle cx="10" cy="10" r="1.6" fill="#000" fill-opacity=".18"/>
+      <circle cx="11" cy="3" r=".8" fill="#fff" fill-opacity=".06"/>
+    </pattern>
+  </defs>
+</svg>
+
+<script src="js/data.js"></script>
+<script src="js/paliers.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/state.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/flight.js"></script>
+<script src="js/station.js"></script>
+<script src="js/scenario.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/confins/socle.js"></script>
+<script src="js/confins/monde.js"></script>
+<script src="js/confins/modules.js"></script>
+<script src="js/confins/pouvoirs.js"></script>
+<script src="js/confins/rendu.js"></script>
+<script src="js/confins/sequences.js"></script>
+<script src="js/confins/infini.js"></script>
+<script src="js/confins/ecrans.js"></script>
+<script src="js/confins/niveaux/faille.js"></script>
+<script src="js/confins/mondes/m2.js"></script>
+<script src="js/confins/mondes/m3.js"></script>
+<script src="js/confins/mondes/m4.js"></script>
+<script src="js/confins/mondes/m5.js"></script>
+<script src="js/confins/mondes/m6.js"></script>
+<script src="js/confins/mondes/m7.js"></script>
+<script src="js/confins/outro.js"></script>
+<script src="js/trait-acces.js"></script>
+<script src="js/fin.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

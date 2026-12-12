@@ -1,0 +1,144 @@
+/* Le trait de Muski.
+   Le pupitre autour (barres, commandes, bilan) suit la DA de Fuski, « Terminal Aube » :
+   graphite, encre verte, actions en ambre, Chakra Petch / JetBrains Mono / IBM Plex Sans.
+   Seul l'écran du milieu est une ardoise dessinée à la craie (le jeu lui-même). */
+:root {
+  color-scheme: dark;
+  --bg: #070a09; --t0: #0a0e0d; --t1: #0f1513; --t2: #131c19;
+  --ln: #22302b; --ln2: #2f433b;
+  --ink: #dbe7e1; --mut: #7d948a; --dim: #4d6158;
+  --am: #ffb547; --mi: #46e0a0; --re: #ff5d5d; --cy: #5cc8f0;
+  --craie-police: "Segoe Print", "Bradley Hand", "Comic Sans MS", "Chalkboard SE", cursive;
+  --titre: 'Chakra Petch', 'Segoe UI', sans-serif;
+  --mono: 'JetBrains Mono', Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.5 'IBM Plex Sans', system-ui, sans-serif;
+  user-select: none;
+}
+button { font: inherit; }
+.cache { display: none !important; }
+.craie { font-family: var(--craie-police); }
+
+/* ----- Le pupitre ----- */
+#cadre {
+  --larg: min(calc(100vw - 48px), calc((100vh - 150px) * 16 / 9));
+  width: calc(var(--larg) + 28px);
+  padding: 0 14px;
+  background: var(--t1);
+  border: 1px solid var(--ln2);
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .5);
+}
+.barre { display: flex; align-items: center; gap: 12px; height: 62px; }
+.barre.bas { height: 70px; }
+.titres { flex: 1; min-width: 0; }
+.titres small, .barre small { display: block; font: 600 10px var(--mono); color: var(--dim); letter-spacing: .1em; }
+#titre { display: block; font: 700 clamp(15px, 1.8vw, 20px)/1.15 var(--titre); letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score { display: flex; align-items: center; gap: 12px; }
+#etoilesNiveau span { font-size: 22px; letter-spacing: 2px; }
+#etoilesNiveau .on { color: var(--am); text-shadow: 0 0 8px rgba(255, 181, 71, .5); }
+#etoilesNiveau .off { color: var(--ln2); }
+#etoilesNiveau.pulse { animation: pulse .5s ease; }
+#eclatInd { font-size: 20px; color: var(--ln2); }
+#eclatInd.pris { color: var(--cy); text-shadow: 0 0 8px rgba(92, 200, 240, .7); }
+#totalCarte { display: grid; grid-template-columns: auto auto; gap: 0 8px; align-items: baseline; text-align: right; }
+#totalCarte b { font: 700 18px var(--titre); color: var(--am); }
+#totalCarte b.cy { color: var(--cy); }
+@keyframes pulse { 50% { transform: scale(1.25); } }
+
+#cadre.modeCarte .seulNiveau { display: none !important; }
+#cadre.modeNiveau .seulCarte { display: none !important; }
+
+/* ----- L'écran : l'ardoise ----- */
+.ecran {
+  position: relative; width: var(--larg); aspect-ratio: 16 / 9;
+  border: 1px solid var(--ln2); border-radius: 6px; overflow: hidden; background: #26302d;
+}
+/* repères d'angle, comme un viseur d'ordinateur de bord */
+.ecran::before, .ecran::after { content: ''; position: absolute; width: 18px; height: 18px; pointer-events: none; z-index: 2; border-color: rgba(255, 181, 71, .55); border-style: solid; }
+.ecran::before { top: 6px; left: 6px; border-width: 2px 0 0 2px; }
+.ecran::after { bottom: 6px; right: 6px; border-width: 0 2px 2px 0; }
+canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+#cadre.modeCarte canvas { cursor: default; }
+#cadre.modeCarte canvas.survol { cursor: pointer; }
+
+/* Bandeau d'entrée, écrit à la craie sur l'ardoise (fait partie du jeu) */
+#banniere { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; opacity: 0; color: #f1f4ef; text-shadow: 0 0 12px rgba(255, 255, 255, .25); }
+#banniere .n { font-size: clamp(18px, 2.6vw, 30px); opacity: .8; }
+#banniere .nom { font-size: clamp(30px, 5.5vw, 64px); }
+#banniere.anim { animation: banniere 2.1s ease forwards; }
+@keyframes banniere { 0% { opacity: 0; transform: scale(.92) rotate(-2deg); } 14% { opacity: 1; transform: scale(1) rotate(-1deg); } 72% { opacity: 1; } 100% { opacity: 0; transform: scale(1.03) rotate(-1deg); } }
+
+/* ----- Bilan : une fiche du jeu, avec son tampon ----- */
+#bilan { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(3, 5, 5, .6); padding: 16px; z-index: 3; }
+.fiche { background: var(--t1); border: 1px solid var(--ln2); border-radius: 10px; padding: 20px 22px; width: min(460px, 100%); box-shadow: 0 20px 50px rgba(0, 0, 0, .5); animation: tin .25s ease-out; }
+@keyframes tin { from { opacity: 0; transform: translateY(8px); } }
+.lbl { display: block; font: 600 10px var(--mono); color: var(--dim); letter-spacing: .1em; margin-bottom: 8px; }
+.stamp { display: inline-block; font: 700 28px var(--titre); letter-spacing: .06em; border: 3px solid currentColor; border-radius: 6px; padding: 2px 14px; margin-bottom: 14px; transform: rotate(-3deg); }
+.stamp.good { color: var(--mi); }
+#bilanListe { list-style: none; padding: 0; margin: 0 0 12px; }
+#bilanListe li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; border: 1px solid var(--ln); border-radius: 6px; background: var(--t0); font-size: 14px; opacity: 0; transform: translateY(6px); transition: opacity .25s, transform .25s; }
+#bilanListe li.montre { opacity: 1; transform: none; }
+#bilanListe .gros { flex: none; width: 22px; text-align: center; font-size: 20px; line-height: 1; }
+#bilanListe .on .gros { color: var(--am); text-shadow: 0 0 8px rgba(255, 181, 71, .6); }
+#bilanListe .off { color: var(--mut); }
+#bilanListe .off .gros { color: var(--ln2); }
+#bilanListe .montre.on .gros { animation: pop .45s ease; }
+#bilanListe .nouveau { margin-left: auto; font: 700 10px var(--mono); letter-spacing: .08em; color: #1a1206; background: var(--am); border-radius: 3px; padding: 2px 6px; }
+@keyframes pop { 0% { transform: scale(.2); } 60% { transform: scale(1.4); } 100% { transform: scale(1); } }
+.badge { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--cy); background: rgba(92, 200, 240, .07); border-radius: 0 6px 6px 0; font-size: 13.5px; }
+.choix { display: flex; gap: 6px; flex-wrap: wrap; }
+.etoileVolante { position: fixed; z-index: 10; color: var(--am); font-size: 28px; pointer-events: none; text-shadow: 0 0 12px rgba(255, 181, 71, .9); transition: transform .75s cubic-bezier(.5, -0.3, .6, 1), opacity .75s; }
+
+/* ----- Boutons du jeu ----- */
+.btn { font: 600 13px var(--titre); color: #1a1206; background: var(--am); border: 0; border-radius: 5px; padding: 8px 14px; cursor: pointer; min-height: 36px; }
+.btn.g { background: transparent; color: var(--ink); border: 1px solid var(--ln2); }
+.btn.g:hover { border-color: var(--am); }
+.btn:not(.g):hover:not(:disabled) { filter: brightness(1.08); }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+.btn:focus-visible, .ico:focus-visible { outline: 2px solid var(--am); outline-offset: 2px; }
+.ico { width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; font: 600 22px/1 var(--titre); color: var(--ink); background: var(--t0); border: 1px solid var(--ln2); border-radius: 6px; cursor: pointer; }
+.ico:hover:not(:disabled) { border-color: var(--am); color: var(--am); }
+.ico:disabled { opacity: .35; cursor: not-allowed; }
+.ico.relance { color: var(--am); border-color: var(--am); box-shadow: 0 0 10px rgba(255, 181, 71, .35); animation: pulse 1s ease infinite; }
+.lacher { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; font-size: 14px; letter-spacing: .06em; }
+.lacher kbd { font: 600 10px var(--mono); border: 1px solid rgba(26, 18, 6, .35); border-radius: 3px; padding: 0 4px; letter-spacing: 0; }
+.actions { display: flex; align-items: center; gap: 8px; }
+
+/* Jauge de craie */
+#craie { display: flex; align-items: center; gap: 10px; }
+.jauge { position: relative; width: clamp(100px, 14vw, 190px); height: 8px; background: var(--ln); border-radius: 4px; }
+#batonIn { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--mi); box-shadow: 0 0 8px rgba(70, 224, 160, .4); transition: width .12s; }
+#craie.bloquee #batonIn { background: var(--dim); box-shadow: none; }
+#batonSeuil { position: absolute; top: -5px; bottom: -5px; width: 2px; background: var(--am); box-shadow: 0 0 6px var(--am); }
+#batonSeuil::before { content: '★'; position: absolute; top: -15px; left: -5px; font-size: 11px; color: var(--am); }
+#encreNb { min-width: 66px; font: 600 13px var(--mono); color: var(--ink); }
+
+/* Consigne : comme les bulles du jeu */
+#msg { flex: 1; min-width: 0; background: var(--t0); border: 1px solid var(--ln2); border-radius: 8px; padding: 6px 12px; font-size: 13px; line-height: 1.3; max-height: 50px; overflow: hidden; }
+
+/* Choix de l'encre */
+#encres { display: flex; gap: 4px; }
+#encres button { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 10px; background: var(--t0); border: 1px solid var(--ln2); border-radius: 6px; color: var(--mut); font: 600 12px var(--titre); cursor: pointer; }
+#encres button span { display: flex; flex-direction: column; line-height: 1.1; text-align: left; }
+#encres button small { font: 600 9px var(--mono); color: var(--dim); letter-spacing: .04em; }
+#encres button:hover { border-color: var(--am); }
+#encres button.actif { color: var(--ink); border-color: var(--am); box-shadow: 0 0 0 1px var(--am) inset; }
+#encres .bt { width: 6px; height: 22px; border-radius: 2px; transform: rotate(20deg); }
+#encres .bt.blanc { background: #eef3ff; }
+#encres .bt.rose { background: #ff8fcf; }
+
+/* Carte : changer de monde */
+.nav { display: flex; align-items: center; gap: 10px; }
+#points { display: flex; gap: 6px; }
+#points button { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--ln2); padding: 0; cursor: pointer; background: var(--t0); }
+#points button.actif { background: var(--am); border-color: var(--am); box-shadow: 0 0 6px var(--am); }
+#points button.vide { opacity: .45; }
+#noteCarte { flex: 1; text-align: right; font: 12px var(--mono); color: var(--mut); }
+
+@media (max-height: 560px) { .barre { height: 50px; } .barre.bas { height: 56px; } .ico { width: 34px; height: 34px; } #msg { font-size: 12px; } }

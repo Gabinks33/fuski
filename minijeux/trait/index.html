@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuski · Le trait de Muski</title>
+<link rel="stylesheet" href="../../fonts.css"><!-- polices hébergées avec le jeu (avant : Google Fonts) -->
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Le pupitre est dans la DA de Fuski (« Terminal Aube ») ; seul l'écran du milieu est une ardoise à la craie. -->
+<div id="cadre" class="modeCarte">
+
+  <div class="barre haut">
+    <button id="bNiveaux" class="ico seulNiveau" title="Retour à la carte (Échap)" aria-label="Retour à la carte">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 18 L9 9 L14 13 L20 5"/></g><g fill="currentColor"><circle cx="4" cy="18" r="2"/><circle cx="9" cy="9" r="2"/><circle cx="14" cy="13" r="2"/><circle cx="20" cy="5" r="2.4"/></g></svg>
+    </button>
+    <div class="titres">
+      <small id="surtitre">MINI-JEU · LE TRAIT DE MUSKI</small>
+      <b id="titre">Le trait de Muski</b>
+    </div>
+    <div class="score">
+      <span id="etoilesNiveau" class="seulNiveau"></span>
+      <span id="eclatInd" class="seulNiveau" title="Éclat du Signal">◇</span>
+      <span id="totalCarte" class="seulCarte"><small>ÉTOILES</small><b id="totalEtoiles">0</b><small>ÉCLATS</small><b id="totalEclats" class="cy">0</b></span>
+    </div>
+  </div>
+
+  <div class="ecran">
+    <canvas id="c" width="960" height="540"></canvas>
+    <div id="banniere" class="craie" aria-live="polite"><div class="n"></div><div class="nom"></div></div>
+    <div id="bilan" class="cache" role="dialog" aria-label="Bilan du niveau">
+      <div class="fiche">
+        <small id="bilanTitre" class="lbl"></small>
+        <div class="stamp good">ARRIVÉ</div>
+        <ul id="bilanListe"></ul>
+        <p id="bilanBadge" class="badge cache">Badge « Trait unique » : niveau fini en un seul trait.</p>
+        <div class="choix">
+          <button id="bSuivant" class="btn">Niveau suivant</button>
+          <button id="bRejouer" class="btn g">Rejouer</button>
+          <button id="bBilanNiveaux" class="btn g">Carte</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="barre bas">
+    <!-- Niveau : la jauge de craie, la consigne, les commandes -->
+    <div id="craie" class="seulNiveau" title="Craie restante. Le repère ambre : tant que la jauge reste à sa droite, l'étoile d'économie est gagnable.">
+      <small>CRAIE</small>
+      <div class="jauge"><div id="batonIn"></div><div id="batonSeuil"></div></div>
+      <span id="encreNb"></span>
+    </div>
+    <!-- Choix de l'encre (niveaux à plusieurs encres, à partir d'Opaline) -->
+    <div id="encres" class="seulNiveau cache" title="Choisir l'encre du prochain trait (touches 1 et 2)">
+      <button data-e="normale" class="actif"><i class="bt blanc"></i><span>Craie<small>1</small></span></button>
+      <button data-e="ressort"><i class="bt rose"></i><span>Ressort<small id="nbRessort">×1,5</small></span></button>
+    </div>
+    <div id="msg" class="seulNiveau"></div>
+    <div class="actions seulNiveau">
+      <button id="bUndo" class="ico" title="Gommer le dernier trait (Z)" aria-label="Gommer le dernier trait" disabled>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M15.5 3.5l5 5-10 10H5.5l-2-2 12-13z"/><path d="M9 10l5 5"/><path d="M11 18.5h10"/></g></svg>
+      </button>
+      <button id="bReset" class="ico" title="Recommencer : efface tous les traits (R)" aria-label="Recommencer">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4v4h-4"/></g></svg>
+      </button>
+      <button id="bRetry" class="ico cache" title="Remonter Muski dans la trappe, tes traits restent (M)" aria-label="Remonter Muski">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V6"/><path d="M6 11l6-6 6 6"/></g></svg>
+      </button>
+      <button id="bGo" class="btn lacher" title="Lâcher Muski (Espace)">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16"/><path d="M12 8v11"/><path d="M7 14l5 5 5-5"/></g></svg>
+        <span>LÂCHER</span><kbd>Espace</kbd>
+      </button>
+    </div>
+    <!-- Carte : changer de monde -->
+    <div class="nav seulCarte">
+      <button id="bPrec" class="ico" title="Monde précédent (←)" aria-label="Monde précédent">‹</button>
+      <div id="points"></div>
+      <button id="bSuiv" class="ico" title="Monde suivant (→)" aria-label="Monde suivant">›</button>
+    </div>
+    <div id="noteCarte" class="seulCarte"></div>
+  </div>
+
+</div>
+<script src="js/moteur.js"></script>
+<script src="js/niveaux/m1.js"></script>
+<script src="js/niveaux/m2.js"></script>
+<script src="js/jeu.js"></script>
+</body>
+</html>

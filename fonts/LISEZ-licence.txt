@@ -1,0 +1,8 @@
+Polices de Fuski, copiees depuis Google Fonts le 12/12/2026 (format woff2, sous-ensembles latin, latin etendu et grec).
+
+- Chakra Petch : Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch)
+- JetBrains Mono : Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+- IBM Plex Sans : Copyright 2017 IBM Corp. (https://github.com/IBM/plex)
+
+Toutes trois sont sous licence SIL Open Font License 1.1 : https://openfontlicense.org
+On peut les utiliser, les copier et les distribuer avec le jeu, gratuitement ; on ne peut pas les vendre seules.
