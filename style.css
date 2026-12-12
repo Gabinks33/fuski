@@ -46,15 +46,15 @@ h2, h3 { font-family: 'Chakra Petch', sans-serif; margin: 0; line-height: 1.1; }
 /* HUD */
 #hud { position: fixed; top: 10px; left: calc(var(--alti) + 12px); right: 12px; display: flex; gap: 10px; align-items: flex-start; pointer-events: none; z-index: 5; }
 #hud > * { pointer-events: auto; }
-.hm { display: flex; gap: 10px; align-items: center; background: rgba(10, 14, 13, .9); border: 1px solid var(--ln2); border-radius: 8px; padding: 8px 10px; min-width: 260px; max-width: 360px; backdrop-filter: blur(4px); }
+.hm { display: flex; gap: 10px; align-items: center; background: rgba(10, 14, 13, .9); border: 1px solid var(--ln2); border-radius: 8px; padding: 8px 10px; min-width: 260px; max-width: 360px; }
 .hm .av { flex: none; width: 36px; height: 36px; border: 0; background: none; padding: 0; cursor: pointer; }
 .hm b { font: 600 14px 'Chakra Petch', sans-serif; }
 .hm .st { font: 12px 'JetBrains Mono', monospace; color: var(--mut); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pb { height: 4px; background: var(--ln); border-radius: 2px; margin-top: 4px; overflow: hidden; }
 .pb i { display: block; height: 100%; width: 0; background: var(--am); }
-.say { flex: 1; background: rgba(10, 14, 13, .9); border: 1px solid var(--ln2); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; max-width: 520px; backdrop-filter: blur(4px); }
+.say { flex: 1; background: rgba(10, 14, 13, .9); border: 1px solid var(--ln2); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; max-width: 520px; }
 .say small, .goal small { display: block; font: 600 10px 'JetBrains Mono', monospace; color: var(--dim); letter-spacing: .1em; }
-.goal { background: rgba(255, 181, 71, .1); border: 1px solid rgba(255, 181, 71, .45); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; max-width: 340px; backdrop-filter: blur(4px); }
+.goal { background: rgba(255, 181, 71, .1); border: 1px solid rgba(255, 181, 71, .45); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; max-width: 340px; }
 .goal small { color: var(--am); }
 .hbtn { margin-left: auto; background: rgba(10, 14, 13, .9); border: 1px solid var(--ln2); color: var(--ink); border-radius: 8px; padding: 9px 12px; cursor: pointer; font: 600 13px 'Chakra Petch', sans-serif; min-height: 40px; }
 .hbtn:hover { border-color: var(--am); }
@@ -132,7 +132,9 @@ g.hit[data-k=world]:hover circle:first-child { stroke: #ffb547; stroke-dasharray
 #toasts { position: fixed; left: calc(var(--alti) + 50%); transform: translateX(-50%); bottom: 18px; display: grid; gap: 8px; z-index: 8; pointer-events: none; width: min(460px, 90vw); margin-left: calc(var(--alti) / -2); }
 .toast { background: var(--t1); border: 1px solid var(--am); border-radius: 8px; padding: 10px 14px; font-size: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); animation: tin .25s ease-out; }
 @keyframes tin { from { opacity: 0; transform: translateY(8px); } }
-#modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(3, 5, 5, .78); backdrop-filter: blur(3px); padding: 16px; }
+#modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(3, 5, 5, .84); padding: 16px; }
+/* fluidité (13/12/2026) : décor en pause hors de l'écran ou sous une fenêtre ; plus de flou d'arrière-plan (recalculé à chaque image) */
+.anim-off *, body.decor-pause #world * { animation-play-state: paused !important; }
 #modal[hidden] { display: none; }
 .mcard { background: var(--t1); border: 1px solid var(--ln2); border-radius: 10px; padding: 22px; width: min(520px, 100%); max-height: 90vh; overflow: auto; }
 .mcard h2 { font-size: 26px; margin-bottom: 10px; }

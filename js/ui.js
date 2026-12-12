@@ -27,32 +27,38 @@
     $('alti').innerHTML = `<div class="alti-title">ALTIMÈTRE<b>FUSKI</b></div><div class="alti-in" id="ain"><div class="rail"><i id="amark"><span id="aval"></span></i></div>${STOPS.map((s, i) => `<button class="stop" type="button" data-stop="${i}" id="stop-${s.k}"><span class="vo" id="vo-${s.k}"></span><b>${esc(s.n)}<span class="k">${i + 1}</span></b><small>${esc(s.a)}</small></button>`).join('')}</div>`;
     UI.layoutAlti();
   };
+  // fluidité (13/12/2026) : les positions des étages sont lues ici une fois (après un redessin ou un redimensionnement),
+  // et l'aiguille de l'altimètre s'en sert 5 fois par seconde sans forcer le navigateur à recalculer la page.
+  let altiTot = 1, altiYs = null;
   UI.layoutAlti = () => {
-    const w = $('world'), tot = Math.max(1, w.scrollHeight);
-    STOPS.forEach(s => { const b = $('stop-' + s.k); if (b) b.style.top = (UI.docY(s) / tot * 100) + '%'; });
+    const w = $('world'), tot = Math.max(1, w.scrollHeight), ys = STOPS.map(UI.docY);
+    altiTot = tot; altiYs = ys;
+    STOPS.forEach((s, i) => { const b = $('stop-' + s.k); if (b) b.style.top = (ys[i] / tot * 100) + '%'; });
   };
+  const setCls = (id, c) => { const e = $(id); if (e && e.className !== c) e.className = c; };
+  const setTxt = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
   UI.goStop = (i, instant) => {
     const w = $('world');
     if (instant) { w.style.scrollBehavior = 'auto'; w.scrollTop = UI.stopY(STOPS[i]); w.style.scrollBehavior = ''; }
     else w.scrollTo({ top: UI.stopY(STOPS[i]), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   UI.liveAlti = S => {
-    const w = $('world'), tot = Math.max(1, w.scrollHeight), y = w.scrollTop + w.clientHeight * 0.45;
     const m = $('amark'); if (!m) return;
-    m.style.top = (y / tot * 100) + '%';
-    const ys = STOPS.map(UI.docY);
+    if (!altiYs) UI.layoutAlti();
+    const w = $('world'), tot = altiTot, ys = altiYs, y = w.scrollTop + w.clientHeight * 0.45;
+    const top = (y / tot * 100).toFixed(2) + '%'; if (m.style.top !== top) m.style.top = top;
     let alt = STOPS[0].alt;
     for (let i = 0; i < STOPS.length - 1; i++) {
       if (y >= ys[i] && y <= ys[i + 1]) { const t = (y - ys[i]) / Math.max(1, ys[i + 1] - ys[i]); alt = STOPS[i].alt + (STOPS[i + 1].alt - STOPS[i].alt) * t; }
     }
     if (y > ys[ys.length - 1]) alt = -55 - (y - ys[ys.length - 1]) / 6;
-    $('aval').textContent = Math.abs(alt) >= 10000 ? `${fr(alt / 1000)} km` : `${alt > 0 ? '+' : ''}${fr(alt)} m`;
+    setTxt($('aval'), Math.abs(alt) >= 10000 ? `${fr(alt / 1000)} km` : `${alt > 0 ? '+' : ''}${fr(alt)} m`);
     const hot = r0 => S.T.some((T, r) => r >= r0[0] && r <= r0[1] && T > 55 && S.grid.some(c => c.r === r && c.m));
-    $('vo-galeries').className = 'vo re' + (hot([0, 3]) ? ' on' : '');
-    $('vo-profond').className = 'vo re' + (hot([4, 6]) ? ' on' : '');
+    setCls('vo-galeries', 'vo re' + (hot([0, 3]) ? ' on' : ''));
+    setCls('vo-profond', 'vo re' + (hot([4, 6]) ? ' on' : ''));
     const ch = F.CHANTIER[S.chantier.i];
-    $('vo-ciel').className = 'vo am' + (ch && (F.chReady(S) || !S.chantier.on) && S.guide >= 8 ? ' on' : '');
-    $('vo-orbite').className = 'vo am' + (S.mission && S.mission.left <= 0 ? ' on' : '');
+    setCls('vo-ciel', 'vo am' + (ch && (F.chReady(S) || !S.chantier.on) && S.guide >= 8 ? ' on' : ''));
+    setCls('vo-orbite', 'vo am' + (S.mission && S.mission.left <= 0 ? ' on' : ''));
   };
 
   /* ---------- HUD ---------- */
@@ -632,7 +638,8 @@
       <div class="mlist"><button class="btn" type="button" data-act="m-save">Sauvegarder maintenant</button>
       <button class="btn g" type="button" data-act="m-export">Exporter la sauvegarde (fichier)</button>
       <button class="btn g" type="button" data-act="m-import">Importer une sauvegarde</button>
-      <button class="btn g" type="button" data-act="m-new" style="color:var(--re)">Nouvelle partie</button></div>`;
+      <button class="btn g" type="button" data-act="m-new" style="color:var(--re)">Nouvelle partie</button></div>
+      ${F.rescueRaw && F.rescueRaw() ? `<p class="note">Une ancienne partie ne s’ouvrait plus : elle est gardée de côté dans ce navigateur. Récupère-la en fichier pour la garder ou la réimporter plus tard.</p><div class="mlist"><button class="btn g" type="button" data-act="m-rescue">Récupérer l’ancienne partie (fichier)</button></div>` : ''}`;
     if (tab === 'son') h += `<div class="snd"><label>Musique <input type="range" min="0" max="1" step="0.05" value="${F.Sfx.prefs.music}" data-snd="music"></label><label>Effets <input type="range" min="0" max="1" step="0.05" value="${F.Sfx.prefs.sfx}" data-snd="sfx"></label></div>`;
     if (tab === 'bonus') {
       const left = s => F.fmtDur(Math.max(0, s) / (F.SPEED_SHOWN || 1));

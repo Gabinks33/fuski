@@ -183,8 +183,37 @@
     if (s.profil && typeof s.profil === 'object') s.profil.pseudo = String(s.profil.pseudo || '').slice(0, 20);
     return s;
   };
-  F.save = S => { S.t = Date.now(); if (SCEN) return true; try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
-  F.load = () => { try { const s = F.deepen(F.widen(F.sanitize(JSON.parse(localStorage.getItem(KEY))))); if (F.valid(s)) return F.migrate(s); } catch (e) { } return null; };
+  /* ---------- Les sauvegardes des joueurs ne se perdent jamais d'une version à l'autre (règle du 12/12/2026) ----------
+     1. Ajout simple (nouveau champ, ressource, machine, objectif) : une valeur par défaut dans F.migrate. F.VERSION ne bouge pas.
+     2. Changement de forme (id renommé, champ déplacé ou découpé) : F.VERSION (data.js) monte de 1 et F.SAVE_UP[ancienne version]
+        transforme la sauvegarde brute. Ces étapes passent AVANT F.sanitize, qui retirerait sinon ce qu'il ne connaît plus.
+        Exemple : F.SAVE_UP[1] = s => { if (s.parts && s.parts.eclair != null) { s.parts.eclairV = s.parts.eclair; delete s.parts.eclair; } return s; };
+     3. Avant une montée de version, la sauvegarde d'origine est copiée (clé « -avant-maj »).
+     4. Une sauvegarde qui ne s'ouvre pas n'est jamais écrasée : copiée en « -secours », récupérable en fichier depuis le Profil.
+     5. Une sauvegarde plus récente que le code (vieux fichiers gardés en cache) n'est ni chargée ni écrasée : le joueur est invité à recharger. */
+  F.SAVE_UP = {};
+  F.upgrade = s => {
+    if (!s || typeof s !== 'object' || typeof s.v !== 'number') return s;
+    while (s.v < F.VERSION) { const n = s.v, up = F.SAVE_UP[n]; if (up) s = up(s) || s; s.v = n + 1; }
+    return s;
+  };
+  F.save = S => { S.t = Date.now(); if (SCEN || F.tooNew) return true; try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
+  F.load = () => {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { return null; }
+    if (!raw) return null;
+    try {
+      const j = JSON.parse(raw);
+      if (j && typeof j.v === 'number' && j.v > F.VERSION) { F.tooNew = true; return null; }
+      if (j && typeof j.v === 'number' && j.v < F.VERSION) { try { localStorage.setItem(KEY + '-avant-maj', raw); } catch (e) { } }
+      const s = F.deepen(F.widen(F.sanitize(F.upgrade(j))));
+      if (F.valid(s)) return F.migrate(s);
+    } catch (e) { }
+    try { localStorage.setItem(KEY + '-secours', raw); F.rescued = true; } catch (e) { F.tooNew = true; } // pas de place pour la copie : on n'écrase pas
+    return null;
+  };
+  // ancienne partie mise de côté (secours) : le Profil propose de la télécharger
+  F.rescueRaw = () => { try { return localStorage.getItem(KEY + '-secours'); } catch (e) { return null; } };
   // avant d'importer : la partie en cours est mise de côté (une seule copie), pour pouvoir revenir en arrière
   F.backup = () => { try { const cur = localStorage.getItem(KEY); if (cur) localStorage.setItem(KEY + '-avant-import', cur); } catch (e) { } };
   F.wipe = () => { try { localStorage.removeItem(KEY); } catch (e) { } };

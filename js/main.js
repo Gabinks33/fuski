@@ -303,10 +303,19 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 2000); UI.closeModal();
     },
     'm-import': () => $('importf').click(),
+    'm-reload': () => location.reload(),
+    // ancienne partie qui ne s'ouvrait plus : téléchargée telle quelle, pour l'importer plus tard
+    'm-rescue': () => {
+      const raw = F.rescueRaw(); if (!raw) return;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+      a.download = `fuski-ancienne-partie-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    },
     'm-new': () => UI.modal(`<h2>Nouvelle partie ?</h2><p>La partie en cours sera effacée de ce navigateur. Exporte-la d'abord si tu veux la garder.</p><div class="mlist"><button class="btn g" type="button" data-act="m-close">Annuler</button><button class="btn" type="button" data-act="m-wipe" style="background:var(--re)">Effacer et recommencer</button></div>`),
     'm-wipe': () => { F.noSave = true; F.wipe(); location.reload(); },
     'm-start': () => {
       S.intro = true; UI.closeModal(); UI.setSay(F.GUIDE[0].say); UI.goStop(2); F.save(S); dirty = true;
+      if (F.rescued) setTimeout(() => UI.toast('Ton ancienne partie ne s’ouvrait plus : elle est gardée de côté. Profil › Partie pour la récupérer.'), 1500);
       // premier objectif : un halo autour de l'épave de Muski-1
       if (S.guide === 0 && F.Cine) setTimeout(() => F.Cine.spot('[data-k="epave"]', 'Commence ici : clique l’épave'), 900);
     },
@@ -319,7 +328,9 @@
     if (!f) return;
     try {
       if (f.size > 5e6) throw new Error('taille'); // une vraie sauvegarde pèse quelques centaines de ko
-      const s = F.deepen(F.widen(F.sanitize(JSON.parse(await f.text()))));
+      const j = JSON.parse(await f.text());
+      if (j && typeof j.v === 'number' && j.v > F.VERSION) { UI.toast('Cette sauvegarde vient d\'une version plus récente du jeu : recharge la page, puis importe-la.'); return; }
+      const s = F.deepen(F.widen(F.sanitize(F.upgrade(j))));
       if (!F.valid(s)) throw new Error('format');
       F.backup();
       S = F.migrate(s); S.mis = S.mis || null;
@@ -382,7 +393,7 @@
       while (t > 0) { const d = Math.min(1, t); F.step(S, d, ev); t -= d; }
     }
     if (dirty && !UI.pressing) drawAll(false);
-    if (now - tLive > 200) { tLive = now; F.live(S); F.liveSky(); if (F.ambTick()) dirty = true; UI.liveHud(S); UI.liveAlti(S); UI.livePane(S); }
+    if (now - tLive > 200) { tLive = now; fluid(); F.live(S); F.liveSky(); if (F.ambTick()) dirty = true; UI.liveHud(S); UI.liveAlti(S); UI.livePane(S); }
     if (now - tSlow > 1000) {
       tSlow = now; checkGuide(); if (S.intro && $('modal').hidden && !F.modePleinEcran()) { flushPop(); checkTrouv(); }
       if (!S.tablette && S.intro && $('modal').hidden) { const tc = F.cell(S, F.TAB.r, F.TAB.c); if (tc && tc.dug) { S.tablette = true; F.log(S, 'Une tablette de pierre trouvée à −20 m.'); F.Sfx.play('good'); UI.modal(UI.tabletHTML(S)); dirty = true; } }
@@ -416,11 +427,27 @@
     requestAnimationFrame(frame);
   }
 
+  /* ---------- Fluidité (13/12/2026) ----------
+     Le décor compte plus de 500 petites animations SVG (lampes, gouttes, reflets, nuages…), que le navigateur redessine
+     sans la carte graphique. On ne fait tourner que celles qu'on voit : un étage hors de l'écran est mis en pause,
+     et tout le décor s'arrête quand une fenêtre, le vol, les Confins ou la fin le recouvrent. */
+  const fluid = (() => {
+    const secs = ['sec-orbite', 'sec-surface', 'sec-sous'].map($).filter(Boolean);
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('anim-off', !e.isIntersecting)), { root: $('world'), rootMargin: '200px 0px' });
+      secs.forEach(s => io.observe(s));
+    }
+    let cache = null;
+    return () => { const off = !$('modal').hidden || F.modePleinEcran(); if (off !== cache) { cache = off; document.body.classList.toggle('decor-pause', off); } };
+  })();
+
   /* ---------- Démarrage ---------- */
   drawAll(true);
   UI.goStop(2, true);
   addEventListener("load", () => { UI.layoutAlti(); if (!UI.sel) UI.goStop(2, true); });
-  if (F.SCEN && S.intro) { setTimeout(() => F.scenarioGo(F.SCEN, S, act, UI), 300); const b = document.createElement('div'); b.id = 'rapide-badge'; b.textContent = 'SCÉNARIO DE TEST · ' + F.SCEN + ' · rien n’est sauvegardé'; document.body.appendChild(b); }
+  // sauvegarde plus récente que ces fichiers (vieille version gardée par le navigateur) : on ne joue pas, on ne l'écrase pas
+  if (F.tooNew) UI.modal(`<h2>Nouvelle version de Fuski</h2><p>Ta partie a été enregistrée par une version plus récente du jeu. Recharge la page pour la retrouver (Ctrl + F5 si besoin). Rien n’a été effacé.</p><div class="mlist"><button class="btn" type="button" data-act="m-reload">Recharger</button></div>`);
+  else if (F.SCEN && S.intro) { setTimeout(() => F.scenarioGo(F.SCEN, S, act, UI), 300); const b = document.createElement('div'); b.id = 'rapide-badge'; b.textContent = 'SCÉNARIO DE TEST · ' + F.SCEN + ' · rien n’est sauvegardé'; document.body.appendChild(b); }
   else if (fresh || !S.intro) {
     // première visite : la cinématique (écran « Commencer » pour le son), puis l'accueil de Muski sans le texte tapé
     // retours de test 9 : l'intro fait partie du jeu. Elle se joue à chaque nouvelle partie (avant : une seule fois par ordinateur,
