@@ -32,7 +32,7 @@
     ACTIFS: [],        // identifiants des pouvoirs déclarés
     /* La route des balises : les 7 mondes des Confins, dans l'ordre. Un niveau s'y rattache par son champ
        « monde » (ex. monde: 'M1'). Un monde sans niveau s'affiche « Bientôt » ; « cache » = absent de la carte
-       tant que le monde précédent n'est pas fini. Conception complète : fuski-concept.html, section « Les Confins M1 à M7 ». */
+       tant que le monde précédent n'est pas fini. Conception complète : fuski-concept-valide.html, section « Les Confins M1 à M7 ». */
     MONDES: [
       { code: 'M1', monde: 'Garock', nom: 'La Faille de l’Aube', carte: { x: 262, y: 420 }, c: '#a5603a' },
       { code: 'M2', monde: 'Opaline', nom: 'La Mer de verre', carte: { x: 382, y: 262 }, c: '#c3b8ff' },

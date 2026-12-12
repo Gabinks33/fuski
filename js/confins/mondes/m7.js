@@ -2,7 +2,7 @@
 
    TOUT le monde M7 vit dans ce fichier, comme M2 à M6 : son pouvoir (PF.pouvoir), ses ennemis et son boss
    (PF.module), ses objets, son fond (champ fond), ses musiques et ses sons (F.Sfx.ajouteTheme / ajouteSon) et
-   le niveau lui-même (PF.niveau({ monde: 'M7', … })). Conception : fuski-concept.html, bloc « M7 · ??? · le Brouillon ».
+   le niveau lui-même (PF.niveau({ monde: 'M7', … })). Conception : fuski-concept-valide.html, bloc « M7 · ??? · le Brouillon ».
    Le monde est caché sur la carte tant que M6 n'est pas fini. Le jeu ne dit jamais ce qu'est ce monde.
 
    CE QUE M7 AJOUTE (lettres de grille réservées à M7 : Y o W Z)

@@ -3,7 +3,7 @@
    TOUT le monde M2 vit dans ce fichier : son pouvoir (PF.pouvoir), ses ennemis et son boss (PF.module),
    ses objets particuliers, son fond (champ fond), ses musiques et ses sons (F.Sfx.ajouteTheme / ajouteSon),
    sa réplique à la balise (champ replique), et le niveau lui-même (PF.niveau({ monde: 'M2', … })).
-   Conception : fuski-concept.html, section « Les Confins M1 à M7 », bloc M2. Guides : niveaux/faille.js
+   Conception : fuski-concept-valide.html, section « Les Confins M1 à M7 », bloc M2. Guides : niveaux/faille.js
    (format d'un niveau), pouvoirs.js (ajouter un pouvoir), sequences.js (cinématiques).
 
    CE QUE M2 AJOUTE (lettres de grille réservées à M2 : g h i j B E)

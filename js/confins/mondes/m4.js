@@ -3,7 +3,7 @@
    TOUT le monde M4 vit dans ce fichier : son pouvoir (PF.pouvoir), ses ennemis et son boss (PF.module),
    ses objets particuliers, son fond (champ fond), ses musiques et ses sons (F.Sfx.ajouteSon), sa réplique
    à la balise (champ replique), et le niveau lui-même (PF.niveau({ monde: 'M4', … })).
-   Conception : fuski-concept.html, section « Les Confins M1 à M7 », bloc M4.
+   Conception : fuski-concept-valide.html, section « Les Confins M1 à M7 », bloc M4.
 
    CE QUE M4 AJOUTE (tout est dans ce fichier, rien dans le moteur)
      physique      gravité 8,9 m/s² (0,908 × Garock) et air épais (traînée 1,5) : course et saut un peu plus courts.

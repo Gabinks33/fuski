@@ -3,7 +3,7 @@
    TOUT le monde M5 vit dans ce fichier : son pouvoir (PF.pouvoir), ses ennemis et son boss (PF.module),
    ses tuiles ou objets particuliers, son fond (champ fond), ses musiques et ses sons (F.Sfx.ajouteTheme / ajouteSon),
    sa réplique à la balise (champ replique), et le niveau lui-même (PF.niveau({ monde: 'M5', … })).
-   Conception : fuski-concept.html, section « Les Confins M1 à M7 », bloc M5. Guides : niveaux/faille.js
+   Conception : fuski-concept-valide.html, section « Les Confins M1 à M7 », bloc M5. Guides : niveaux/faille.js
    (format d'un niveau), pouvoirs.js (ajouter un pouvoir), sequences.js (cinématiques).
 
    CE QUE M5 AJOUTE (caractères de grille réservés à M5 : c d f s M N)

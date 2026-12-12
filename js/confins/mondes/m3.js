@@ -3,7 +3,7 @@
    TOUT le monde M3 vit dans ce fichier : son pouvoir (PF.pouvoir), ses ennemis et son boss (PF.module),
    ses tuiles ou objets particuliers, son fond (champ fond), ses musiques et ses sons (F.Sfx.ajouteTheme / ajouteSon),
    sa réplique à la balise (champ replique), et le niveau lui-même (PF.niveau({ monde: 'M3', … })).
-   Conception : fuski-concept.html, section « Les Confins M1 à M7 », bloc M3. Guides : niveaux/faille.js
+   Conception : fuski-concept-valide.html, section « Les Confins M1 à M7 », bloc M3. Guides : niveaux/faille.js
    (format d'un niveau), pouvoirs.js (ajouter un pouvoir), sequences.js (cinématiques).
 
    CE QUI EST PROPRE À OCRE
