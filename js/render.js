@@ -41,8 +41,8 @@
   };
   F.liveSky = () => {
     const sc = F.skyCols();
-    sc.c.forEach((c, i) => { const st = document.getElementById('sky' + i); if (st) st.setAttribute('stop-color', c); });
-    const stars = document.getElementById('sky-stars'); if (stars) stars.setAttribute('opacity', (0.15 + 0.85 * sc.night).toFixed(2));
+    sc.c.forEach((c, i) => { const st = document.getElementById('sky' + i); if (st) F.sa(st, 'stop-color', c); });
+    const stars = document.getElementById('sky-stars'); if (stars) F.sa(stars, 'opacity', (0.15 + 0.85 * sc.night).toFixed(2));
   };
   const cloud = (w) => `<ellipse cx="0" cy="0" rx="${w}" ry="${w * 0.22}"/><ellipse cx="${-w * 0.35}" cy="${-w * 0.12}" rx="${w * 0.45}" ry="${w * 0.2}"/><ellipse cx="${w * 0.3}" cy="${-w * 0.16}" rx="${w * 0.5}" ry="${w * 0.24}"/>`;
   const tuft = (x, G, i) => `<g class="amb-sway" style="${ph(3.5 + (i % 3) * 0.7, i * 1.3)}"><path d="M${x} ${G}q-3 -7 -7 -10M${x} ${G}q0 -8 1 -13M${x} ${G}q3 -6 8 -9" fill="none" stroke="${i % 2 ? '#4f7a5a' : '#5d8a63'}" stroke-width="1.6" stroke-linecap="round"/></g>`;
@@ -855,35 +855,38 @@
   const COLST = { run: '#46e0a0', faim: '#ffb547', reserve: '#c9a0ff', plein: '#ff5d5d', puits: '#5cc8f0', pause: '#8a9a92', casse: '#ff5d5d' };
   const g = id => document.getElementById(id);
   F.tempColor = T => (T > 75 ? '#ff5d5d' : T > 55 ? '#ffb547' : '#46e0a0');
+  // fluidité (13/12/2026) : on ne réécrit une valeur que si elle a changé (chaque écriture fait revérifier la page)
+  const sa = F.sa = (e, k, v) => { v = String(v); if (e.getAttribute(k) !== v) e.setAttribute(k, v); };
+  const stx = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   F.live = function (S) {
     S.T.forEach((T, r) => {
-      const h = g('ht-' + r); if (h) h.setAttribute('opacity', Math.max(0, Math.min(0.3, (T - 42) / 120)).toFixed(3));
-      const t = g('tt-' + r); if (t) { t.textContent = F.fr(T) + ' °C' + (T > 75 ? ' · 25 %' : T > 55 ? ' · 50 %' : ''); t.setAttribute('fill', F.tempColor(T)); }
+      const h = g('ht-' + r); if (h) sa(h, 'opacity', Math.max(0, Math.min(0.3, (T - 42) / 120)).toFixed(3));
+      const t = g('tt-' + r); if (t) { stx(t, F.fr(T) + ' °C' + (T > 75 ? ' · 25 %' : T > 55 ? ' · 50 %' : '')); sa(t, 'fill', F.tempColor(T)); }
     });
     const CW = F.CW;
     for (const c of S.grid) {
       if (!c.m) continue;
       const id = `${c.r}-${c.c}`, m = c.m;
-      const ms = g('ms-' + id); if (ms) ms.setAttribute('fill', COLST[m.st] || '#4d6158');
-      const mp = g('mp-' + id); if (mp) mp.setAttribute('width', ((CW - 16) * (m.p || 0)).toFixed(1));
-      const mw = g('mw-' + id); if (mw) { mw.setAttribute('width', ((CW - 16) * m.wear / 100).toFixed(1)); mw.setAttribute('fill', m.wear >= 80 ? '#ff5d5d' : '#ffb547'); }
+      const ms = g('ms-' + id); if (ms) sa(ms, 'fill', COLST[m.st] || '#4d6158');
+      const mp = g('mp-' + id); if (mp) sa(mp, 'width', ((CW - 16) * (m.p || 0)).toFixed(1));
+      const mw = g('mw-' + id); if (mw) { sa(mw, 'width', ((CW - 16) * m.wear / 100).toFixed(1)); sa(mw, 'fill', m.wear >= 80 ? '#ff5d5d' : '#ffb547'); }
       const mg = g('mg-' + id); if (mg) mg.classList.toggle('on', m.st === 'run');
     }
     const cap = F.cap(S), G = F.SURF_G;
     F.SILOS.forEach(k => {
       const el = g('sl-' + k); if (!el) return;
       const h = 106 * Math.min(1, S.silos[k] / cap);
-      el.setAttribute('y', (G - 3 - h).toFixed(1)); el.setAttribute('height', h.toFixed(1));
+      sa(el, 'y', (G - 3 - h).toFixed(1)); sa(el, 'height', h.toFixed(1));
     });
     F.CUVES.forEach(k => {
       const el = g('cv-' + k); if (!el) return;
       const h = 40 * Math.min(1, S.silos[k] / cap);
-      el.setAttribute('y', (G + 16 + 43 - h).toFixed(1)); el.setAttribute('height', h.toFixed(1));
+      sa(el, 'y', (G + 16 + 43 - h).toFixed(1)); sa(el, 'height', h.toFixed(1));
     });
     const seg = F.CHANTIER[S.chantier.i], chp = g('chp');
-    if (seg && chp) chp.setAttribute('width', (190 * (S.chantier.build ? F.chBuildP(S) : F.segProgress(S))).toFixed(1));
+    if (seg && chp) sa(chp, 'width', (190 * (S.chantier.build ? F.chBuildP(S) : F.segProgress(S))).toFixed(1));
     const rkp = g('rkp');
-    if (rkp && S.rocket) rkp.setAttribute('width', (130 * F.rocketProgress(S.rocket)).toFixed(1));
+    if (rkp && S.rocket) sa(rkp, 'width', (130 * F.rocketProgress(S.rocket)).toFixed(1));
     F.liveOrbit(S);
   };
   /* Orbite : la capsule en route vers Opaline, les navettes qui reviennent ; quai : prochaine navette. */
@@ -921,13 +924,13 @@
         const C = F.CONQ[id];
         for (const nv of S.worlds[id].nav) { const [x, y] = bez(id, Math.max(0, Math.min(1, nv.left / C.navT))); s += `<rect x="${(x - 3).toFixed(1)}" y="${(y - 3).toFixed(1)}" width="6" height="6" rx="1" fill="${C.land.mark}" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }
       }
-      od.innerHTML = s;
+      if (od._s !== s) { od._s = s; od.innerHTML = s; }
     }
     const qd = g('quai-dyn');
     if (qd) {
       const nx = F.nextNav(S), anyExt = F.CONQ_IDS.some(id => S.worlds[id].ext.length);
       const txt = nx ? `NAVETTE ${F.CONQ[nx.id].n.toUpperCase()}${nx.fly ? ` · ${nx.n} ${F.RES[F.CONQ[nx.id].res].s}` : ''} · ${F.mmss(nx.t / (F.SPEED_SHOWN || 1))}` : anyExt ? 'EN ATTENTE DE CHARGEMENT' : 'AUCUN EXTRACTEUR POSÉ';
-      qd.innerHTML = mono(596, F.SURF_G - 177, txt, { a: 'middle', s: 9, c: '#7d948a' });
+      const qh = mono(596, F.SURF_G - 177, txt, { a: 'middle', s: 9, c: '#7d948a' }); if (qd._s !== qh) { qd._s = qh; qd.innerHTML = qh; }
     }
   };
   F.rocketProgress = R => (R.ph === 'montage' ? R.t / R.dur : R.ph === 'remplissage' ? (R.need ? R.fuel / R.need : 1) : 1);

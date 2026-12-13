@@ -392,8 +392,10 @@
       let t = dt * F.SPEED;
       while (t > 0) { const d = Math.min(1, t); F.step(S, d, ev); t -= d; }
     }
-    if (dirty && !UI.pressing) drawAll(false);
-    if (now - tLive > 200) { tLive = now; fluid(); F.live(S); F.liveSky(); if (F.ambTick()) dirty = true; UI.liveHud(S); UI.liveAlti(S); UI.livePane(S); }
+    // décor recouvert (fenêtre, vol, Confins, Trait) : on ne le redessine pas, il le sera dès qu'on le revoit
+    const couvert = fluid();
+    if (dirty && !UI.pressing && !couvert) drawAll(false);
+    if (now - tLive > 200) { tLive = now; if (!couvert) { F.live(S); F.liveSky(); if (F.ambTick()) dirty = true; UI.liveAlti(S); } UI.liveHud(S); UI.livePane(S); }
     if (now - tSlow > 1000) {
       tSlow = now; checkGuide(); if (S.intro && $('modal').hidden && !F.modePleinEcran()) { flushPop(); checkTrouv(); }
       if (!S.tablette && S.intro && $('modal').hidden) { const tc = F.cell(S, F.TAB.r, F.TAB.c); if (tc && tc.dug) { S.tablette = true; F.log(S, 'Une tablette de pierre trouvée à −20 m.'); F.Sfx.play('good'); UI.modal(UI.tabletHTML(S)); dirty = true; } }
@@ -438,7 +440,7 @@
       secs.forEach(s => io.observe(s));
     }
     let cache = null;
-    return () => { const off = !$('modal').hidden || F.modePleinEcran(); if (off !== cache) { cache = off; document.body.classList.toggle('decor-pause', off); } };
+    return () => { const off = !$('modal').hidden || F.modePleinEcran(); if (off !== cache) { cache = off; document.body.classList.toggle('decor-pause', off); } return off; };
   })();
 
   /* ---------- Démarrage ---------- */
