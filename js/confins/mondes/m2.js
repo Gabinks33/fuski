@@ -555,6 +555,7 @@
     if (W.m2ev && W.m2ev.length) { const Lq = W.m2ev; W.m2ev = []; for (const q of Lq) effet(q, W, R); }
     ctx.fillStyle = '#ffffff'; for (const [ex, ey, r] of FIXES) { ctx.globalAlpha = r > 1 ? 0.8 : 0.45; ctx.fillRect(ex * w, ey * h, r, r); } // étoiles fixes (pas d'air, elles ne scintillent pas)
     ctx.globalAlpha = 1;
+    if (F.beau && F.B.fondConfins('M2', ctx, o)) return;
     // Garock, énorme
     const gx = w * 0.7 - ox * 1.5, gy = h * 0.32 - oy, gr = Math.min(w, h) * 0.34;
     ctx.fillStyle = '#7a4a34'; ctx.beginPath(); ctx.arc(gx, gy, gr, 0, TAU); ctx.fill();
@@ -641,7 +642,7 @@
         { x: 474, y: 15, n: 'borne 5' }, { x: 485, y: 15, n: 'arène' }, { boss: true, n: 'Œil' }, { x: 526, y: 15, n: 'balise' }
       ]
     },
-    tempsObjectif: 165,     // ★ sous ce temps. Robot (outils/bot-plateforme.js, grappin seul) : 111,28 s sans dégât, Œil compris (test Confins 2 : 5 fois plus de météorites) → × 1,5 = 166,9 → 165 s
+    tempsObjectif: 145, // 2:25, demandé au test V1    // ★ sous ce temps. Robot (outils/bot-plateforme.js, grappin seul) : 111,28 s sans dégât, Œil compris (test Confins 2 : 5 fois plus de météorites) → × 1,5 = 166,9 → 165 s
     musique: 'opaline-mer',
     replique: 'Ici, même mes pas ne font pas de bruit.',
     physique: { gravite: 0.4, reglages: { saut: 630, run: 210, runVite: 360, decAir: 380 } }, // 1,6 m/s² « adoucie » : sauts ≈ 1,8 × Garock, chute lente

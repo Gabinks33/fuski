@@ -179,7 +179,8 @@
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const i = y * s.cols + x; if (!G.has(i) || W.mod[i] !== undefined) continue;
       const X = x * T, Y = y * T, h = hash(x, y), fond = !gl(x, y - 1) && !plein(x, y - 1);
-      ctx.fillStyle = fond ? '#6cc0ee' : h < 0.5 ? '#4f9fd2' : '#4898cb'; ctx.fillRect(X, Y, T, T);
+      ctx.fillStyle = fond ? '#6cc0ee' : h < 0.5 ? '#4f9fd2' : '#4898cb';
+      if (F.beau) { ctx.globalAlpha = 0.72; F.B.sansVolume(ctx, () => ctx.fillRect(X, Y, T, T)); ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(234,248,255,.12)'; ctx.fillRect(X, Y, T, T * 0.35); } else ctx.fillRect(X, Y, T, T);
       ctx.fillStyle = 'rgba(234,248,255,.16)'; ctx.beginPath(); ctx.moveTo(X + 2 + h * 10, Y + T); ctx.lineTo(X + 9 + h * 10, Y + T); ctx.lineTo(X + T, Y + 12 + h * 8); ctx.lineTo(X + T, Y + 5 + h * 8); ctx.fill();
       if (h > 0.62) { ctx.strokeStyle = 'rgba(16,52,82,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X + 6 + h * 8, Y + 6); ctx.lineTo(X + 12 + h * 4, Y + 16); ctx.lineTo(X + 9, Y + 26); ctx.stroke(); }
       if (h < 0.1) { ctx.fillStyle = BLANC; ctx.globalAlpha = 0.5 + 0.5 * Math.sin(R.t * 3 + x * 1.7 + y); ctx.fillRect(X + 10 + h * 90, Y + 9, 2, 2); ctx.globalAlpha = 1; }
@@ -660,6 +661,7 @@
   for (let i = 0; i < 5; i++) PANACHES.push([r5() * 2600, 2.6 + r5() * 3, r5() * 6]);
   function fond(ctx, o) {
     const { w, h, s, ox, oy, t, P, mix, tp } = o;
+    if (F.beau && F.B.fondConfins('M5', ctx, o)) return;
     // Colosse : la géante orange, si proche qu'elle remplit la moitié du ciel
     const pr = Math.max(w * 0.46, h * 0.7), px = w * 0.64 - ox * 1.2, py = h * 0.9 - oy * 0.5;
     const gC = ctx.createRadialGradient(px - pr * 0.3, py - pr * 0.35, pr * 0.1, px, py, pr);
@@ -785,7 +787,7 @@
     nom: 'Le Lac des geysers',
     resume: 'Une lune de glace sous Colosse. Ça glisse, ça jaillit, et une machine de l’Aube garde la balise.',
     monde: 'M5',
-    tempsObjectif: 90,        // robot 91,75 s sans dégât, crampons seuls, Reine comprise (× 1,5 arrondi à 5 s) — test Confins 3 : 1:30 demandé (le joueur l’a fait en 1:30)
+    tempsObjectif: 80, // 1:20, demandé au test V1       // robot 91,75 s sans dégât, crampons seuls, Reine comprise (× 1,5 arrondi à 5 s) — test Confins 3 : 1:30 demandé (le joueur l’a fait en 1:30)
     musique: 'givreLac',
     replique: 'J’ai glissé jusqu’ici. C’était voulu.',
     physique: { gravite: 0.35, reglages: { saut: 560, chuteMax: 330, sautParoi: 470 } }, // saut plafonné ≈ 7,4 tuiles, chute lente

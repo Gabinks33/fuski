@@ -46,8 +46,13 @@
   const KEY = 'fuski-trait-v1';
   let SAVE = { niv: {} };
   if (!TEST) { try { SAVE = JSON.parse(localStorage.getItem(KEY)) || SAVE; } catch (e) { /* sauvegarde illisible : on repart de zéro */ } }
-  SAVE.niv = SAVE.niv || {};
-  function persist() { if (!TEST) try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { /* stockage plein ou refusé */ } }
+  { // sauvegarde modifiée à la main : seuls les résultats lisibles des niveaux sont gardés
+    const o = x => x && typeof x === 'object' && !Array.isArray(x), niv = o(SAVE) && o(SAVE.niv) ? SAVE.niv : {};
+    if (!o(SAVE)) SAVE = {};
+    SAVE.niv = {}; Object.keys(niv).forEach(n => { if (/^\d{1,3}$/.test(n) && o(niv[n])) SAVE.niv[n] = niv[n]; });
+  }
+  const ailleurs = () => { try { return parent !== window && parent.F && parent.F.autreOnglet && parent.F.autreOnglet(); } catch (e) { return false; } }; // partie reprise dans un autre onglet
+  function persist() { if (!TEST && !ailleurs()) try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { /* stockage plein ou refusé */ } }
   const rec = n => SAVE.niv[n] || {};
   const unlocked = n => Q.has('tout') || n === 1 || !!rec(n - 1).fini || (Q.has('niveau') && +Q.get('niveau') === n);
   const starsOf = n => { const r = rec(n); return (r.fini ? 1 : 0) + (r.eco ? 1 : 0) + (r.eclat ? 1 : 0); };
@@ -105,6 +110,40 @@
   //  La craie : grain, traits tremblés, hachures
   // =====================================================================
   const cv = $('c'), ctx = cv.getContext('2d');
+  /* Beau style (le même choix que le bouton « 2D » du jeu) : ardoise plus fine, décors peints derrière la craie,
+     vraie roche, Muski en métal. Les positions et la physique ne changent pas. En 2D : tout est comme avant. */
+  const BEAU = (() => { try { if (parent !== window && parent.F && 'beau' in parent.F) return !!parent.F.beau; } catch (e) { /* page seule */ } try { return localStorage.getItem('fuski-style') !== '2d'; } catch (e) { return true; } })() && Q.get('style') !== '2d';
+  const K = BEAU ? 1.5 : 1; // finesse de l'image
+  const ART = {};
+  if (BEAU) {
+    document.documentElement.classList.add('beau');
+    cv.width = W * K; cv.height = H * K; ctx.scale(K, K);
+    Promise.all(['r-garock-loin', 'r-opaline-loin', 'colosse', 'garock', 'opaline', 'roc'].map(n => { const i = new Image(); i.src = '../../art/' + n + '.webp'; return i.decode().then(() => { ART[n] = i; }).catch(() => {}); }))
+      .then(() => { for (const k in FONDS_CARTE) delete FONDS_CARTE[k]; if (jeu) jeu.fond = fondNiveau(jeu.n, jeu.L, mondeOf(jeu.n)); });
+  }
+  const feuille = () => { const c = document.createElement('canvas'); c.width = W * K; c.height = H * K; const g = c.getContext('2d'); if (K !== 1) g.scale(K, K); return [c, g]; };
+  function decorPeint(g, i, fort) { // le monde, comme un vieux dessin au pastel sur l'ardoise : pâle, pour laisser lire la craie
+    if (!BEAU) return;
+    const astre = (n, x, y, r, a) => { if (!ART[n]) return; g.globalAlpha = a; g.drawImage(ART[n], x - r * 1.12, y - r * 1.12, r * 2.24, r * 2.24); };
+    g.save();
+    if (i === 1) astre('garock', W * 0.8, H * 0.24, 92, fort * 1.2); else { astre('colosse', W * 0.84, H * 0.2, 62, fort * 1.2); astre('opaline', W * 0.16, H * 0.15, 17, fort * 1.2); }
+    const r = ART[i === 1 ? 'r-opaline-loin' : 'r-garock-loin']; if (r) { g.globalAlpha = fort; g.drawImage(r, 0, 0, 1350, 300, -60, H * 0.5, 1215, 270); }
+    g.restore();
+    const v = g.createRadialGradient(W / 2, H * 0.46, H * 0.4, W / 2, H / 2, W * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,8,8,.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  }
+  const ROCS = {};
+  function remplitRoche(g, p, col) { // la roche du jeu, teintée à la couleur de la craie du monde
+    if (!ART.roc) return;
+    if (!ROCS[col]) { const c = document.createElement('canvas'); c.width = c.height = 512; const q = c.getContext('2d'); q.drawImage(ART.roc, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = col; q.fillRect(0, 0, 512, 512); ROCS[col] = c; }
+    const ys = p.map(q => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), m = g.createPattern(ROCS[col], 'repeat'); m.setTransform(new DOMMatrix([0.4, 0, 0, 0.4, 0, 0]));
+    g.save(); chemin(g, p); g.globalAlpha = 0.9; g.fillStyle = m; g.fill(); g.globalAlpha = 1;
+    const o = g.createLinearGradient(0, y0, 0, Math.max(y1, y0 + 60)); o.addColorStop(0, 'rgba(255,240,215,.12)'); o.addColorStop(0.25, 'rgba(0,0,0,.12)'); o.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = o; g.fill();
+    g.clip(); g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 12; chemin(g, p); g.stroke(); g.restore();
+  }
+  function bouleMetal(x, y, r) { // le corps de Muski : métal clair, lumière en haut à gauche, qui ne tourne pas
+    const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.1, x, y, r); g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#d5dfe2'); g.addColorStop(0.8, '#93a3a8'); g.addColorStop(1, '#4c5b61');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
   const PAT = {};
   function craie(col) {             // motif de craie : la couleur, avec des trous et un grain
     if (PAT[col]) return PAT[col];
@@ -173,10 +212,10 @@
 
   // Le décor fixe d'un niveau, dessiné une fois à la craie
   function fondNiveau(n, L, M) {
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'), R = rnd(n * 7919);
+    const [c, g] = feuille(), R = rnd(n * 7919);
     const [cTrait, cHach] = M.craie || ['#f3b58a', '#d98a5c'];
     ardoise(g, R, M.teinte || 'rgba(200,119,74,0.12)');
+    decorPeint(g, Math.floor((n - 1) / 10), 0.2);
     // petites étoiles à la craie dans le haut
     for (let i = 0; i < 26; i++) {
       const x = R() * W, y = R() * H * 0.55, s = 1 + R() * 2.2;
@@ -197,7 +236,8 @@
     // décor
     for (const p of L.terrain) {
       g.fillStyle = 'rgba(0,0,0,0.18)'; chemin(g, p); g.fill();
-      hachures(g, p, cHach, R, 8, 0.5);
+      if (BEAU) remplitRoche(g, p, cHach);
+      hachures(g, p, cHach, R, 8, BEAU && ART.roc ? 0.16 : 0.5);
       trembler(g, p, true, cTrait, 3, R, 2);
     }
     // cristal (Opaline) : rebondit. Blanc bleuté, facettes, jamais violet (réservé à la rouille)
@@ -220,9 +260,9 @@
   const FONDS_CARTE = {};
   function fondCarte(i) {
     if (FONDS_CARTE[i]) return FONDS_CARTE[i];
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'), R = rnd(1000 + i * 31);
+    const [c, g] = feuille(), R = rnd(1000 + i * 31);
     ardoise(g, R, null);
+    decorPeint(g, i, 0.26);
     g.save(); g.filter = 'blur(18px)'; g.fillStyle = 'rgba(255,255,255,0.035)';
     g.beginPath(); g.ellipse(W * 0.5, H * 0.45, W * 0.6, 60, -0.35, 0, Math.PI * 2); g.fill(); g.restore();   // voie lactée
     for (let k = 0; k < 140; k++) {
@@ -646,9 +686,10 @@
     else if (P.phase === 'run' && m.vy > 450) mood = 'peur';
     const sq = jeu.squash;
     ctx.save(); ctx.translate(m.x, m.y + r * sq); ctx.scale(1 + sq, 1 - sq);
+    if (BEAU) bouleMetal(0, 0, r);
     ctx.save(); ctx.rotate(m.a);
-    ctx.fillStyle = '#d9dfe6'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = craie('#ffffff'); ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#d9dfe6'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); if (!BEAU) ctx.fill();
+    ctx.strokeStyle = craie('#ffffff'); ctx.lineWidth = BEAU ? 1.6 : 3; ctx.stroke();
     ctx.strokeStyle = '#8d97a8'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(0, 0, r * 0.62, 0.3, 1.4); ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, r * 0.62, Math.PI + 0.3, Math.PI + 1.4); ctx.stroke();
@@ -725,7 +766,7 @@
     const { L, P } = jeu;
     ctx.save();
     if (jeu.shake > 0.3) ctx.translate((Math.random() - 0.5) * jeu.shake * 2, (Math.random() - 0.5) * jeu.shake * 2);
-    ctx.drawImage(jeu.fond, 0, 0);
+    ctx.drawImage(jeu.fond, 0, 0, W, H);
     if (L.nuit) dessinNuit(now);
     if (L.rayon) dessinRayon(now);
     dessinBalises(now);
@@ -748,7 +789,7 @@
   //  Dessin de la carte : les constellations
   // =====================================================================
   function miniMuski(x, y, r) {
-    ctx.fillStyle = '#d9dfe6'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    if (BEAU) bouleMetal(x, y, r); else { ctx.fillStyle = '#d9dfe6'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
     ctx.strokeStyle = craie('#ffffff'); ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#2a3142'; ctx.beginPath(); ctx.roundRect(x - r * 0.72, y - r * 0.35, r * 1.44, r * 0.7, r * 0.3); ctx.fill();
     ctx.fillStyle = '#6fe3ff';
@@ -766,7 +807,7 @@
   }
 
   function dessinCarte(now) {
-    ctx.drawImage(fondCarte(carte.monde), 0, 0);
+    ctx.drawImage(fondCarte(carte.monde), 0, 0, W, H);
     const m = data(carte.monde), C = CONSTELLATIONS[carte.monde], base = carte.monde * 10;
     if (!m || !C) {
       const R = rnd(77 + carte.monde);
@@ -858,4 +899,25 @@
   else showCarte(0);
   requestAnimationFrame(frame);
   window.TRAIT_JEU = { get jeu() { return jeu; }, get save() { return SAVE; }, carte, startLevel, showCarte };   // pour les tests
+})();
+
+/* Bulles d'aide aux couleurs de Fuski (demande de Gabin, 17/12/2026), à la place de la bulle blanche du navigateur. */
+(function () {
+  'use strict';
+  const tip = document.createElement('div'); tip.id = 'bulle'; tip.hidden = true; document.body.appendChild(tip);
+  let de = null;
+  const cache = () => { if (de) { de = null; tip.hidden = true; } };
+  const montre = el => {
+    if (el.hasAttribute('title')) { const t = el.getAttribute('title'); el.removeAttribute('title'); el.dataset.bulle = t; if (!el.getAttribute('aria-label') && !el.textContent.trim()) el.setAttribute('aria-label', t); }
+    if (!el.dataset.bulle) return;
+    de = el; tip.textContent = el.dataset.bulle; tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    tip.style.top = (r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
+  };
+  const cible = e => e.target.closest && e.target.closest('[title], [data-bulle]');
+  document.addEventListener('pointerover', e => { const el = cible(e); if (el === de) return; cache(); if (el && e.pointerType !== 'touch') montre(el); }, true);
+  document.addEventListener('focusin', e => { const el = cible(e); cache(); if (el && el.matches(':focus-visible')) montre(el); }, true);
+  ['pointerdown', 'keydown', 'focusout', 'resize'].forEach(t => addEventListener(t, cache, true));
+  setInterval(() => { if (de && (!de.isConnected || de.offsetParent === null)) cache(); }, 300);
 })();

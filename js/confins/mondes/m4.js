@@ -672,6 +672,7 @@
   for (let x = 0; x < 1800; x += 70 + rnd() * 120) CRETES.push([x, 50 + rnd() * 120, rnd()]);
   function fondBrasier(ctx, o) {
     const { w, h, cx, cy, s, t, mix, tp, ox, oy, P } = o;
+    if (F.beau && F.B.fondConfins('M4', ctx, o)) return;
     // le soleil, trop près
     const sx = w * 0.7 - ox * 2, sy = h * 0.2 - oy, r = Math.min(w, h) * 0.12;
     let g = ctx.createRadialGradient(sx, sy, r * 0.6, sx, sy, r * 4); g.addColorStop(0, 'rgba(255,220,120,.55)'); g.addColorStop(1, 'rgba(255,90,31,0)');
@@ -794,7 +795,7 @@
     nom: 'La Fonderie du soleil',
     resume: 'Une planète qui brûle, des rivières de lave et une fonderie de l’Aube qui tourne encore.',
     monde: 'M4',
-    tempsObjectif: 120,     // ★ sous ce temps. Robot (outils/bot-plateforme.js, brume seule) : 85,74 s sans dégât, Forge comprise (test Confins 2 : gouttes qui atteignent le sol) → × 1,5 = 128,6 → 130 s — test Confins 3 : 2:00 demandé
+    tempsObjectif: 95, // 1:35, demandé au test V1    // ★ sous ce temps. Robot (outils/bot-plateforme.js, brume seule) : 85,74 s sans dégât, Forge comprise (test Confins 2 : gouttes qui atteignent le sol) → × 1,5 = 128,6 → 130 s — test Confins 3 : 2:00 demandé
     musique: 'm4fonderie',
     physique: { gravite: 8.9 / 9.8, trainee: 1.5 },
     soleil: [1, 1, 1, 1.4, 1],  // facteur de la chaleur au soleil, par section (la 4 est en plein soleil : × 1,4)
@@ -818,7 +819,7 @@
       ],
       secrets: { // morceaux de route pour vérifier les Éclats (robot : FuskiBotPF.run avec cette route à la place)
         eclat1: [{ x: 45, y: 22 }, { x: 56, y: 25 }, { x: 50, y: 25, n: 'éclat 1', atteint: W => W.st.eclats[0] === 1 }],
-        eclat2: [{ x: 213, y: 8 }, { x: 219, y: 6, n: 'réacteur' }, { x: 225, y: 6 }, { x: 231, y: 6, n: 'éclat 2', atteint: W => W.st.eclats[1] === 1 }],
+        eclat2: [{ x: 213, y: 8 }, { x: 219, y: 6, n: 'réacteur' }, { x: 225, y: 6 }, { x: 229, y: 5 }, { x: 231, y: 1, n: 'éclat 2', atteint: W => W.st.eclats[1] === 1 }],
         eclat3: [{ x: 311, y: 11 }, { x: 316, y: 6 }, { x: 320, y: 6, n: 'éclat 3', atteint: W => W.st.eclats[2] === 1 }]
       }
     },
@@ -905,9 +906,9 @@
         '....................................................................................................',
         '....................................................................................................',
         '....................................................................................................',
-        '............K...................................................................K...................',
-        '...........................................................J...........2............................',
-        '.........................................................=====.......====...........................',
+        '............K..........................................................2........K...................',
+        '...........................................................J..........====..........................',
+        '.........................................................=====......................................',
         '....................................................................................................',
         '....................................................====............................................',
         '....................................................................................................',

@@ -60,7 +60,7 @@
         { x: 166, y: 35 }, { x: 183, y: 35 }, { x: 191, y: 35 }, { x: 194, y: 32 }, { x: 210, y: 33 }, { x: 224, y: 25 }, { x: 247, y: 25 }, { x: 259, y: 25 }, { x: 268, y: 25 }, { x: 284, y: 22 },
         { x: 292, y: 35 }, { x: 300, y: 32 }, { x: 306, y: 29 }, { x: 312, y: 26 }, { x: 318, y: 24 }, { x: 318, y: 14 }, { x: 322, y: 12 }, { x: 326, y: 10 }, { x: 330, y: 8 }, { x: 334, y: 7 },
         { x: 351, y: 8 }, { x: 368, y: 8 }, { x: 400, y: 8 }] }, // ?scenario=confins-m1-boss : départ dans l'arène, à 12 tuiles du Gardien (tuiles)
-    tempsObjectif: 100,      // ★★ sous ce temps ; ★★★ sous ce temps sans dégât. À régler ici. — test Confins 3 : 1:40 demandé
+    tempsObjectif: 80,      // ★ sous ce temps. À régler ici. — test V1 : 1:20 demandé
                             // Repère : le robot (outils/bot-plateforme.js) finit sans dégât en 60 s (un seul pouvoir à la fois), trajet parfait.
     musique: 'faille',
     // physique: { gravite: 1, trainee: 1 },   facultatif : voir PF.physique (monde.js). Garock = la référence, on ne change rien.

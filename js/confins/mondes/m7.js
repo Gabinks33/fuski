@@ -753,7 +753,7 @@
         { x: 312, y: 6, n: 'borne 3' }, { x: 318, y: 6, n: 'arène' }, { boss: true, n: 'Autre Muski' }
       ]
     },
-    tempsObjectif: 160, // 2:40, demandé au test final des Confins (robot de test : 74,13 s sans dégât, pouvoir flou seul, boss compris)
+    tempsObjectif: 115.55, // 1:55,55, demandé au test V1 (robot de test : 74,13 s sans dégât, pouvoir flou seul, boss compris)
     musique: 'brouillon',
     replique: '',
     physique: { reglages: { run: 262, runVite: 425 } }, // tout est un peu plus nerveux

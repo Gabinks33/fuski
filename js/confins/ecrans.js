@@ -208,7 +208,7 @@
         </g>`;
       });
       svg += (PF.ecranVolantSVG ? PF.ecranVolantSVG() : '') + `<g id="cf-muski"><g class="cf-mk"><use href="#muski" x="-17" y="-34" width="34" height="34"/></g><g class="cf-mk-fx"></g></g></svg>`;
-      ecran.innerHTML = svg + `<div class="cf-titre-carte"><b>LES CONFINS</b><span>la route des balises · de Garock à l’Arche</span></div><div id="cf-fiche"></div>`;
+      ecran.innerHTML = F.B.cine(svg, 'carte') + `<div class="cf-titre-carte"><b>LES CONFINS</b><span>la route des balises · de Garock à l’Arche</span></div><div id="cf-fiche"></div>`;
       const bz = ecran.querySelector('.cf-base');
       if (bz) { bz.addEventListener('click', () => { PF.son('click'); fermer(); }); bz.addEventListener('keydown', e => { if (e.key === 'Enter') fermer(); }); }
       ecran.querySelectorAll('.cf-noeud').forEach(g => g.addEventListener('click', () => { const k = +g.dataset.n; if (k === selCarte && N[k].etat === 'ouvert') jouer(N[k].def); else choisir(k); }));

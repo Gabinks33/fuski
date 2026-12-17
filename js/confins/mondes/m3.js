@@ -673,6 +673,7 @@
   const coquesLoin = [[260, 0.35, 0.8], [900, -0.5, 1], [1500, 0.2, 0.7], [2050, -0.25, 1.1]];
   function fond(ctx, o) {
     const { w, h, cy, s, t, mix, tp } = o, cx = o.cx;
+    if (F.beau && F.B.fondConfins('M3', ctx, o)) return;
     // soleil pâle, voilé de poussière, et Phobe, la petite lune
     const sx = w * 0.7 - o.ox * 2, sy2 = h * 0.2 - o.oy, r = Math.min(w, h) * 0.04;
     D.halo(ctx, sx, sy2, r * 7, '#ffd9a8', 0.35); ctx.fillStyle = '#fff0d6'; ctx.beginPath(); ctx.arc(sx, sy2, r, 0, TAU); ctx.fill();
@@ -729,7 +730,7 @@
         G(4, 3, 15, 'borne 5'), G(4, 14, 15, 'le Ver'), G(4, 43, 15, 'station 1'), G(4, 64, 15), G(4, 91, 15, 'station 2'), G(4, 98, 13), G(4, 118, 15), G(4, 143, 15, 'station 3'), G(4, 180, 15, 'balise')
       ]
     },
-    tempsObjectif: 100,     // ★★ sous ce temps ; ★★★ sous ce temps sans dégât. — test Confins 3 : 1:40 demandé
+    tempsObjectif: 95,     // ★ sous ce temps. — test V1 : 1:35 demandé
                             // Repère : le robot (outils/bot-plateforme.js, route test.route) finit sans dégât en 71,63 s avec la seule voile,
                             // poursuite du Ver comprise ; × 1,5 = 107 → arrondi à 105 s.
     musique: 'm3dunes',     // marche, percussions sèches, cordes pincées, 100 bpm (thème propre au niveau) ; la poursuite a la sienne (140 → 160 bpm)

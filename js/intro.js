@@ -619,7 +619,7 @@
   }
 
   function startAnim() {
-    el.innerHTML = build(MODE);
+    el.innerHTML = F.B.cine(build(MODE), "intro");
     $('cn-skip').addEventListener('click', finish);
     $('cn-muski').addEventListener('click', () => { if (T - clickT > 0.5) { clickT = T; snd('couic'); } });
     gridEls = [...el.querySelectorAll('.cn-gl')]; cellEls = [...el.querySelectorAll('.cn-cell')]; bubW = 0;

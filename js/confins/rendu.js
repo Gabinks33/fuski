@@ -29,7 +29,9 @@
   };
 
   PF.creerRendu = function (cv) {
-    const ctx = cv.getContext('2d');
+    const ctx = F.beau ? F.B.ctx(cv.getContext('2d')) : cv.getContext('2d'), B = F.B;
+    if (F.beau) F.chargeArt2();
+    const beau = W => F.beau && W.s.def.monde !== 'M7'; // le Brouillon reste au crayon
     const R = {
       cv, ctx, t: 0, W: null, son: true,
       cam: { x: 0, y: 0, z: 1 }, camScript: null, look: 0, shake: 0, flash: 0, flashC: '255,93,93',
@@ -38,7 +40,7 @@
     };
     /* ---------- taille ---------- */
     R.resize = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1), w = innerWidth, h = innerHeight;
+      const dpr = F.Qualite.dpr(), w = innerWidth, h = innerHeight;
       cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px';
       R.dpr = dpr; R.sw = w; R.sh = h;
     };
@@ -165,7 +167,7 @@
       const sx = R.shake ? (Math.random() - 0.5) * R.shake : 0, sy = R.shake ? (Math.random() - 0.5) * R.shake : 0;
       const cx = R.cam.x - vw / 2 + sx, cy = R.cam.y - vh / 2 + sy;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      fond(W, cx, cy, vw, vh, s);
+      ctx.plat = true; fond(W, cx, cy, vw, vh, s); ctx.plat = !beau(W);
       ctx.setTransform(dpr * s, 0, 0, dpr * s, -cx * s * dpr, -cy * s * dpr);
       const rv = W.rotVue || 0, dg = Math.hypot(vw, vh) / 2; // M6 : la vue tourne autour du centre de l'écran (champ rotVue du monde)
       if (rv) { ctx.translate(cx + vw / 2, cy + vh / 2); ctx.rotate(-rv); ctx.translate(-cx - vw / 2, -cy - vh / 2); }
@@ -177,10 +179,11 @@
       for (const q of R.parts) {
         const a = Math.max(0, q.vie / q.max);
         if (q.type === 'anneau') { ctx.strokeStyle = q.c; ctx.globalAlpha = a; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1 - a) + 6, 0, TAU); ctx.stroke(); }
+        else if (beau(W) && q.c[0] === '#' && q.taille < 8) { const z = q.taille * 1.5; ctx.globalAlpha = a; ctx.drawImage(B.lueur(q.c), q.x - z, q.y - z, z * 2, z * 2); }
         else { ctx.globalAlpha = a; ctx.fillStyle = q.c; ctx.fillRect(q.x - q.taille / 2, q.y - q.taille / 2, q.taille, q.taille); }
       }
       ctx.globalAlpha = 1;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.plat = true;
       meteo(W, cx, cy, s);
       if (R.flash > 0) { ctx.fillStyle = `rgba(${R.flashC},${R.flash * 0.45})`; ctx.fillRect(0, 0, R.sw, R.sh); }
       if (R.hud && !W.pilote) hud(W);
@@ -205,6 +208,9 @@
          à la place de ceux de Garock (o = { W, R, w, h, cx, cy, s, tp, P, mix, ox, oy, t }). Le ciel, les étoiles
          et la brume restent communs. Voir le champ « fond » dans le guide de niveaux/faille.js. */
       if (W.s.def.fond) W.s.def.fond(ctx, { W, R, w, h, cx, cy, s, tp, P, mix, ox, oy, t: R.t });
+      else if (F.beau && B.fondConfins('M1', ctx, { w, h, cx, cy, s, tp, P, ox, oy, t: R.t })) {
+        ctx.globalAlpha = 1; if (W.amb.signal) { const k = (R.t * 0.8) % 1; ctx.strokeStyle = `rgba(92,200,240,${(1 - k) * 0.5 * W.amb.signal})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse((W.amb.signalX - cx) * s, h * 0.62, 30 + k * 260, 8 + k * 60, 0, 0, TAU); ctx.stroke(); }
+      }
       else {
       // Colosse et ses anneaux, Opaline
       const px = w * 0.78 - ox * 2, py = h * 0.2 - oy, pr = Math.min(w, h) * 0.13;
@@ -254,10 +260,20 @@
       const st = W.s, c0 = Math.max(0, Math.floor(cx / T)), c1 = Math.min(st.cols - 1, Math.floor((cx + vw) / T)), r0 = Math.max(0, Math.floor(cy / T)), r1 = Math.min(st.rows - 1, Math.floor((cy + vh) / T));
       const p = W.p, pcx = p.x + p.w / 2, pcy = p.y + p.h / 2, P = R.pal;
       const plein = (x, y) => { if (x < 0 || x >= st.cols || y < 0 || y >= st.rows) return x < 0 || x >= st.cols; const c = PF.tuile(W, x, y); return c === 1 || c === 2 || c === 9 || c === 11 || c === 8; };
+      // fausse paroi assez près de Muski pour se voir (même distance qu'en 2D) : dessinée à part, comme avant
+      const touche = i => { const c = st.tiles[i]; return (c === 9 || c === 11) && Math.hypot(pcx - (i % st.cols) * T - 16, pcy - Math.floor(i / st.cols) * T - 16) < T * 2.2; };
+      const peint = beau(W) && B.roches(ctx, R, W, st, P, c0, c1, r0, r1, plein, hash, touche);
       for (let y = r0; y <= r1; y++) for (let x = c0; x <= c1; x++) {
         const i = y * st.cols + x; if (W.mod[i] !== undefined) continue;
         const c = st.tiles[i]; if (!c) continue;
         const X = x * T, Y = y * T, hh = hash(x, y);
+        if (peint) {
+          if (c === 1 || c === 2 || ((c === 9 || c === 11) && !touche(i))) continue;
+          if (c === 3) { ctx.drawImage(B.tuilePont(), X, Y, T, T); continue; }
+          if (c === 4 || c === 10) { ctx.drawImage(B.tuilePique(c === 4 ? 1 : 0), X, Y, T, T); continue; }
+          if (c === 5) { const k = W.croule[i]; if (!(k && k.e === 'tombe')) { ctx.drawImage(B.tuileFriable(), X + (k ? (Math.random() - 0.5) * 3 : 0), Y, T, T); continue; } }
+          if ((c === 6 || c === 7) && PF.solide(W, x, y)) { ctx.drawImage(B.tuileBloc(c, c === 6 ? C.rouge : C.bleu), X, Y, T, T); continue; }
+        }
         if (c === 1 || c === 9) {
           let a = 1;
           if (c === 9) { const d = Math.hypot(pcx - X - 16, pcy - Y - 16); a = d < T * 2.2 ? 0.4 : 1; /* test Confins 2 : de loin, exactement comme la vraie roche */ }
@@ -332,14 +348,16 @@
       ctx.fillStyle = ant; ctx.beginPath(); ctx.arc(-f * (run ? 3 : 1), -32, 2.4, 0, TAU); ctx.fill();
       if (o.lueur) D.halo(ctx, -f, -32, 16, ant, o.lueur);
       // corps
+      const bel = F.beau && !(R.W && R.W.s.def.monde === 'M7');
+      if (bel) F.B.muskiCorps(ctx, f, o, D); else {
       ctx.fillStyle = o.corps || (o.blanc ? '#ffffff' : '#dbe7e1'); D.rr(ctx, -14, -26, 28, 22, 6); ctx.fill();
       if (o.teinte) { ctx.fillStyle = o.teinte; D.rr(ctx, -14, -26, 28, 22, 6); ctx.fill(); } // repos : bleui par le froid, rougi par la chaleur // o.corps : couleur du corps (formes de M7)
       ctx.fillStyle = '#b9c8c1'; ctx.fillRect(-14 + (f > 0 ? 0 : 24), -18, 4, 10);
       // visière et yeux
-      ctx.fillStyle = '#0f1513'; D.rr(ctx, -10 + f * 2, -21, 20, 9, 4); ctx.fill();
+      ctx.fillStyle = '#0f1513'; D.rr(ctx, -10 + f * 2, -21, 20, 9, 4); ctx.fill(); }
       const cligne = (t % 3.4) > 3.28, yc = o.yeux || '#46e0a0';
       if (o.aie) { ctx.strokeStyle = C.rouge; ctx.lineWidth = 1.4; [-4, 4].forEach(dx => { const ex = dx + f * 2; ctx.beginPath(); ctx.moveTo(ex - 2, -19); ctx.lineTo(ex + 2, -15); ctx.moveTo(ex + 2, -19); ctx.lineTo(ex - 2, -15); ctx.stroke(); }); }
-      else { ctx.fillStyle = yc; [-4, 4].forEach(dx => { const ex = dx + f * 3.5; if (cligne) ctx.fillRect(ex - 2, -17, 4, 1.2); else { ctx.beginPath(); ctx.arc(ex, -16.5, 2, 0, TAU); ctx.fill(); } }); }
+      else { ctx.fillStyle = yc; [-4, 4].forEach(dx => { const ex = dx + f * 3.5; if (cligne) ctx.fillRect(ex - 2, -17, 4, 1.2); else { ctx.beginPath(); ctx.arc(ex, -16.5, 2, 0, TAU); ctx.fill(); if (bel && yc[0] === '#') { const ga = ctx.globalAlpha; ctx.drawImage(F.B.lueur(yc), ex - 6, -22.5, 12, 12); ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(ex - 1.1, -17.8, 1.1, 1.1); ctx.fillStyle = yc; ctx.globalAlpha = ga; } } }); }
       ctx.restore(); ctx.globalAlpha = 1;
     };
     /* Animations de repos par monde (test Confins 2), après 5 s sans bouger : PF.repos donne le mouvement du corps,

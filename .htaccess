@@ -7,6 +7,8 @@
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
   Header always set Strict-Transport-Security "max-age=31536000"
   Header always set X-Frame-Options "SAMEORIGIN"
+  # les navigateurs verifient les fichiers a chaque visite (sinon : melange d'anciens et de nouveaux apres une mise a jour)
+  Header set Cache-Control "no-cache"
 </IfModule>
 # Fichiers de travail : jamais servis, meme s'ils ont ete envoyes par erreur
 # dossier git et fichiers caches (.git, .htaccess) : jamais servis
@@ -15,3 +17,7 @@ RedirectMatch 404 /\.(git|ht)
   Require all denied
 </FilesMatch>
 Options -Indexes
+# Fichiers texte compresses : premier chargement plus court
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml
+</IfModule>

@@ -54,7 +54,7 @@ h2, h3 { font-family: 'Chakra Petch', sans-serif; margin: 0; line-height: 1.1; }
 .pb i { display: block; height: 100%; width: 0; background: var(--am); }
 .say { flex: 1; background: rgba(10, 14, 13, .9); border: 1px solid var(--ln2); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; max-width: 520px; }
 .say small, .goal small { display: block; font: 600 10px 'JetBrains Mono', monospace; color: var(--dim); letter-spacing: .1em; }
-.goal { background: rgba(255, 181, 71, .1); border: 1px solid rgba(255, 181, 71, .45); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; max-width: 340px; }
+.goal { background: linear-gradient(rgba(255, 181, 71, .1), rgba(255, 181, 71, .1)), rgba(10, 14, 13, .88); border: 1px solid rgba(255, 181, 71, .45); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; max-width: 340px; }
 .goal small { color: var(--am); }
 .hbtn { margin-left: auto; background: rgba(10, 14, 13, .9); border: 1px solid var(--ln2); color: var(--ink); border-radius: 8px; padding: 9px 12px; cursor: pointer; font: 600 13px 'Chakra Petch', sans-serif; min-height: 40px; }
 .hbtn:hover { border-color: var(--am); }
@@ -135,6 +135,8 @@ g.hit[data-k=world]:hover circle:first-child { stroke: #ffb547; stroke-dasharray
 #modal { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(3, 5, 5, .84); padding: 16px; }
 /* fluidité (13/12/2026) : décor en pause hors de l'écran ou sous une fenêtre ; plus de flou d'arrière-plan (recalculé à chaque image) */
 .anim-off *, body.decor-pause #world * { animation-play-state: paused !important; }
+/* étage endormi (main.js, fluid) : plus rien à vérifier ni à dessiner tant qu'on ne le voit pas */
+.layer.sommeil { content-visibility: hidden; }
 #modal[hidden] { display: none; }
 .mcard { background: var(--t1); border: 1px solid var(--ln2); border-radius: 10px; padding: 22px; width: min(520px, 100%); max-height: 90vh; overflow: auto; }
 .mcard h2 { font-size: 26px; margin-bottom: 10px; }
@@ -487,6 +489,8 @@ g.hit[data-k=vitrine]:hover, g.hit[data-k=vitrine]:focus { filter: brightness(1.
 /* étiquette au survol */
 #tip { position: fixed; z-index: 40; pointer-events: none; background: rgba(15, 21, 19, .96); border: 1px solid var(--ln2); border-left: 3px solid var(--am); border-radius: 6px; padding: 6px 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); font: 12px 'IBM Plex Sans', system-ui, sans-serif; color: var(--ink); min-width: 120px; animation: tipIn .12s ease-out; }
 #tip[hidden] { display: none; }
+#tip.tp-bouton { z-index: 60; max-width: 280px; } /* bulle d'un bouton : au-dessus des vols, des Confins et des fenêtres */
+#tip.tp-bouton .tp-h { font-size: 12.5px; line-height: 1.35; }
 #tip .tp-h { display: flex; align-items: center; gap: 6px; font-family: 'Chakra Petch', sans-serif; font-size: 13px; letter-spacing: .3px; }
 #tip .tp-dot { width: 8px; height: 8px; border-radius: 2px; flex: none; }
 #tip .tp-n { display: block; margin-top: 2px; font: 11px 'JetBrains Mono', monospace; color: var(--mut); }
@@ -981,3 +985,95 @@ body.is-mobile > *:not(.mob):not(.mob-video):not(#cine) { display: none !importa
 .mob-video video { width: 100%; max-height: 100%; background: #000; }
 .mob-x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 1; width: 44px; height: 44px; border: 0; border-radius: 50%;
   background: rgba(255, 255, 255, .14); color: #fff; font-size: 20px; cursor: pointer; }
+
+/* ---------- Retours du test V1 (12/2026) ---------- */
+/* Muski doré : vitrine complète. Le dessin de Muski (index.html) lit ces couleurs. */
+.mk-or { --mk-corps: #ffc83d; --mk-pied: #c8871c; --mk-eclat: #fff3c4; }
+/* Monte-charge : les neuf étages */
+.etages { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 4px; }
+.etages li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; padding: 7px 8px; border: 1px solid var(--ln); border-radius: 6px; position: relative; }
+.etages li > i { font: 700 15px 'Chakra Petch', sans-serif; color: var(--dim); text-align: center; border-right: 1px solid var(--ln2); padding-right: 8px; }
+.etages li.ok > i { color: var(--mi); } .etages li.now > i { color: var(--am); }
+.etages li.now { border-color: var(--am); background: rgba(255, 181, 71, .06); }
+.etages li.off { opacity: .6; }
+.etages li.vise { outline: 1px solid var(--cy); }
+.etages b { font-size: 13px; } .etages .note { font-size: 12px; } .etages .btn { margin-top: 6px; width: 100%; }
+/* Autel : production par machine */
+#pane.pn-autel { width: min(440px, calc(100vw - 24px)); background: linear-gradient(180deg, rgba(58, 47, 30, .55), rgba(15, 21, 19, .97) 190px), #0f1513; border-color: #6b5734; }
+.ab-slots { display: flex; gap: 12px; align-items: center; margin: 12px 0; } .ab-slots p { margin: 0; font-size: 13px; }
+.ab-st { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 5px; font-size: 19px; line-height: 1.1; }
+.ab-st i { font-style: normal; color: #2f3a35; } .ab-st .lib { color: transparent; -webkit-text-stroke: 1px var(--am); } .ab-st .on { color: var(--am); }
+.ab-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.ab-list li { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 8px 6px 10px; border-left: 3px solid var(--c); background: rgba(255, 255, 255, .025); border-radius: 0 6px 6px 0; }
+.ab-list li.ben { background: rgba(255, 181, 71, .09); }
+.ab-l b { font: 600 13px/1.2 'Chakra Petch', sans-serif; } .ab-l em { font: 12px 'JetBrains Mono', monospace; color: var(--mut); margin-left: 6px; white-space: nowrap; } .ab-l small { display: block; font-size: 11px; }
+.ab-d { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.ab-chips { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.ab-chip { font: 600 13px 'JetBrains Mono', monospace; color: var(--c); cursor: help; border-bottom: 1px dotted var(--c); }
+.ab-ben { flex: none; font: 600 11.5px 'Chakra Petch', sans-serif; color: var(--mut); background: none; border: 1px solid var(--ln2); border-radius: 5px; padding: 4px 8px; cursor: pointer; min-width: 58px; }
+.ab-ben:hover { color: var(--am); border-color: var(--am); } .ab-ben[aria-pressed=true] { background: var(--am); border-color: var(--am); color: #17120a; }
+.ben-pop { display: flex; gap: 16px; align-items: center; margin-bottom: 10px; } .ben-pop svg { flex: none; } .ben-pop p { margin: 0 0 8px; }
+/* Amarrage : le commandant rappelle les commandes */
+.fl-cmd .cmd-tete { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; } .cmd-tete b { font: 600 17px 'Chakra Petch', sans-serif; display: block; } .cmd-tete small { color: var(--mut); }
+.cmd-keys { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; align-items: center; margin: 12px 0; font-size: 16px; } .cmd-keys dd { margin: 0; }
+.cmd-keys dt { font: 700 15px 'JetBrains Mono', monospace; color: #17120a; background: var(--am); border-radius: 5px; padding: 5px 12px; text-align: center; }
+.etages .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.etages .cost.lack { color: inherit; } /* prix du monte-charge : jamais en rouge (choix de Gabin) */
+/* Nouveautés, plaque muski.fr, informations légales */
+.hnews { position: relative; padding: 9px 10px; line-height: 0; color: var(--mut); } .hnews.neuf { color: var(--am); border-color: var(--am); }
+.hnews.neuf::after { content: ''; position: absolute; top: -4px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: var(--am); }
+.news h3 { font-size: 14px; color: var(--am); margin: 14px 0 6px; } .news ul { margin: 0; padding-left: 18px; } .news li { margin: 0 0 6px; }
+/* Foreuse du monte-charge : le filet défile sur la pointe, elle a l'air de tourner */
+.fore-on .fore-filet { animation: foreTourne .28s linear infinite; } @keyframes foreTourne { to { transform: translateY(var(--pas)); } }
+.fore-ecl { transform-box: fill-box; animation: foreEclG .6s ease-out infinite; } .fore-ecl.e2 { animation-name: foreEclD; } .fore-ecl.d { animation-delay: -.3s; }
+@keyframes foreEclG { to { transform: translate(-9px, -12px); opacity: 0; } } @keyframes foreEclD { to { transform: translate(9px, -12px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fore-on .fore-filet, .fore-ecl { animation: none; } }
+.pf-pied { margin: 18px 0 0; padding-top: 10px; border-top: 1px solid var(--ln); font-size: 12px; color: var(--dim); text-align: center; }
+.pf-pied a, .pf-pied button { color: var(--mut); background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.pf-pied a:hover, .pf-pied button:hover { color: var(--am); }
+.mcard.legal-m { width: min(620px, 100%); } .legal h3 { font-size: 15px; margin: 14px 0 4px; } .legal p { margin: 0 0 8px; font-size: 14px; } .legal a, .mcard p a { color: var(--am); }
+a.btn { display: inline-block; text-decoration: none; }
+
+/* Bouton « 2D » : dessin d'origine (allumé quand il est choisi) */
+.h2d { letter-spacing: .04em; }
+.h2d.on { background: var(--am); border-color: var(--am); color: #14100a; }
+
+/* ---------- Corrections du test V1 (17/12/2026) ---------- */
+/* Partie ouverte dans un autre onglet : écran d'arrêt, au-dessus de tout (vol, Confins, Trait, fin) */
+.ailleurs { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 20px; background: rgba(4, 7, 10, .94); }
+.ailleurs > div { max-width: 420px; text-align: center; }
+.ailleurs h2 { margin: 0 0 10px; } .ailleurs p { margin: 0 0 18px; line-height: 1.5; }
+/* Le navigateur refuse d'enregistrer la partie */
+#sauve-ko { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 45; width: min(680px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 12px 14px; border: 1px solid var(--re); border-radius: 8px; background: #1b0f0f; color: #ffe9e4; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+#sauve-ko p { flex: 1 1 320px; margin: 0; font-size: 14px; line-height: 1.45; }
+
+/* Petites fenêtres (test V1) : tous les boutons du haut restent à l'écran */
+@media (min-width: 901px) and (max-width: 1100px) {
+  #hud { gap: 6px; }
+  .hm { min-width: 150px; flex: 0 1 190px; padding: 8px; }
+  .say { min-width: 120px; padding: 8px 10px; }
+  .goal { min-width: 120px; padding: 8px 10px; }
+  .hbtn { padding: 9px 8px; }
+  .hbtn[data-act=menu] { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+/* Altimètre (test V1) : « Profondeurs » et son chiffre tiennent en entier */
+.stop { left: 30px; right: 2px; padding-left: 4px; padding-right: 0; }
+.stop .vo { left: -13px; }
+.stop b { white-space: nowrap; }
+.stop .k { margin-left: 3px; padding: 0 3px; }
+
+/* Qualité d'affichage (js/qualite.js) : leger = décors figés, fluide = machines figées aussi. Les pièces qui n'ont de sens
+   qu'en mouvement (gouttes, étincelles, vapeur) sont déjà transparentes au repos. */
+:root:is([data-q=leger], [data-q=fluide]) :is(.amb-tw, .amb-cloud, .amb-sway, .amb-dust, .amb-puff, .amb-lamp, .amb-drop, .amb-ripple, .amb-shine, .amb-heat, .amb-spin, .amb-sock, .amb-neb, .amb-comet, .amb-halo, .amb-signal, .amb-moon) { animation: none !important; }
+:root:is([data-q=leger], [data-q=fluide]) .amb-tw { opacity: .6; }
+:root:is([data-q=leger], [data-q=fluide]) .amb-cloud { transform: translateX(var(--x, 0)); } /* répartis dans le ciel (render.js) */
+:root:is([data-q=leger], [data-q=fluide]) :is(.amb-lamp, .amb-halo) { opacity: .2; }
+:root:is([data-q=leger], [data-q=fluide]) :is(.amb-comet, .amb-signal) { display: none; }
+:root[data-q=fluide] #world :is(.mach.on *, .pipe, .cab, .cab-load, .smoke, .bob, .arc-ring, .arc-halo, .arc-flame) { animation: none !important; }
+:root[data-q=fluide] .layer { contain: layout paint; } /* un étage qui change ne fait plus repeindre les autres */
+.pf-q { display: flex; gap: 10px; align-items: center; margin-top: 10px; font: 600 13px 'Chakra Petch', sans-serif; }
+.pf-q .tabs { flex: 1; margin: 0; }@media (max-width: 900px) { .stop b { font-size: 10px; letter-spacing: 0; } } /* « Profondeurs » tient dans la colonne étroite */
+/* Alerte « passer en 2D » (js/qualite.js) : en bas, par-dessus un vol ou les Confins, sans cacher les consignes du haut */
+#alerte-2d { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 45; width: min(720px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--am); border-radius: 8px; background: #12181a; color: var(--ink); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); cursor: default; }
+#alerte-2d p { flex: 1 1 320px; margin: 0; font-size: 14px; line-height: 1.45; }

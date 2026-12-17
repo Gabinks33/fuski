@@ -71,6 +71,9 @@
       ${g ? `<div class="goal"><small>OBJECTIF ${S.guide + 1} / ${F.GUIDE.length}</small>${esc(g.t)}</div>` : ''}
       ${S.science || (S.stats && S.stats.flights) || S.tech.cur ? `<button class="hsci" type="button" data-act="research" title="Recherche et défis de vol"><small id="hsci-l">${S.tech.cur ? 'RECHERCHE' : 'SCIENCE'}</small><b id="hsci-n">${fr(S.science || 0)}</b><i id="hsci-p" style="width:${S.tech.cur ? S.tech.t / F.TECH[S.tech.cur].t * 100 : 0}%"></i></button>` : ''}
       <button class="hbtn" type="button" data-act="chains">Chaînes</button>
+      <button class="hbtn hnews" type="button" data-act="fusees" style="margin-left:0" title="Les vraies fusées : muski.fr" aria-label="Les vraies fusées, sur le site muski.fr"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="6.4" r="1.2" fill="currentColor"/><path d="M10 9.2v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="hbtn hnews h2d${F.beau ? ' on' : ''}" type="button" data-act="style" style="margin-left:0" aria-pressed="${F.beau}" title="${F.beau ? 'Revenir à l’affichage 2D, plus fluide' : 'Affichage 3D : demande un navigateur plus performant'}" aria-label="Affichage 3D">3D</button>
+      <button class="hbtn hnews${F.newsNeuf(S) ? ' neuf' : ''}" type="button" data-act="news" style="margin-left:0" title="Nouveautés" aria-label="Nouveautés${F.newsNeuf(S) ? ' : il y a du nouveau' : ''}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 4h11v12H5q-2 0-2-2zM14 8h3v6q0 2-2 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5.5 7h6M5.5 10h6M5.5 13h4" stroke="currentColor" stroke-width="1.4"/></svg></button>
       <button class="hbtn" type="button" data-act="menu" style="margin-left:0">${esc((S.profil && S.profil.pseudo) || 'Profil')}</button>`;
   };
 
@@ -158,12 +161,13 @@
     const L = F.LAYERS[c.r];
     const head = (t) => `<h2>${esc(t)}</h2><div class="sub">${L.d} m · ${esc(L.n)} · <span id="pn-temp">${fr(S.T[c.r])} °C</span></div>`;
     const V = c.v ? F.VEIN[c.v] : null;
+    if (c.c === 0) return paneLift(S, c.r);
     if (!c.dug) {
       let h = head('Roche');
       h += c.seen && V ? `<p>Veine de <b style="color:${V.c}">${esc(V.n.toLowerCase())}</b> repérée ici.${F.veinLock(S, c.v) ? ` <span class="note">${esc(F.veinLock(S, c.v))}</span>` : ''}</p>` : '<p class="note">Roche non sondée. Sonde depuis une galerie proche pour voir les veines.</p>';
-      if (F.canDig(S, c)) h += busy(S) + `<div class="acts">${misBtn(S, 'dig', c.c === 0 ? 'Prolonger le puits' : 'Envoyer Muski creuser', F.misDur('creuser', c))}</div><p class="note" style="margin-top:8px">Plus on descend, plus c'est long à creuser, et plus il fait chaud.</p>`;
+      if (F.canDig(S, c)) h += busy(S) + `<div class="acts">${misBtn(S, 'dig', 'Envoyer Muski creuser', F.misDur('creuser', c))}</div><p class="note" style="margin-top:8px">Plus on descend, plus c'est long à creuser, et plus il fait chaud.</p>`;
       else if (F.layerLock(S, c.r)) h += `<p class="note warn">Couche barrée. ${esc(F.layerLock(S, c.r))}</p>`;
-      else h += `<p class="note">${c.c === 0 ? 'Le puits se prolonge depuis la case du dessus.' : !F.isSurveyed(S, c) ? 'Roche pas encore sondée : Muski ne sait pas ce qu’il y a derrière. Sonde depuis une galerie à 2 cases ou moins, puis tu pourras creuser ici.' : 'Il faut une galerie voisine pour creuser ici.'}</p>`;
+      else h += `<p class="note">${!F.etageOuvert(S, c.r) ? `Étage fermé. Descends d’abord le <b>monte-charge</b> à ${L.d} m : clique-le, à gauche.` : !F.isSurveyed(S, c) ? 'Roche pas encore sondée : Muski ne sait pas ce qu’il y a derrière. Sonde depuis une galerie à 2 cases ou moins, puis tu pourras creuser ici.' : 'Il faut une galerie voisine pour creuser ici.'}</p>`;
       return h;
     }
     if (c.c === 0) return head('Puits du monte-charge') + `<p>Le monte-charge remonte le minerai et l'eau vers les silos de la surface : ${fr(F.liftRate(S) * 60)} objets par minute.</p><p class="note">On ne pose pas de machine dans le puits. Creuse une galerie à côté (clique une case de roche voisine), puis installe la machine dans cette galerie.</p>${busy(S)}<p class="note">On ne sonde pas depuis l’échelle : le monte-charge fait trop de bruit. Sonde depuis une galerie.</p>`;
@@ -173,7 +177,8 @@
       if (!V) {
         opts = F.FREE_BUILD.filter(t => !F.machLocked(S, t));
         h += `<p>Galerie libre : choisis une machine à installer ici. Le minerai devient <b>lingot</b> à la fonderie, puis <b>tôle</b> à la presse.</p>`;
-      } else if (F.veinLock(S, c.v)) h += `<p class="note">${esc(F.veinLock(S, c.v))}</p>`;
+      } else if (F.veinLock(S, c.v) && V.pal) h += `<p>Cette veine de <b style="color:${V.c}">${esc(V.n.toLowerCase())}</b> servira plus tard, pour les fusées ${F.MK(V.pal)}.</p><p class="note">Termine ${esc(F.CHANTIER[F.PAL[V.pal].seg - 1].le)} du pas de tir pour pouvoir l’exploiter. Ta galerie reste ouverte en attendant.</p>`;
+      else if (F.veinLock(S, c.v)) h += `<p class="note">${esc(F.veinLock(S, c.v))}</p>`;
       else if (V.mach) { opts = [V.mach]; h += `<p class="note">Sur la roche chaude, on pose un échangeur géothermique : il refroidit la couche et accélère toute la base.</p>`; }
       else {
         opts = [c.v === 'eau' ? 'pompe' : 'foreuse'];
@@ -207,7 +212,7 @@
       h += `<p class="note">${esc(pt.d)}</p><dl class="kv"><dt>Coût</dt><dd>${costHTML(S, r.in)}</dd><dt>Durée</dt><dd>${F.fmtDur(r.t / F.SPEED_SHOWN)}</dd><dt>Au hangar</dt><dd>${S.parts[m.rec] || 0} / ${F.partCap(S)}</dd><dt>Avancement</dt><dd id="pn-prog"></dd><dt>Vitesse</dt><dd id="pn-speed"></dd><dt>Usure</dt><dd id="pn-wear"></dd><dt>Chaleur</dt><dd>+${d.heat} °C</dd></dl>`;
       h += lvBlock(S, m);
       h += `<p class="note">L'atelier s'arrête quand le hangar a ${F.partCap(S)} pièces de cette sorte.</p>`;
-      h += busy(S) + `<div class="acts">${pauseBtn(m)}${misBtn(S, 'repair', 'Réparer', F.MIS.reparer.t, m.wear < 1 ? 'off' : '')}${misBtn(S, 'dismantle', 'Démonter', F.MIS.demonter.t).replace('class="btn"', 'class="btn g"')}</div>`;
+      h += busy(S) + `<div class="acts">${pauseBtn(S, m)}${misBtn(S, 'repair', 'Réparer', F.MIS.reparer.t, m.wear < 1 ? 'off' : '')}${misBtn(S, 'dismantle', 'Démonter', F.MIS.demonter.t).replace('class="btn"', 'class="btn g"')}</div>`;
       h += F.PAL_IDS.filter(p => !F.palOpen(S, p)).map(p => `<p class="note pal-off">Plaque ${F.MK(p).slice(3)} · ${F.PAL_PARTS.filter(k => F.PARTS[k].pal === p).map(k => esc(F.PARTS[k].n)).join(', ')}. ${esc(F.palMsg(p))}</p>`).join(''); // pièces à venir, tout en bas
       return h + (c.c > 0 ? sonderBlock(S) : "");
     }
@@ -216,7 +221,7 @@
     h += `<dl class="kv">${d.always ? '' : `<dt>Consomme</dt><dd>${rate(inp)} /min</dd><dt>Produit</dt><dd>${rate(out)} /min</dd><dt>Vitesse</dt><dd id="pn-speed"></dd><dt>Usure</dt><dd id="pn-wear"></dd>`}<dt>Chaleur</dt><dd>${d.heat > 0 ? '+' : ''}${fr(d.heat * F.lvMul(m), 1)} °C</dd></dl>`;
     h += lvBlock(S, m);
     h += `<p class="note">Au-dessus de 55 °C la couche tourne à 50 % et s'use deux fois plus vite ; au-dessus de 75 °C, à 25 %.</p>`;
-    h += busy(S) + `<div class="acts">${pauseBtn(m)}${d.always ? '' : misBtn(S, 'repair', 'Réparer', F.MIS.reparer.t, m.wear < 1 ? 'off' : '')}${misBtn(S, 'dismantle', 'Démonter', F.MIS.demonter.t).replace('class="btn"', 'class="btn g"')}</div>`;
+    h += busy(S) + `<div class="acts">${pauseBtn(S, m)}${d.always ? '' : misBtn(S, 'repair', 'Réparer', F.MIS.reparer.t, m.wear < 1 ? 'off' : '')}${misBtn(S, 'dismantle', 'Démonter', F.MIS.demonter.t).replace('class="btn"', 'class="btn g"')}</div>`;
     return h + (c.c > 0 ? sonderBlock(S) : "");
   }
   function lvBlock(S, m) {
@@ -228,13 +233,22 @@
   function paneEpave(S) {
     const debris = F.scrapBlocked(S) ? `<div class="opt"><b>Débris autour</b><p>Sans foreuse ni fonderie, Muski peut ratisser les débris de l’atterrissage : 30 ferraille.</p><div class="row"><span></span>${misBtn(S, 'fouille', 'Ramasser les débris', F.MIS.fouille.t)}</div></div>` : '';
     if (S.autel) {
-      const types = Object.keys(F.MACH).filter(t => !F.MACH[t].always && !F.machLocked(S, t));
-      const rows = Object.keys(F.MACH).filter(t => F.count(S, t) > 0 || !F.machLocked(S, t)).map(t => `<dt>${esc(F.MACH[t].n)}</dt><dd>${F.count(S, t)}${S.autel.b === t ? ' <span class="good">· +5 %</span>' : ''}</dd>`).join('');
+      // test V1 : l'autel montre la production de chaque sorte de machine, dans la couleur de ce qu'elle fabrique
+      const P = F.prodParMachine(S), L = F.autelL(S), max = F.autelMax(S), libre = max - L.length;
+      const types = Object.keys(F.MACH).filter(t => P[t] || L.includes(t)), absents = Object.keys(F.MACH).filter(t => !P[t] && !L.includes(t) && !F.machLocked(S, t));
+      const debit = v => (v >= 9.95 ? fr(Math.round(v)) : fr(Math.round(v * 10) / 10, v % 1 ? 1 : 0));
+      const rows = types.map(t => {
+        const p = P[t] || { n: 0, off: 0, wait: 0, out: {}, nb: {} }, d = F.MACH[t], ben = L.includes(t), ks = Object.keys(p.out), c0 = ks.length && F.RES[ks[0]] ? F.RES[ks[0]].c : t === 'radiateur' ? '#5cc8f0' : t === 'echangeur' ? '#ff6b35' : '#ffb547';
+        const chips = ks.map(k => { const R = F.RES[k]; return R ? `<span class="ab-chip" tabindex="0" style="--c:${R.c}" data-prod="${t}:${k}">${debit(p.out[k])}/m</span>` : `<span class="ab-chip" tabindex="0" style="--c:#ffb547" data-prod="${t}:${k}">${debit(p.out[k] * 60)}/h</span>`; }).join('');
+        const fixe = t === 'radiateur' || (t === 'refroidisseur' && p.n > p.wait + p.off) ? `<span class="ab-chip" style="--c:#5cc8f0">refroidit</span>` : t === 'echangeur' ? `<span class="ab-chip" style="--c:#ff6b35">+${Math.round((F.geoBonus(S) - 1) * 100)} % partout</span>` : '';
+        const arret = p.off ? `${p.off} en pause` : p.wait ? `${p.wait} en attente` : '';
+        return `<li class="${ben ? 'ben' : ''}" style="--c:${c0}"><div class="ab-l"><b>${esc(d.n)}</b><em>×${p.n}</em>${arret ? `<small class="warn">${arret}</small>` : ''}</div><div class="ab-d"><div class="ab-chips">${chips || fixe || '<span class="note">à l’arrêt</span>'}</div>${d.always ? '' : `<button type="button" class="ab-ben" data-act="autel-b:${t}" aria-pressed="${ben}" aria-label="${ben ? 'Retirer la bénédiction' : 'Bénir'} : ${esc(d.n)}">${ben ? '✦ +5 %' : 'Bénir'}</button>`}</div></li>`;
+      }).join('');
       return `<h2>Autel de Muski-1</h2><div class="sub">Surface · là où tout a commencé</div>
         <div class="tablet-mini">${F.TABLET_TXT.map(esc).join('<br>')}</div>
-        <p>L’autel tient le compte de la base, machine par machine.</p><dl class="kv">${rows}</dl>
-        <div class="opt"><b>Bénédiction</b><p>Choisis une sorte de machine : toutes celles de ce type tournent <b>5 % plus vite</b>. Tu peux changer quand tu veux.</p>
-        <div class="tabs grid" role="group" aria-label="Machine bénie">${types.map(t => `<button type="button" data-act="autel-b:${t}" aria-pressed="${S.autel.b === t}">${esc(F.MACH[t].n.replace('Réacteur ', '').replace(' de kérolox', '').replace(' à eau', '').replace(' géothermique', '').replace(' de pièces', ''))}</button>`).join('')}</div></div>
+        <div class="ab-slots"><span class="ab-st" aria-hidden="true">${Array.from({ length: 1 + F.CONQ_IDS.length }, (_, i) => `<i class="${i < L.length ? 'on' : i < max ? 'lib' : ''}">✦</i>`).join('')}</span><p><b>${L.length} / ${max} bénédiction${max > 1 ? 's' : ''}</b>${libre > 0 ? ` · <span class="good">${libre} à placer</span>` : ''}<br><span class="note">+5 % de vitesse pour une sorte de machine. Une de plus à chaque nouvelle planète.</span></p></div>
+        ${rows ? `<ul class="ab-list">${rows}</ul><p class="note">Production par minute quand la machine tourne. Passe la souris sur un chiffre pour le détail.</p>` : '<p class="note">Aucune machine pour l’instant. L’autel attend.</p>'}
+        ${absents.length ? `<p class="note">Pas encore installées : ${absents.map(t => F.MACH[t].n.toLowerCase()).join(', ')}.</p>` : ''}
         ${busy(S)}${debris}`;
     }
     let h = `<h2>Épave de Muski-1</h2><div class="sub">Ta fusée · surface</div>`;
@@ -244,7 +258,7 @@
       return h + `${busy(S)}<div class="acts">${misBtn(S, 'fouille', 'Envoyer Muski fouiller', F.MIS.fouille.t)}</div>`;
     }
     h += `<p>Il ne reste plus rien à récupérer. Le fer viendra des galeries.</p>`;
-    if (S.tablette) h += `<div class="opt"><b>Construire l’autel</b><p>La tablette trouvée à −20 m le demande : un autel ici, à la place de Muski-1. Il comptera nos machines et en bénira une sorte (+5 % de vitesse).</p><div class="row"><span>${costHTML(S, F.AUTEL_COST)}</span>${misBtn(S, 'autel', 'Construire', F.MIS.autel.t, F.has(S, F.AUTEL_COST) ? '' : 'off')}</div></div>`;
+    if (S.tablette) h += `<div class="opt"><b>Construire l’autel</b><p>La tablette trouvée à −20 m le demande : un autel ici, à la place de Muski-1. Il tiendra les comptes de la production et bénira une sorte de machine (+5 % de vitesse), puis une de plus à chaque nouvelle planète.</p><div class="row"><span>${costHTML(S, F.AUTEL_COST)}</span>${misBtn(S, 'autel', 'Construire', F.MIS.autel.t, F.has(S, F.AUTEL_COST) ? '' : 'off')}</div></div>`;
     else h += `<p class="note">Muski a l’impression qu’on n’en a pas fini avec cette carcasse. Quelque chose, plus bas, attend d’être trouvé.</p>`;
     return h + busy(S) + debris;
   }
@@ -258,10 +272,10 @@
     <p>Muski la retourne dans ses pinces. Une fusée gravée, et quatre lignes en vieux caractères de l’Aube.</p>
     <p class="say-q">« ${S.epave > 0 ? 'Un autel, murmure-t-elle ? Juste là où le cosmos nous lâche… Muski-1 veille-t-il dans le noir ? Achevons ce passage et fouillons l’épave !' : 'Elle parle d’un autel, à l’endroit où l’on tombe. L’épave de Muski-1 est vide : on peut construire l’autel à sa place. Clique l’épave.'} »</p>
     <div class="acts"><button class="btn" type="button" data-act="m-close">Compris</button></div>`;
-  function pauseBtn(m) {
-    const inp = F.machIn(m), garde = m.type !== 'atelier' && Object.keys(inp).some(k => F.RESERVE_RES.includes(k));
+  function pauseBtn(S, m) {
+    const inp = F.machIn(m), garde = m.type !== 'atelier' && Object.keys(inp).some(k => F.reserveDe(S, k) > 0);
     return `<button class="btn${m.off ? '' : ' g'}" type="button" data-act="pause">${m.off ? 'Reprendre' : 'Mettre en pause'}</button>`
-      + (garde ? `<button class="btn g" type="button" data-act="reserve" title="Par défaut, les machines laissent 10 % de chaque silo de lingots, tôles et fils pour que tes constructions restent payables.">${m.noRes ? 'Garder la réserve' : 'Utiliser la réserve'}</button>` : '');
+      + (garde ? `<button class="btn g" type="button" data-act="reserve" title="Par défaut, les machines laissent un peu de chaque matière utile dans les silos (100 au plus) pour que tes constructions restent payables.">${m.noRes ? 'Garder la réserve' : 'Utiliser la réserve'}</button>` : '');
   }
   function sonderBlock(S) {
     return `<div class="opt" style="margin-top:12px"><b>Sonder les alentours</b><p>La roche cache ses veines. Muski écoute le sol sur 2 cases autour de cette galerie, et les veines apparaissent en pointillés de couleur (fer, cuivre, carbone, eau). Ensuite tu sais où creuser, au lieu de creuser au hasard.</p>
@@ -323,7 +337,7 @@
   UI.finHTML = (S, step) => {
     const Fi = F.FIN;
     const ship = `<svg viewBox="0 0 400 120" class="fin-ship" role="img" aria-label="L'Arche au-dessus de Colosse"><circle cx="330" cy="190" r="140" fill="#8a5a2a"/><circle cx="330" cy="190" r="140" fill="none" stroke="#f2b134" stroke-opacity=".4" stroke-width="4"/>
-      <g class="${step === 'wake' ? '' : 'fin-go'}"><g transform="translate(170 58) scale(-.8 .8)">${F.archeArt(S, 'live')}</g></g></svg>`;
+      <g class="${step === 'wake' ? '' : 'fin-go'}"><g transform="translate(170 58) scale(-.8 .8)">${F.archeArt(S, 'live').replace(/<text x="([\d.]+)"/g, (m, x) => `<text transform="translate(${2 * x} 0) scale(-1 1)" x="${x}"`)}</g></g></svg>`;
     if (step === 'wake') return `<h2>Le réveil</h2>${ship}<p>${esc(Fi.wake)}</p><p><b>Qui rallume le signal ?</b></p>
       <div class="fin-ch"><button class="btn" type="button" data-act="fin-reste"><b>${esc(Fi.reste.n)}</b><small>${esc(Fi.reste.d)}</small></button><button class="btn" type="button" data-act="fin-part"><b>${esc(Fi.part.n)}</b><small>${esc(Fi.part.d)}</small></button></div>`;
     const c = Fi[S.fin.choice];
@@ -484,13 +498,21 @@
       ${F.PAL_IDS.map(p => F.palOpen(S, p) ? `<h3 class="ch-t">Cuves enterrées · ${F.MK(p)}</h3><table class="silos"><tbody>${F.cuvesOf(p).map(k => `<tr><td><span class="sw" style="background:${F.RES[k].c}"></span>${esc(F.RES[k].n)}</td><td id="sv-${k}">${fr(S.silos[k])}</td><td id="sr-${k}" class="note"></td></tr>`).join('')}</tbody></table>` : `<p class="note pal-off">Cuves enterrées ${F.MK(p)} (${F.cuvesOf(p).map(k => F.RES[k].n.toLowerCase()).join(', ')}) : fermées. ${esc(F.palMsg(p))}</p>`).join('')}
       ${up ? `<p>Agrandir les silos : ${fr(cap)} → ${fr(F.SILO_CAP[S.siloLv + 1] * F.siloMul(S))}.</p><div class="acts"><span>${costHTML(S, up)}</span><button class="btn" type="button" data-act="silo-up" ${F.has(S, up) ? '' : 'disabled'}>Agrandir</button></div>` : '<p class="note">Silos au maximum.</p>'}`;
   }
-  function paneLift(S) {
-    const up = F.LIFT_UP[S.liftLv];
+  function paneLift(S, vise) { // vise = la couche de la case cliquée dans le puits
+    const nx = F.liftNext(S), et = F.liftEt(S), rate = Math.round(F.liftRate(S) * 60);
     const demand = S.grid.filter(c => c.m && F.MACH[c.m.type].lift).reduce((a, c) => a + 60 / F.MACH[c.m.type].t, 0);
-    return `<h2>Monte-charge</h2><div class="sub">Niveau ${S.liftLv + 1} · ${fr(F.liftRate(S) * 60)} objets /min</div>
-      <p>Tout ce que les foreuses et les pompes extraient remonte par ici. Demande actuelle : <b class="${demand > F.liftRate(S) * 60 ? 'bad' : 'good'}">${fr(demand)} /min</b>.</p>
-      ${demand > F.liftRate(S) * 60 ? '<p class="note warn">Le monte-charge sature : certaines foreuses attendent (voyant bleu).</p>' : ''}
-      ${up ? `<p>Agrandir : ${fr(F.liftRate(S) * 60)} → ${fr(F.LIFT[S.liftLv + 1] * (F.tk(S, 'monte') ? 1.5 : 1))} objets /min.</p><div class="acts"><span>${costHTML(S, up)}</span><button class="btn" type="button" data-act="lift-up" ${F.has(S, up) ? '' : 'disabled'}>Agrandir</button></div>` : '<p class="note">Monte-charge au maximum.</p>'}`;
+    const marche = F.LAYERS.map((L, r) => {
+      const ok = F.cell(S, r, 0).dug, next = r === nx, lock = F.layerLock(S, r), cost = F.LIFT_UP[r], dur = r ? F.misDur('creuser', F.cell(S, r, 0)) : 0;
+      const enCours = next && S.mis && S.mis.type === 'creuser' && S.mis.c === 0;
+      const etat = ok ? '<span class="good">Ouvert</span>' : enCours ? '<span class="warn">Travaux…</span>' : lock ? `<span class="note">${esc(F.MK(L.pal))}</span>` : next ? '' : '<span class="note">Plus bas</span>';
+      return `<li class="${ok ? 'ok' : next ? 'now' : 'off'}${vise === r ? ' vise' : ''}"><i>${r + 1}</i><div><div class="row"><b>${L.d} m · ${esc(L.n)}</b>${etat}</div>
+        <span class="note">${ok ? '' : 'Remonte '}${fr(Math.round(F.liftMin(S, r + 1)))} objets /min</span>
+        ${next && !enCours ? (lock ? `<p class="note warn">${esc(lock)}</p>` : `<div class="row"><span class="note">Coût</span><span>${costHTML(S, cost)}</span></div>${misBtn(S, 'lift-up', `Descendre à ${L.d} m`, dur, F.has(S, cost) ? '' : 'off')}`) : ''}</div></li>`;
+    }).join('');
+    return `<h2>Monte-charge</h2><div class="sub">Étage ${et} sur ${F.ROWS} · ${fr(rate)} objets /min</div>
+      <p>Chaque étage ouvre une couche de roche à creuser, et le monte-charge remonte plus vite. Demande des foreuses : <b class="${demand > F.liftRate(S) * 60 ? 'bad' : 'good'}">${fr(demand)} /min</b>.</p>
+      ${demand > F.liftRate(S) * 60 ? `<p class="note warn">Le monte-charge sature : certaines foreuses attendent (voyant bleu).${nx > 0 ? ' Ouvre l’étage suivant.' : ''}</p>` : ''}
+      ${busy(S)}<ol class="etages">${marche}</ol>`;
   }
   function paneSeg(S, i) {
     const seg = F.CHANTIER[i], ch = S.chantier;
@@ -512,12 +534,18 @@
     const p = $('pane');
     if (!UI.sel) { p.hidden = true; return; }
     const foc = document.activeElement && p.contains(document.activeElement) ? document.activeElement.getAttribute('data-act') : null;
+    // test V1 : la fiche se redessine chaque seconde ; un bloc dépliant ouvert par le joueur reste ouvert (et un bloc fermé reste fermé)
+    const key = JSON.stringify(UI.sel), dets = p.dataset.sel === key && !p.hidden ? [...p.querySelectorAll('details')].map(d => d.open) : null;
+    const st = dets ? p.scrollTop : 0;
     p.innerHTML = `<button class="x" type="button" data-act="close" aria-label="Fermer">✕</button>` + UI.paneHTML(S, UI.sel);
-    p.hidden = false;
+    if (dets) [...p.querySelectorAll('details')].forEach((d, i) => { if (i < dets.length) d.open = dets[i]; });
+    p.classList.toggle('pn-autel', UI.sel.k === 'epave' && !!S.autel);
+    p.dataset.sel = key;
+    p.hidden = false; if (dets) p.scrollTop = st;
     UI.livePane(S);
     if (foc) { const e = p.querySelector(`[data-act="${foc}"]`); if (e) e.focus(); }
   };
-  const STATE = { pause: ['En pause', 'warn'], run: ['Tourne', 'good'], faim: ['En attente de matière', 'warn'], reserve: ['Garde la réserve des silos (10 %) pour tes constructions', 'warn'], plein: ['Silo plein : agrandis les silos', 'bad'], puits: ['Monte-charge saturé', 'warn'], casse: ['Usée à 100 % : arrêtée, fais-la réparer', 'bad'] };
+  const STATE = { pause: ['En pause', 'warn'], run: ['Tourne', 'good'], faim: ['En attente de matière', 'warn'], reserve: ['Garde une petite réserve pour tes constructions', 'warn'], plein: ['Silo plein : agrandis les silos', 'bad'], puits: ['Monte-charge saturé', 'warn'], casse: ['Usée à 100 % : arrêtée, fais-la réparer', 'bad'] };
   UI.livePane = S => {
     if (S.mis && S.mis.type === 'autel') { const e = document.querySelector('#ab-pct text'); if (e) e.textContent = `AUTEL · ${Math.round(Math.min(1, S.mis.t / Math.max(1, S.mis.dur)) * 100)} %`; } // test 6 : le % avance
     const sel = UI.sel; if (!sel) return;
@@ -529,7 +557,7 @@
         const st = (c.m.type === 'atelier' && c.m.st === 'plein') ? ['Hangar plein pour cette pièce : choisis-en une autre', 'warn'] : STATE[c.m.st] || ['—', ''];
         set('pn-prog', fr((c.m.p || 0) * 100) + ' %');
         const e = $('pn-state'); if (e) { e.textContent = st[0]; e.className = st[1]; }
-        set('pn-speed', fr(F.speedT(S.T[c.r]) * F.speedW(c.m.wear) * F.techSpeed(S, c.m.type) * F.geoBonus(S) * F.genSpeed(S) * F.lvMul(c.m) * F.autelBonus(S, c.m.type) * (F.buff(S, 'prod') ? 1.5 : 1) * 100) + ' %');
+        set('pn-speed', fr(F.machSpeed(S, c) * 100) + ' %');
         set('pn-wear', fr(c.m.wear) + ' %');
       }
     }
@@ -577,6 +605,29 @@
     return `<div class="obj-pop"><svg class="obj-big" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15" fill="#2a2420" stroke="#ffb547" stroke-width=".8"/><g class="obj-spin">${F.OBJ_ICON[o.id] || ''}</g></svg>
       <div><div class="sub">${first ? `Nouveau dans la vitrine · ${n} / ${F.VITRINE.length}` : 'Encore un pour la vitrine'}</div><b>${esc(o.n)}</b><p>« ${esc(o.say)} »</p>${fx ? `<p class="good">${esc(fx)}</p>` : ''}</div></div>`;
   };
+  /* Détail au survol d'un débit de l'autel (data-prod = « machine:ressource ») */
+  UI.prodTip = (S, id) => {
+    const [t, k] = id.split(':'), p = F.prodParMachine(S)[t]; if (!p || p.out[k] == null) return '';
+    const nb = p.nb[k], nom = F.MACH[t].n.toLowerCase(), R = F.RES[k], l = x => `<span class="tp-n">${x}</span>`;
+    if (!R) return `<span class="tp-h"><b>${esc(F.PARTS[k] ? F.PARTS[k].n : k)}</b></span>` + l(`${fr(p.out[k] * 60, 1)} par heure · ${nb} ${nom}`) + l(`${fr(S.parts[k] || 0)} au hangar`);
+    const n = Math.floor(S.silos[k] || 0), cap = F.cap(S), tr = UI.rates && UI.rates[k];
+    const sert = Object.keys(F.MACH).filter(m => !F.machLocked(S, m) && (F.MACH[m].recipes ? Object.values(F.MACH[m].recipes).some(r => r.in[k]) : (F.MACH[m].in || {})[k])).map(m => F.MACH[m].n.toLowerCase());
+    return `<span class="tp-h"><span class="tp-dot" style="background:${R.c}"></span><b>${esc(R.n)}</b></span>` + l(`${fr(p.out[k], 1)} par minute · ${nb} ${nom}${nb > 1 && t !== 'presse' ? 's' : ''}`)
+      + l(`Silo : ${fr(n)} / ${fr(cap)}`) + `<span class="tp-bar"><i style="width:${Math.min(100, n / cap * 100).toFixed(1)}%;background:${R.c}"></i></span>`
+      + (tr ? l(`Bilan du silo : ${tr > 0 ? '+' : ''}${fr(tr, 1)} /min`) : '') + (sert.length ? l(`Sert à : ${esc(sert.slice(0, 4).join(', '))}`) : '');
+  };
+  /* Test V1 : une bénédiction de plus à chaque nouvelle planète */
+  UI.benPop = (S, n) => {
+    const der = F.CONQ_IDS.filter(id => S.worlds[id].landed > 0).map(id => F.CONQ[id].n), noms = n > 1 ? der.slice(-n).join(', ') : der[der.length - 1];
+    UI.modal(`<h2>${n > 1 ? `${n} nouvelles bénédictions` : 'Nouvelle bénédiction'}</h2><div class="ben-pop"><svg viewBox="0 0 80 80" width="92" height="92" aria-hidden="true"><path d="M8 74h64l-6-10H14z" fill="#4a4238"/><path d="M20 64l-2-44q0-12 12-12h20q12 0 12 12l-2 44z" fill="#5a5146" stroke="#2b241c" stroke-width="2"/><circle cx="40" cy="34" r="15" fill="#3f382f" stroke="#ffb547" stroke-dasharray="3 2"/><path d="M40 22l3.4 8.6L52 34l-8.6 3.4L40 46l-3.4-8.6L28 34l8.6-3.4z" fill="#ffb547"/></svg>
+      <div><p>${n > 1 ? 'Planètes conquises' : 'Nouvelle planète conquise'} : <b>${esc(noms)}</b>.</p><p>L’autel de Muski-1 peut bénir <b>${n > 1 ? n + ' sortes' : 'une sorte'} de machine de plus</b> : toutes celles de cette sorte tournent <b class="good">5 % plus vite</b>.</p></div></div>
+      ${S.autel ? '<p class="note">Choisis la machine dans la fiche de l’autel, à la surface. Tu peux changer d’avis quand tu veux.</p>' : `<p class="note">L’autel n’est pas encore construit${S.tablette ? ' : il se bâtit à la place de l’épave de Muski-1, une fois vide' : ' : une tablette de pierre, à −20 m, dit comment faire'}. La bénédiction t’attend.</p>`}
+      <div class="acts">${S.autel ? '<button class="btn" type="button" data-act="m-autel">Choisir la machine</button><button class="btn g" type="button" data-act="m-close">Plus tard</button>' : '<button class="btn" type="button" data-act="m-close">Compris</button>'}</div>`, 'objpop');
+  };
+  /* Test V1 : vitrine complète, Muski passe à l'or */
+  UI.orPop = () => UI.modal(`<h2>Vitrine complète !</h2><div class="ben-pop mk-or"><svg viewBox="0 0 34 34" width="110" height="110" aria-hidden="true"><use href="#muski"/></svg>
+      <div><p>« Les ${F.VITRINE.length} objets sont là. Tous. J’ai frotté la vitrine, puis je me suis frotté moi, et… regarde ! »</p><p><b>Muski devient doré</b>, à la base, pour toujours.</p></div></div>
+      <div class="acts"><button class="btn" type="button" data-act="m-close">Il brille !</button></div>`, 'objpop');
   UI.objPop = (S, o, fx) => UI.modal(`<h2>Une trouvaille !</h2>${UI.objCard(S, o, fx)}<div class="acts"><button class="btn" type="button" data-act="m-close">Dans la vitrine !</button></div>`, 'objpop');
   // Remplace le contenu de la fenêtre ouverte sans la faire remonter ni déplacer le focus (ex. bouton « Changer » d'un défi).
   UI.modalKeep = (html, cls) => {
@@ -614,6 +665,9 @@
     ['charge', 'Charge utile (kit extracteur, écope) : à poser sur un monde conquis. Lourde !'],
     ['module', 'Section de l’Arche, à envoyer en orbite de Colosse.']
   ];
+  UI.avis3dHTML = () => `<h2>Passer en 3D ?</h2><p>La 3D est plus belle, mais elle demande <b>un navigateur et un ordinateur plus performants</b>. Le jeu peut devenir moins fluide.</p>
+    <p class="note">Pour aider : ferme les onglets inutiles et vérifie que l’accélération matérielle est activée dans les réglages du navigateur. Tu peux revenir en 2D quand tu veux, avec le même bouton.</p>
+    <div class="acts"><button class="btn" type="button" data-act="m-3d">Passer en 3D</button><button class="btn g" type="button" data-act="m-close">Rester en 2D</button></div>`;
   UI.profHTML = (S, tab) => {
     tab = tab || 'profil';
     const tabs = [['profil', 'Profil'], ['partie', 'Sauvegarde'], ['son', 'Son'], ['bonus', 'Bonus'], ['aide', 'Aide : pièces']];
@@ -631,10 +685,11 @@
       if (S.arche && F.archeGot) rows.push(['Modules de l’Arche', `${F.archeGot(S)} / ${F.archeNeed()}`]);
       h += `<label class="pf-ps">Pseudo <input type="text" maxlength="20" value="${esc((S.profil && S.profil.pseudo) || '')}" placeholder="Pilote" data-prof="pseudo"></label>
         <p class="note">Profil local : il reste dans ce navigateur, avec la sauvegarde. Aucun compte en ligne.</p>
+        ${F.Qualite.html()}
         <dl class="kv pf-st">${rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(String(b))}</dd>`).join('')}</dl>
-        <div class="mlist"><button class="btn g" type="button" data-act="m-chains">Chaînes de production</button><button class="btn g" type="button" data-act="m-cine">▶ Revoir l’intro</button>${S.fin ? `<button class="btn" type="button" data-act="gen-new">Génération ${S.gen + 1} (bonus permanents)</button>` : ''}</div>`;
+        <div class="mlist"><button class="btn g" type="button" data-act="m-chains">Chaînes de production</button><button class="btn g" type="button" data-act="m-cine">▶ Revoir l’intro</button>${S.fin ? `<button class="btn" type="button" data-act="gen-new">Génération ${S.gen + 1} (bonus permanents)</button>` : ''}</div>${UI.piedHTML()}`;
     }
-    if (tab === 'partie') h += `<p class="note">Sauvegarde automatique dans ce navigateur toutes les 10 secondes.${F.SPEED > 1 ? ` <b class="warn">Mode test : vitesse ×${F.SPEED}.</b>` : ''}</p>
+    if (tab === 'partie') h += `<p>Ta partie est gardée à chaque mise à jour du jeu. Elle vit <b>dans ce navigateur</b> : si tu vides ses données ou changes d’ordinateur, elle n’y est plus. <b>Exporte-la de temps en temps</b>, c’est ta copie de secours (base, Confins et Trait de Muski).</p><p class="note">Sauvegarde automatique toutes les 10 secondes.${F.SPEED > 1 ? ` <b class="warn">Mode test : vitesse ×${F.SPEED}.</b>` : ''}</p>
       <div class="mlist"><button class="btn" type="button" data-act="m-save">Sauvegarder maintenant</button>
       <button class="btn g" type="button" data-act="m-export">Exporter la sauvegarde (fichier)</button>
       <button class="btn g" type="button" data-act="m-import">Importer une sauvegarde</button>
@@ -646,18 +701,18 @@
       const act = [];
       if (F.buff(S, 'prod')) act.push(`Clé à molette dorée : machines ×1,5 encore ${left(S.buffs.prod)}`);
       if (F.buff(S, 'froid')) act.push(`Thermos de l’Aube : couches −10 °C encore ${left(S.buffs.froid)}`);
-      if (S.autel && S.autel.b) act.push(`Autel : ${F.MACH[S.autel.b].n.toLowerCase()} +5 %`);
+      F.autelL(S).forEach(t => act.push(`Autel : ${F.MACH[t].n.toLowerCase()} +5 %`));
       const geo = Math.round((F.geoBonus(S) - 1) * 100); if (geo) act.push(`Échangeurs géothermiques : toutes les machines +${geo} %`);
       if ((S.gen || 1) > 1) act.push(`Génération ${S.gen} : machines +${Math.round((F.genSpeed(S) - 1) * 100)} %`);
       const B = [
         ['Niveaux de machine', 'Niveau 1 : cadence ×1. Niveau 2 : ×1,5. Niveau 3 : ×2. La chaleur et l’usure suivent la cadence. Bouton « Améliorer » dans la fiche de la machine.'],
-        ['Autel de Muski-1', 'Choisis une sorte de machine : toutes celles de ce type tournent 5 % plus vite. On peut changer quand on veut.'],
+        ['Autel de Muski-1', 'Une bénédiction à la construction, puis une de plus par planète conquise. Chacune fait tourner une sorte de machine 5 % plus vite. On peut changer quand on veut.'],
         ['Échangeur géothermique', 'Sur une veine de roche chaude : toutes les machines de la base +8 % (jusqu’à 4 échangeurs, donc +32 %).'],
         ['Sondes spatiales', 'Une sonde traverse le ciel toutes les 5 à 15 minutes. Clique-la : si Muski est en mission, il lui reste deux fois moins de temps ; sinon, un petit colis d’une ressource déjà en silo (4 % de la capacité des silos, au moins 5).'],
         ['Objets trouvés', 'Après 2 h d’absence, Muski trouve un objet au retour (rangé dans la vitrine).'],
         ['Recherches', 'Foreuses et pompes, usines, atelier, monte-charge, silos, remplissage, voyages : voir le bouton Science en haut.'],
         ['Générations', 'Après la fin : machines +10 % et voyages −8 % par génération ; science +15 % si Muski est parti avec l’équipage.'],
-        ['Malus à connaître', 'Au-dessus de 55 °C une couche tourne à 50 % (et s’use deux fois plus vite), au-dessus de 75 °C à 25 %. Machine usée à 80 % : cadence divisée par deux ; à 100 % : elle s’arrête jusqu’à la réparation. Pendant l’absence, la base ne rapporte que 10 % (20 % avec la recherche Base autonome).']
+        ['Malus à connaître', 'Au-dessus de 55 °C une couche tourne à 50 % (et s’use deux fois plus vite), au-dessus de 75 °C à 25 %. Machine usée à 80 % : cadence réduite d’un quart ; à 100 % : elle s’arrête jusqu’à la réparation. Pendant l’absence, la base ne rapporte que 10 % (20 % avec la recherche Base autonome).']
       ];
       h += `<h3>Actifs maintenant</h3>${act.length ? `<ul class="pf-act">${act.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="note">Aucun bonus actif.</p>'}`;
       h += `<h3>Tous les bonus</h3><dl class="kv pf-bon">${B.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>`;

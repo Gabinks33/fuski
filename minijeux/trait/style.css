@@ -142,3 +142,26 @@ canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: 
 #noteCarte { flex: 1; text-align: right; font: 12px var(--mono); color: var(--mut); }
 
 @media (max-height: 560px) { .barre { height: 50px; } .barre.bas { height: 56px; } .ico { width: 34px; height: 34px; } #msg { font-size: 12px; } }
+
+/* ===== Beau style (le bouton « 2D » du jeu l'enlève) : pupitre en métal et en verre, boutons en relief ===== */
+html.beau body { background: radial-gradient(90% 80% at 50% 30%, #16241f, #070a09 70%); }
+html.beau #cadre { background: linear-gradient(180deg, #2a3d36 0%, #17231f 14%, #101917 80%, #1b2925 100%); border-color: #48655a; box-shadow: inset 0 1px 0 rgba(222, 255, 240, .25), inset 0 0 0 4px rgba(0, 0, 0, .18), 0 24px 60px rgba(0, 0, 0, .65); }
+html.beau .ecran { border: 0; border-radius: 8px; box-shadow: 0 0 0 1px #0a0f0d, 0 0 0 5px #6b4a30, 0 0 0 6px #a67b52, 0 0 0 7px #2c1c10, 0 8px 18px 4px rgba(0, 0, 0, .5); }
+html.beau .ecran canvas { box-shadow: inset 0 0 30px rgba(0, 0, 0, .5); }
+html.beau .btn { background: linear-gradient(180deg, #ffe0a0 0%, #ffbd55 42%, #e8932c 100%); color: #2a1804; border: 1px solid #7a4710; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 0 rgba(122, 66, 10, .4), 0 2px 0 #5c3409, 0 5px 12px rgba(0, 0, 0, .4); }
+html.beau .btn.g, html.beau .ico, html.beau #encres button { background: linear-gradient(180deg, #3d564d 0%, #25362f 45%, #17221e 100%); color: var(--ink); border: 1px solid #55736a; box-shadow: inset 0 1px 0 rgba(222, 255, 240, .28), inset 0 -2px 0 rgba(0, 0, 0, .3), 0 2px 0 #0a100e, 0 4px 10px rgba(0, 0, 0, .35); }
+html.beau .btn:not(:disabled):hover, html.beau .ico:not(:disabled):hover { filter: brightness(1.14); }
+html.beau .btn:not(:disabled):active, html.beau .ico:not(:disabled):active { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .4); }
+html.beau .ico.relance { color: var(--am); border-color: var(--am); }
+html.beau #encres button.actif { border-color: var(--am); box-shadow: inset 0 0 0 1px var(--am), 0 0 12px rgba(255, 181, 71, .3); }
+html.beau .jauge { height: 12px; background: #060a09; border-radius: 6px; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .8), 0 1px 0 rgba(222, 255, 240, .18); }
+html.beau #batonIn { border-radius: 6px; background: linear-gradient(180deg, #c8ffe6, #46e0a0 40%, #1f8f63); }
+html.beau #craie.bloquee #batonIn { background: linear-gradient(180deg, #7d948a, #4d6158); }
+html.beau #msg { background: linear-gradient(180deg, #0a100e, #131d1a); border-color: #3d564d; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .6); }
+html.beau .fiche { background: linear-gradient(165deg, rgba(48, 72, 63, .97), rgba(14, 22, 19, .98) 45%); border-color: #55736a; box-shadow: inset 0 1px 0 rgba(222, 255, 240, .3), 0 26px 60px rgba(0, 0, 0, .7); }
+html.beau #bilanListe li { background: rgba(0, 0, 0, .35); border-color: rgba(140, 180, 165, .22); }
+html.beau #points button { border-radius: 50%; border-color: #55736a; }
+
+/* Bulles d'aide (js/jeu.js, fin) : celles de la base de Fuski */
+#bulle { position: fixed; z-index: 60; pointer-events: none; max-width: 280px; background: rgba(15, 21, 19, .96); border: 1px solid var(--ln2); border-left: 3px solid var(--am); border-radius: 6px; padding: 6px 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); font: 600 12.5px/1.35 var(--titre); letter-spacing: .3px; color: var(--ink); }
+#bulle[hidden] { display: none; }

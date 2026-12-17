@@ -100,7 +100,7 @@
     S.siloLv = niv === 1 ? 0 : niv === 2 ? 2 : 3;
     F.SILOS.forEach(k => { S.silos[k] = Math.floor(F.cap(S) * (niv === 1 ? 0.3 : 0.7)); });
     if (niv === 1) { S.silos.ferraille = 60; S.epave = 120; ['titane', 'glace', 'methalox', 'soufre', 'hydrogene', 'ergol'].forEach(k => { S.silos[k] = 0; }); }
-    if (niv > 1) { S.epave = 0; S.chantier.i = niv > 2 ? F.CHANTIER.length : 3; S.hangar = true; S.tablette = true; S.autel = { b: 'foreuse' }; S.stats.flights = 1; S.stats.orbits = 1; S.science = niv > 2 ? 3000 : 200; }
+    if (niv > 1) { S.epave = 0; S.chantier.i = niv > 2 ? F.CHANTIER.length : 3; S.hangar = true; S.tablette = true; S.autel = { l: ['foreuse'] }; S.stats.flights = 1; S.stats.orbits = 1; S.science = niv > 2 ? 3000 : 200; }
     if (niv > 2) { S.quai = true; Object.keys(F.TECH).forEach((id, i) => { if (i % 2 === 0) S.tech.done[id] = 1; }); }
     return S;
   }
@@ -148,6 +148,9 @@
       case 'paliers': S = base(2); S.vitrine = { fossile: 1, lampe: 1, cristal: 1 }; // pas de fenêtres de trouvaille par-dessus la fiche
         readyRocket(S, ROCK.opaline); break; // la fusée du scénario « opaline », qui vole (la précédente, trop lourde en haut, retombait)
       case 'autel': S = base(1); S.epave = 0; S.tablette = true; S.silos.tole = 80; S.silos.lfer = 80; break;
+      case 'benediction': S = base(3); S.vitrine = { fossile: 1, lampe: 1, cristal: 1 }; conquer(S, ['opaline']); S.autel = { l: ['foreuse'] }; break;
+      case 'muski-or': S = base(2); S.vitrine = {}; F.VITRINE.forEach(o => { S.vitrine[o.id] = 1; }); break;
+      case 'etages': S = base(1); S.silos.lfer = 200; S.silos.tole = 200; S.silos.fil = 100; break; // monte-charge : deux étages ouverts, de quoi descendre
       case 'vitrine': S = base(2); S.vitrine = {}; F.VITRINE.forEach(o => { S.vitrine[o.id] = 1; }); delete S.vitrine.oeuf; break;
       case 'fusee': S = base(2); S.stats.flights = 0; S.stats.orbits = 0; ['nacelle', 'etincelle', 'tonnerre', 'resS', 'resM', 'resL', 'pieds', 'parachute', 'ailerons', 'coiffe', 'decoupleur'].forEach(k => { S.parts[k] = 2; }); break;
       case 'vol': S = base(2); readyRocket(S, ROCK.vol); break;
@@ -172,6 +175,9 @@
     if (S.guide < 0) S.guide = F.GUIDE.length;
     if (S.guideAt != null) { S.guide = S.guideAt; delete S.guideAt; }
     S.guideV = 3;
+    // pas de fenêtre « bénédiction » ni « Muski doré » par-dessus les essais, sauf dans les deux scénarios faits pour elles
+    if (id !== 'benediction') S.benVu = F.autelMondes(S);
+    if (id !== 'muski-or' && F.VITRINE.every(o => (S.vitrine || {})[o.id])) S.or = 1;
     return S;
   };
 
@@ -186,9 +192,9 @@
     const say = t => UI.setSay('Scénario de test : ' + t);
     switch (id) {
       case 'base': UI.goStop(3, true); say('base du début. Rien n’est sauvegardé.'); break;
-      case 'palier3': UI.goStop(4, true); say('palier Mk III : les Réservoirs sont finis, creuse le puits jusqu’à −110 m. Rien n’est sauvegardé.'); break;
+      case 'palier3': UI.goStop(4, true); say('palier Mk III : les Réservoirs sont finis, descends le monte-charge jusqu’à −110 m. Rien n’est sauvegardé.'); break;
       case 'avis-pose': UI.goStop(2, true); act('hangar'); say('monte une fusée pour Brasier avec un Éclair tout en haut : je te dirai si on peut se poser. Rien n’est sauvegardé.'); break;
-      case 'palier4': UI.goStop(4, true); say('palier Mk IV : la Tour haute est finie, creuse le puits jusqu’à −130 m. Rien n’est sauvegardé.'); break;
+      case 'palier4': UI.goStop(4, true); say('palier Mk IV : la Tour haute est finie, descends le monte-charge jusqu’à −130 m. Rien n’est sauvegardé.'); break;
       case 'ordi-mk3': UI.goStop(2, true); act('launch'); say('appuie sur O : l’ordinateur de bord pilote la montée. Rien n’est sauvegardé.'); break;
       case 'arche-mk4': act('launch:arche'); toOrbit(); break;
       case 'palier2': UI.goStop(3, true); say('palier Mk II : le Portique est fini. Rien n’est sauvegardé.'); break;

@@ -320,6 +320,9 @@
   }
   function reapparaitre(W) {
     const p = W.p, pouvoir = p.pouvoir;
+    // test V1 : le pouvoir lâche tout avant le retour (corde, élan du grappin, aimant…) ; sinon l'élan d'avant restait et
+    // Muski partait à travers les murs, la caméra avec lui
+    const P = PF.POUVOIR[pouvoir]; if (P && P.quitte) P.quitte(W, p);
     Object.assign(p, nouveauJoueur(W.cp.x, W.cp.y));
     p.pouvoir = pouvoir; p.invul = 1.0; // le pouvoir reste ; le blindage et le Turbo sont perdus
     W.croule = {}; W.fantome = {};

@@ -3,7 +3,7 @@
   F.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   F.fr = (n, d = 0) => Number(n).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const esc = F.esc, fr = F.fr;
-  const mono = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-family="JetBrains Mono, monospace" font-size="${o.s || 11}" fill="${o.c || '#7d948a'}" ${o.a ? `text-anchor="${o.a}"` : ''} ${o.ls ? `letter-spacing="${o.ls}"` : ''} pointer-events="none">${esc(t)}</text>`;
+  const mono = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-family="JetBrains Mono, monospace" font-size="${o.s || 11}" fill="${o.c || '#7d948a'}" ${o.a ? `text-anchor="${o.a}"` : ''} ${o.ls ? `letter-spacing="${o.ls}"` : ''}${F.beau ? ' stroke="#07100f" stroke-opacity=".7" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke"' : ''} pointer-events="none">${esc(t)}</text>`;
   /* Ambiance animée. Les animations sont calées sur l'horloge (délai négatif) : quand le décor est redessiné,
      elles reprennent exactement où elles en étaient au lieu de repartir de zéro. */
   const ph = (d, off = 0) => `animation-duration:${d}s;animation-delay:${-(((Date.now() / 1000) + off) % d).toFixed(2)}s`;
@@ -39,13 +39,27 @@
     const night = seg[2] === 0 && seg[3] === 0 ? 1 : seg[3] === 0 ? k : seg[2] === 0 ? 1 - k : 0;
     return { c: a.map((x, i) => mix(x, b[i], k)), night };
   };
+  F.brumeOp = (i, night) => ([.06, .38, .5][i] + [.5, .3, .25][i] * night).toFixed(2); // la nuit, les montagnes s'assombrissent
   F.liveSky = () => {
     const sc = F.skyCols();
+    if (F.beau) [0, 1, 2].forEach(i => { const st = document.getElementById('sky' + (i + 3)); if (st) { F.sa(st, 'stop-opacity', F.brumeOp(i, sc.night)); F.sa(st, 'stop-color', sc.c[[sc.night > 0.5 ? 1 : 2, 2, 1][i]]); } });
     sc.c.forEach((c, i) => { const st = document.getElementById('sky' + i); if (st) F.sa(st, 'stop-color', c); });
     const stars = document.getElementById('sky-stars'); if (stars) F.sa(stars, 'opacity', (0.15 + 0.85 * sc.night).toFixed(2));
   };
   const cloud = (w) => `<ellipse cx="0" cy="0" rx="${w}" ry="${w * 0.22}"/><ellipse cx="${-w * 0.35}" cy="${-w * 0.12}" rx="${w * 0.45}" ry="${w * 0.2}"/><ellipse cx="${w * 0.3}" cy="${-w * 0.16}" rx="${w * 0.5}" ry="${w * 0.24}"/>`;
-  const tuft = (x, G, i) => `<g class="amb-sway" style="${ph(3.5 + (i % 3) * 0.7, i * 1.3)}"><path d="M${x} ${G}q-3 -7 -7 -10M${x} ${G}q0 -8 1 -13M${x} ${G}q3 -6 8 -9" fill="none" stroke="${i % 2 ? '#4f7a5a' : '#5d8a63'}" stroke-width="1.6" stroke-linecap="round"/></g>`;
+  /* Deux styles de dessin (demande de Gabin, 17/12/2026) : F.beau = décors peints (art\, fabriqués par outils/peindre.ps1),
+     sinon le dessin 2D. 3D par défaut, et si le jeu rame une alerte propose la 2D (décision de Gabin, 17/12/2026 ; qualite.js). Bouton « 3D » de la barre du haut ; choix gardé à part de la partie (fuski-style).
+     Les images ne sont chargées que si le style les utilise, puis gardées en mémoire : un redessin ne clignote pas. */
+  const CLE_STYLE = 'fuski-style';
+  F.beau = (() => { try { return localStorage.getItem(CLE_STYLE) !== '2d'; } catch (e) { return true; } })();
+  { const m = /[?&]style=(2d|beau)\b/.exec(location.search); if (m) F.beau = m[1] === 'beau'; } // essais
+  F.ART = {};
+  F.chargeArt = () => Promise.all(['monts', 'sol', 'sous', 'voie', 'opaline', 'ocre', 'brasier', 'givre', 'colosse'].concat([0, 1, 2].flatMap(v => ['00', '10', '01', '11'].map(o => `ch${v}-${o}`)))
+    .filter(n => !F.ART[n]).map(n => { const i = F.ART[n] = new Image(); i.src = `art/${n}.webp`; return i.decode().catch(() => {}); }));
+  if (F.beau) F.chargeArt();
+  F.setStyle = beau => { F.beau = !!beau; try { localStorage.setItem(CLE_STYLE, beau ? 'beau' : '2d'); } catch (e) { } return beau ? F.chargeArt() : Promise.resolve(); };
+  const art = (n, x, y, w, h) => `<image href="art/${n}.webp" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none" pointer-events="none"/>`;
+  const tuft = (x, G, i) => F.beau ? F.B.touffe(x, G, i, ph(3.5 + (i % 3) * 0.7, i * 1.3)) : `<g class="amb-sway" style="${ph(3.5 + (i % 3) * 0.7, i * 1.3)}"><path d="M${x} ${G}q-3 -7 -7 -10M${x} ${G}q0 -8 1 -13M${x} ${G}q3 -6 8 -9" fill="none" stroke="${i % 2 ? '#4f7a5a' : '#5d8a63'}" stroke-width="1.6" stroke-linecap="round"/></g>`;
   const BETE = `<g class="bete-leg"><path d="M-4 2l-2 3M0 2v3M4 2l2 3" stroke="#1a1410" stroke-width="1"/></g><ellipse cx="0" cy="0" rx="6" ry="3.6" fill="#7a5a8a" stroke="#2b1f30" stroke-width=".8"/><path d="M0 -3.6v7" stroke="#2b1f30" stroke-width=".6"/><circle cx="6.5" cy="-.5" r="2" fill="#3a2a40"/><circle cx="7.3" cy="-1" r=".6" fill="#ffcf5c"/><path d="M8 -2l3 -3M8 -1.5l3.5 -1.5" stroke="#3a2a40" stroke-width=".6"/>`;
   F.ambSurface = (S, G) => {
     let s = '';
@@ -68,8 +82,10 @@
   };
   F.ambSky = () => {
     let s = '';
+    if (F.beau) { const o = 0.62 - 0.42 * F.skyCols().night; [[0, 120, 250, 400], [1, 215, 190, 550], [2, 70, 330, 650], [0, 300, 150, 480], [1, 40, 230, 600], [2, 255, 290, 700]].forEach(([n, y, w, d], i) => { s += `<g class="amb-cloud" style="--x:${[130, 850, 430, 640, 60, 320][i % 6]}px;${ph(d, i * 61)}" pointer-events="none"><g opacity="${(o * (0.75 + (i % 3) * 0.12)).toFixed(2)}">${art('nuage' + n, -w / 2, y - w * 0.2, w, w * 0.406)}</g></g>`; }); }
+    else
     [[0, 150, 70, 400], [1, 230, 50, 550], [2, 90, 90, 650], [3, 320, 40, 480], [4, 60, 60, 600], [5, 270, 80, 700]].forEach(([i, y, w, d]) => {
-      s += `<g class="amb-cloud" style="${ph(d, i * 61)}" pointer-events="none"><g transform="translate(0 ${y})" fill="#d6ece6" opacity="${(0.05 + (i % 2) * 0.03).toFixed(2)}">${cloud(w)}</g></g>`;
+      s += `<g class="amb-cloud" style="--x:${[130, 850, 430, 640, 60, 320][i % 6]}px;${ph(d, i * 61)}" pointer-events="none"><g transform="translate(0 ${y})" fill="#d6ece6" opacity="${(0.05 + (i % 2) * 0.03).toFixed(2)}">${cloud(w)}</g></g>`;
     });
     const A = F.amb.shoot;
     if (A) {
@@ -145,8 +161,12 @@
   /* Ailes du décor : pour les grands écrans, le dessin déborde de son cadre de 1000 unités (overflow visible)
      et se prolonge à gauche et à droite. Rien n'y est cliquable : c'est de l'habillage. */
   const WL = -2200, WW = 5400; // de -2200 à 3200
-  const rock = (x, y, w, c) => `<path d="M${x} ${y}l${w * 0.2} ${-w * 0.45}l${w * 0.35} ${-w * 0.12}l${w * 0.3} ${w * 0.2}l${w * 0.15} ${w * 0.37}z" fill="${c}"/>`;
+  const rock = (x, y, w, c) => F.beau ? F.B.caillou(x, y, w, Math.abs(Math.round(x)) % 3) : `<path d="M${x} ${y}l${w * 0.2} ${-w * 0.45}l${w * 0.35} ${-w * 0.12}l${w * 0.3} ${w * 0.2}l${w * 0.15} ${w * 0.37}z" fill="${c}"/>`;
   F.wingsSurfaceBack = (G, H, rnd) => { // derrière les collines : montagnes lointaines (sur toute la largeur)
+    if (F.beau) { // vrai relief, puis une brume de la couleur du ciel, qui suit l'heure (F.liveSky)
+      let b = ''; for (let i = 0; i < 4; i++) b += art('monts', WL + i * 1350, G - 292, 1350.5, 300);
+      return b + `<rect x="${WL}" y="${G - 300}" width="${WW}" height="304" fill="url(#brume)" pointer-events="none"/>`;
+    }
     let s = `<path d="M${WL} ${G}V${G - 120}` + Array.from({ length: 28 }, (_, i) => { const x = WL + (i + 1) * 200; return `L${x - 100} ${G - 150 - ((i * 37) % 70)}L${x} ${G - 105 - ((i * 53) % 40)}`; }).join('') + `V${G}z" fill="#0f2a2b" opacity=".75" pointer-events="none"/>`;
     // collines prolongées de chaque côté
     s += `<path d="M${WL} ${G}V${G - 55}Q-1700 ${G - 100} -1400 ${G - 60}T-800 ${G - 75}T-300 ${G - 50}T0 ${G - 40}V${G}z" fill="#163633"/>`;
@@ -155,9 +175,11 @@
   };
   F.wingsSurfaceGround = (G, H, rnd) => { // sol, cailloux et décors posés au sol, hors de la base
     let s = `<g pointer-events="none">`;
+    if (!F.beau) {
     s += `<rect x="${WL}" y="${G}" width="${-WL}" height="${H - G}" fill="url(#soil)"/><rect x="1000" y="${G}" width="2200" height="${H - G}" fill="url(#soil)"/>`;
     s += `<line x1="${WL}" y1="${G}" x2="0" y2="${G}" stroke="#6b5a42" stroke-width="2"/><line x1="1000" y1="${G}" x2="3200" y2="${G}" stroke="#6b5a42" stroke-width="2"/>`;
     for (let i = 0; i < 120; i++) { const side = i % 2 ? 1 : -1, x = side > 0 ? 1000 + rnd() * 2200 : -rnd() * 2200; s += `<circle cx="${x.toFixed(0)}" cy="${(G + 10 + rnd() * (H - G - 14)).toFixed(0)}" r="${(rnd() * 2 + 0.6).toFixed(1)}" fill="#4a3d2e"/>`; }
+    }
     // cailloux
     [-140, -380, -520, -760, -1050, -1320, -1600, 1060, 1290, 1480, 1730, 1990, 2300].forEach((x, i) => { s += rock(x, G + 1, 14 + (i % 4) * 7, i % 2 ? '#2a2e2a' : '#323630'); });
     // à gauche : carcasse d'une fusée de l'Aube, à moitié enterrée
@@ -191,10 +213,13 @@
   F.wingsSous = (GY, CW, H, OX, VW) => { // galeries : les couches continuent, avec cailloux, poches de cristaux et un fossile
     const rnd = F.rng(29), R = F.ROWS, x0 = -OX, x1 = -OX + VW;
     let s = `<g pointer-events="none">`;
+    if (F.beau) for (let i = 0; i < 5; i++) s += art('sous', WL + i * 1080, 0, 1080.5, H);
+    else {
     s += `<rect x="${WL}" y="0" width="${x0 - WL}" height="${H}" fill="#2b241c"/><rect x="${x1}" y="0" width="${3200 - x1}" height="${H}" fill="#2b241c"/>`;
     F.LAYERS.forEach((L, r) => { s += `<rect x="${WL}" y="${GY + r * CW}" width="${x0 - WL}" height="${CW}" fill="${L.c}"/><rect x="${x1}" y="${GY + r * CW}" width="${3200 - x1}" height="${CW}" fill="${L.c}"/>`; });
     s += `<rect x="${WL}" y="${GY + R * CW}" width="${WW}" height="40" fill="#1a1210"/>`;
     for (let i = 0; i < 140; i++) { const side = i % 2, x = side ? x1 + 20 + rnd() * 2000 : x0 - 20 - rnd() * 2000, y = GY + 6 + rnd() * (R * CW - 12); s += rock(x, y, 6 + rnd() * 10, rnd() < 0.5 ? '#1f1a14' : '#3d3328'); }
+    }
     // poches de cristaux, couleur des filons de la couche
     const VC = F.VEIN ? Object.values(F.VEIN).map(v => v.c) : ['#c9b48e'];
     for (let i = 0; i < 18; i++) { const side = i % 2, x = side ? x1 + 60 + rnd() * 1500 : x0 - 60 - rnd() * 1500, y = GY + 15 + rnd() * (R * CW - 30), c = VC[i % VC.length];
@@ -239,7 +264,7 @@
   F.archeArt = (S, mode) => {
     const ghost = mode === 'ghost', A = F.ARCHE, got = id => Math.min(1, ((S.arche && S.arche.got[id]) || 0) / 10);
     const fuelK = Math.min(1, ((S.arche && S.arche.fuel) || 0) / A.fuel), hull = ghost ? '#0f141a' : '#2a2f3d', edge = ghost ? '#33424a' : '#9fb3aa';
-    let h = ghost ? '<g opacity=".7">' : `<ellipse class="arc-halo" cx="0" cy="0" rx="125" ry="44" fill="#f2b134" opacity=".07"/>`;
+    let h = ghost ? '<g opacity=".7">' : `<ellipse class="arc-halo" cx="0" cy="0" rx="125" ry="44" fill="${F.beau ? F.B.g('h', '#f2b134') : '#f2b134'}" opacity="${F.beau ? '.28' : '.07'}"/>`;
     // ailes solaires (bouclier solaire de Brasier)
     const wk = ghost ? 0 : got('bouclier');
     for (const sg of [-1, 1]) {
@@ -248,7 +273,7 @@
       for (let i = 1; i < 8; i++) h += `<line x1="${-78 + i * 8}" y1="${sg > 0 ? 26 : -38}" x2="${-78 + i * 8}" y2="${sg > 0 ? 38 : -26}" stroke="${ghost ? '#1c262e' : wk > i / 8 ? '#e8d44d' : '#2c3a44'}" stroke-width=".6"/>`;
     }
     // moteurs (cuves d'hydrogène de Colosse) : lueur bleue selon le plein
-    if (!ghost && fuelK > 0) h += `<ellipse class="arc-flame" cx="-124" cy="0" rx="${10 + 18 * fuelK}" ry="${5 + 6 * fuelK}" fill="#7fc4ff" opacity="${(0.15 + 0.45 * fuelK).toFixed(2)}"/>`;
+    if (!ghost && fuelK > 0) h += `<ellipse class="arc-flame" cx="-124" cy="0" rx="${10 + 18 * fuelK}" ry="${5 + 6 * fuelK}" fill="${F.beau ? F.B.g('h', '#7fc4ff') : '#7fc4ff'}" opacity="${(0.15 + 0.45 * fuelK).toFixed(2)}"/>`;
     for (const y of [-11, 0, 11]) h += `<path d="M-100 ${y - 4}L-114 ${y - 7}V${y + 7}L-100 ${y + 4}z" fill="${ghost ? hull : '#3a3d52'}" stroke="${edge}" stroke-width=".8"/>`;
     h += `<rect x="-102" y="-17" width="18" height="34" rx="3" fill="${hull}" stroke="${edge}"/>`;
     // échine
@@ -271,6 +296,8 @@
   };
   function autelSVG(S, G) {
     let h = `<g class="hit" data-k="epave" tabindex="0" role="button" aria-label="Autel de Muski-1"><rect x="350" y="${G - 80}" width="92" height="84" fill="transparent"/>`;
+    if (F.beau) h += F.B.autel(G) + '</g>';
+    else {
     h += `<path d="M358 ${G}h76l-6 -10h-64z" fill="#4a4238" stroke="#2b241c"/><rect x="368" y="${G - 34}" width="56" height="24" fill="#5a5146" stroke="#2b241c"/><path d="M364 ${G - 34}h64l-4 -6h-56z" fill="#6a6052" stroke="#2b241c"/>`;
     h += `<path d="M384 ${G - 40}L382 ${G - 66}Q382 ${G - 74} 390 ${G - 74}H402Q410 ${G - 74} 410 ${G - 66}L408 ${G - 40}z" fill="#5a5146" stroke="#2b241c"/>`;
     // sceau de Muski-1 gravé dans la stèle : planète, orbite, petite fusée, rayons (remplace l'ancien triangle)
@@ -282,8 +309,9 @@
       h += `<path d="M387 ${G - 46}h6M395 ${G - 46}h4M401 ${G - 46}h5M389 ${G - 43}h4M396 ${G - 43}h7" stroke="${am}" stroke-width=".7" opacity=".55"/>`; }
     h += `<g transform="translate(396 ${G - 22}) rotate(90) scale(.55)"><path d="M-7 -26h14v34q0 10 -7 14q-7 -4 -7 -14z" fill="#e6e8ef" stroke="#2b2d42"/><rect x="-7" y="-12" width="14" height="3" fill="#ff8a5b"/></g>`;
     h += `<circle class="glow" cx="396" cy="${G - 60}" r="10" fill="#ffb547" opacity=".12"/><circle class="blink" cx="374" cy="${G - 38}" r="1.8" fill="#ffcf5c"/><circle class="blink" cx="418" cy="${G - 38}" r="1.8" fill="#ffcf5c"/></g>`;
+    }
     h += mono(396, G - 92, 'AUTEL', { a: 'middle', s: 9.5, c: '#ffb547' });
-    h += mono(396, G - 82, S.autel.b ? `${F.MACH[S.autel.b].n.toUpperCase().split(' ')[0]} +5 %` : 'à bénir', { a: 'middle', s: 6.5, c: '#d8b27a' });
+    { const L = F.autelL(S), lib = F.autelMax(S) - L.length; h += mono(396, G - 82, lib > 0 ? `${lib} à placer` : L.length === 1 ? `${F.MACH[L[0]].n.toUpperCase().split(' ')[0]} +5 %` : `${L.length} bénies +5 %`, { a: 'middle', s: 6.5, c: '#d8b27a' }); }
     return h;
   }
   /* Chantier de l'autel (retours de test 5) : les pierres arrivent une à une, au rythme de la mission.
@@ -408,13 +436,14 @@
     const nParts = Object.values(S.parts || {}).reduce((a, b) => a + b, 0), crates = Math.min(6, Math.ceil(nParts / 3));
     let h = `<g class="hit open" data-k="hangar" tabindex="0" role="button" aria-label="Hangar d'assemblage">`;
     // halle nervurée
-    h += `<path d="M142 ${G}V${G - 62}Q146 ${G - 104} 240 ${G - 108}Q334 ${G - 104} 338 ${G - 62}V${G}z" fill="#1c2a2e" stroke="#7fc4ff" stroke-opacity=".55" stroke-width="2"/>`;
+    h += F.beau ? `<ellipse cx="240" cy="${G + 1}" rx="122" ry="6" fill="#000" opacity=".45"/><path d="M142 ${G}V${G - 62}Q146 ${G - 104} 240 ${G - 108}Q334 ${G - 104} 338 ${G - 62}V${G}z" fill="url(#g-halle)" stroke="#8fb4c4" stroke-opacity=".7" stroke-width="1.6"/><path d="M146 ${G - 64}Q152 ${G - 100} 240 ${G - 104}Q328 ${G - 100} 334 ${G - 64}" fill="none" stroke="#dff3ff" stroke-opacity=".28" stroke-width="3"/><path d="M142 ${G - 14}h196v14h-196z" fill="#000" opacity=".28"/>`
+      : `<path d="M142 ${G}V${G - 62}Q146 ${G - 104} 240 ${G - 108}Q334 ${G - 104} 338 ${G - 62}V${G}z" fill="#1c2a2e" stroke="#7fc4ff" stroke-opacity=".55" stroke-width="2"/>`;
     h += [164, 188, 212, 268, 292, 316].map(x => `<line x1="${x}" y1="${G - 2}" x2="${x}" y2="${G - 96 + Math.abs(x - 240) * 0.33}" stroke="#2c4248" stroke-width="2"/>`).join('');
     h += `<path d="M146 ${G - 66}Q240 ${G - 112} 334 ${G - 66}" fill="none" stroke="#2c4248" stroke-width="2"/>`;
     // bande de hublots éclairés
-    h += [160, 176, 304, 320].map(x => `<rect x="${x}" y="${G - 74}" width="9" height="6" rx="1.5" fill="#ffcf5c" opacity=".75"/>`).join('');
+    h += [160, 176, 304, 320].map(x => `${F.beau ? `<circle cx="${x + 4.5}" cy="${G - 71}" r="15" fill="url(#g-halo)"/>` : ''}<rect x="${x}" y="${G - 74}" width="9" height="6" rx="1.5" fill="#ffcf5c" opacity=".75"/>`).join('');
     // grande porte ouverte : lumière, plan bleu au fond
-    h += `<rect x="214" y="${G - 62}" width="52" height="62" fill="#0b1a2c"/><path d="M214 ${G}L198 ${G + 6}H282L266 ${G}z" fill="#7fc4ff" opacity=".12"/>`;
+    h += `<rect x="214" y="${G - 62}" width="52" height="62" fill="#0b1a2c"/>${F.beau ? `<ellipse cx="240" cy="${G - 30}" rx="60" ry="46" fill="url(#g-bleu)"/><path d="M214 ${G}L190 ${G + 8}H290L266 ${G}z" fill="#9fd4ff" opacity=".28"/>` : `<path d="M214 ${G}L198 ${G + 6}H282L266 ${G}z" fill="#7fc4ff" opacity=".12"/>`}`;
     h += `<rect x="219" y="${G - 56}" width="42" height="40" fill="#0d2a4a" stroke="#7fc4ff" stroke-opacity=".5"/><path d="M226 ${G - 46}h28M226 ${G - 38}h20M226 ${G - 30}h24M240 ${G - 54}v36" stroke="#7fc4ff" stroke-opacity=".55"/>`;
     h += `<path d="M208 ${G - 64}h64" stroke="#ffb547" stroke-width="3"/><path d="M208 ${G - 64}l-4 64M272 ${G - 64}l4 64" stroke="#46524f" stroke-width="3"/>`;
     // portique sur le toit et projecteur
@@ -473,14 +502,18 @@
     const rnd = F.rng(7);
     let s = `<svg viewBox="0 0 1000 420" class="lsvg" role="group" aria-label="Orbite de Garock">`;
     s += `<rect x="-2200" width="5400" height="420" fill="#05070b"/>` + F.wingsSky(F.rng(19), 360);
+    if (F.beau) for (let i = 0; i < 4; i++) s += art('voie', -2200 + i * 1350, 0, 1350.5, 420);
     s += F.ambOrbitBack();
     for (let i = 0; i < 160; i++) s += `<circle cx="${(rnd() * 1000).toFixed(0)}" cy="${(rnd() * 360).toFixed(0)}" r="${(rnd() * 1.1 + 0.3).toFixed(1)}" fill="#fff" opacity="${(rnd() * 0.5 + 0.2).toFixed(2)}"/>`;
     s += mono(24, 30, 'ORBITE · 120 KM', { c: '#5cc8f0', ls: 2 });
     for (const w of F.WORLDS) {
       s += `<g class="hit" data-k="world" data-id="${w.id}" tabindex="0" role="button" aria-label="${esc(w.n)}">`;
       s += `<circle cx="${w.x}" cy="${w.y}" r="${w.r + 14}" fill="transparent"/>`;
-      s += `<circle cx="${w.x}" cy="${w.y}" r="${w.r}" fill="${w.c1}" opacity=".55"/><circle cx="${w.x - w.r * 0.3}" cy="${w.y - w.r * 0.3}" r="${w.r * 0.45}" fill="${w.c2}" opacity=".35"/>`;
-      if (w.id === 'colosse') s += `<ellipse cx="${w.x}" cy="${w.y}" rx="${w.r + 16}" ry="7" fill="none" stroke="#f2b134" opacity=".35" transform="rotate(-12 ${w.x} ${w.y})"/>`;
+      if (F.beau) { // planète peinte (l'image déborde de 12 % pour l'atmosphère) ; Colosse passe au milieu de ses anneaux
+        const k = w.r * 1.12, an = (b, d) => `<g transform="rotate(-12 ${w.x} ${w.y})" fill="none" pointer-events="none">${[[16, '#f2b134', .55, 2.6], [21, '#e9d3a0', .4, 3.4], [26, '#b8743a', .35, 1.6]].map(([e, c, o, l]) => `<path d="M${w.x - w.r - e} ${w.y}a${w.r + e} ${(w.r + e) * .17} 0 0 ${d} ${2 * (w.r + e)} 0" stroke="${c}" stroke-opacity="${b ? o * .6 : o}" stroke-width="${l}"/>`).join('')}</g>`;
+        s += (w.id === 'colosse' ? an(1, 1) : '') + art(w.id, w.x - k, w.y - k, 2 * k, 2 * k) + (w.id === 'colosse' ? an(0, 0) : '');
+      } else s += `<circle cx="${w.x}" cy="${w.y}" r="${w.r}" fill="${w.c1}" opacity=".55"/><circle cx="${w.x - w.r * 0.3}" cy="${w.y - w.r * 0.3}" r="${w.r * 0.45}" fill="${w.c2}" opacity=".35"/>`;
+      if (w.id === 'colosse' && !F.beau) s += `<ellipse cx="${w.x}" cy="${w.y}" rx="${w.r + 16}" ry="7" fill="none" stroke="#f2b134" opacity=".35" transform="rotate(-12 ${w.x} ${w.y})"/>`;
       s += `<text x="${w.x}" y="${w.y + w.r + 18}" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="600" font-size="13" fill="#7d948a" pointer-events="none">${esc(w.n)}</text>`;
       const C = F.CONQ[w.id], O = C && S.worlds[w.id], here = S.mission && S.mission.dest === w.id;
       const st = !C ? 'jalon J5' : O.landed ? `conquise · ${O.ext.length} extracteur${O.ext.length > 1 ? 's' : ''}` : here ? (S.mission.left > 0 ? 'capsule en route' : 'capsule en orbite') : F.worldOpen(S, w.id) ? `à conquérir · ${F.RES[C.res].n.toLowerCase()}` : `après ${F.needTxt(S, w.id)}`;
@@ -549,21 +582,23 @@
     const rnd = F.rng(11), SC = F.skyCols();
     let s = `<svg viewBox="0 0 1000 ${H}" class="lsvg" role="group" aria-label="Ciel et surface de Garock">`;
     s += `<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop id="sky0" offset="0" stop-color="${SC.c[0]}"/><stop id="sky1" offset=".55" stop-color="${SC.c[1]}"/><stop id="sky2" offset="1" stop-color="${SC.c[2]}"/></linearGradient>
+      ${F.beau ? `<linearGradient id="brume" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SC.c[2]}" stop-opacity="0"/>${[.25, .8, 1].map((o, i) => `<stop id="sky${i + 3}" offset="${o}" stop-color="${SC.c[[SC.night > 0.5 ? 1 : 2, 2, 1][i]]}" stop-opacity="${F.brumeOp(i, SC.night)}"/>`).join('')}</linearGradient>` : ''}
       <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3024"/><stop offset="1" stop-color="#2b241c"/></linearGradient></defs>`;
     s += `<rect x="-2200" width="5400" height="${G}" fill="url(#sky)"/>`;
     s += `<g id="sky-stars" opacity="${(0.15 + 0.85 * SC.night).toFixed(2)}" pointer-events="none">`;
     for (let i = 0; i < 70; i++) s += `<circle${i % 5 === 0 ? ` class="amb-tw" style="${ph(2.5 + (i % 4), i * 0.7)}"` : ''} cx="${(rnd() * 1000).toFixed(0)}" cy="${(rnd() * 260).toFixed(0)}" r="${(rnd() * 0.9 + 0.3).toFixed(1)}" fill="#fff" opacity="${(rnd() * 0.4 + 0.1).toFixed(2)}"/>`;
     s += F.wingsSky(F.rng(13), 260);
     s += `</g>`;
-    [[120, 300, 180], [520, 380, 240], [300, 450, 160], [700, 250, 200]].forEach(([x, y, w]) => { s += `<path d="M${x} ${y}h${w}" stroke="#7fd1c7" stroke-opacity=".12" stroke-width="3" stroke-linecap="round"/>`; });
+    if (!F.beau) [[120, 300, 180], [520, 380, 240], [300, 450, 160], [700, 250, 200]].forEach(([x, y, w]) => { s += `<path d="M${x} ${y}h${w}" stroke="#7fd1c7" stroke-opacity=".12" stroke-width="3" stroke-linecap="round"/>`; });
     s += F.ambSky();
     s += mono(24, 30, 'CIEL · 2 KM', { c: '#5cc8f0', ls: 2 });
     s += F.wingsSurfaceBack(G, H, rnd);
     // collines lointaines
-    s += `<path d="M0 ${G}L0 ${G - 40}Q120 ${G - 90} 240 ${G - 50}T520 ${G - 60}T780 ${G - 45}T1000 ${G - 70}V${G}z" fill="#163633"/>`;
+    if (!F.beau) s += `<path d="M0 ${G}L0 ${G - 40}Q120 ${G - 90} 240 ${G - 50}T520 ${G - 60}T780 ${G - 45}T1000 ${G - 70}V${G}z" fill="#163633"/>`;
     // sol
-    s += `<rect x="0" y="${G}" width="1000" height="${H - G}" fill="url(#soil)"/><line x1="0" y1="${G}" x2="1000" y2="${G}" stroke="#6b5a42" stroke-width="2"/>`;
-    for (let i = 0; i < 60; i++) s += `<circle cx="${(rnd() * 1000).toFixed(0)}" cy="${(G + 10 + rnd() * (H - G - 14)).toFixed(0)}" r="${(rnd() * 2 + 0.6).toFixed(1)}" fill="#4a3d2e"/>`;
+    if (F.beau) for (let i = 0; i < 5; i++) s += art('sol', WL + i * 1080, G - 12, 1080.5, 92);
+    else s += `<rect x="0" y="${G}" width="1000" height="${H - G}" fill="url(#soil)"/><line x1="0" y1="${G}" x2="1000" y2="${G}" stroke="#6b5a42" stroke-width="2"/>`;
+    for (let i = 0; i < (F.beau ? 0 : 60); i++) s += `<circle cx="${(rnd() * 1000).toFixed(0)}" cy="${(G + 10 + rnd() * (H - G - 14)).toFixed(0)}" r="${(rnd() * 2 + 0.6).toFixed(1)}" fill="#4a3d2e"/>`;
     s += F.wingsSurfaceGround(G, H, F.rng(17));
     s += mono(132, G + 26, 'SURFACE · 0 M', { c: '#5cc8f0', ls: 2 });
 
@@ -573,13 +608,17 @@
     s += `<g class="hit" data-k="lift" tabindex="0" role="button" aria-label="Monte-charge"><rect x="36" y="${G - 84}" width="80" height="${H - G + 84}" fill="transparent"/>
       <path d="M44 ${G}L76 ${G - 70}L108 ${G}" fill="none" stroke="#9fb3aa" stroke-width="3"/><circle cx="76" cy="${G - 70}" r="9" fill="#0f1513" stroke="#ffb547" stroke-width="2"/><line x1="76" y1="${G - 61}" x2="76" y2="${H}" stroke="#ffb547" stroke-width="1.5"/>
       <rect x="66" y="${G - 34}" width="20" height="16" fill="#2f433b" stroke="#9fb3aa"/></g>`;
-    s += mono(76, G - 92, 'MONTE-CHARGE', { a: 'middle', s: 9.5, c: '#9fb3aa' });
+    // le chevalement grossit avec les étages : renforts et seconde poulie au 4e, bobine magnétique au 7e
+    { const et = F.liftEt(S);
+      if (et >= 4) s += `<g pointer-events="none"><path d="M52 ${G - 18}h48M58 ${G - 34}h36M52 ${G - 18}L94 ${G - 34}M100 ${G - 18}L58 ${G - 34}" stroke="#7a6446" stroke-width="1.6"/><circle cx="60" cy="${G - 62}" r="5" fill="#0f1513" stroke="#ffb547" stroke-width="1.6"/><path d="M60 ${G - 57}V${G}" stroke="#ffb547" stroke-width="1"/></g>`;
+      if (et >= 7) s += `<g pointer-events="none"><circle cx="76" cy="${G - 70}" r="13" fill="none" stroke="#9fd8ff" stroke-width="2.4" stroke-dasharray="5 3"/><circle class="glow" cx="76" cy="${G - 70}" r="16" fill="#9fd8ff" opacity=".12"/></g>`;
+      s += mono(76, G - 102, 'MONTE-CHARGE', { a: 'middle', s: 9.5, c: '#9fb3aa' }) + mono(76, G - 91, `ÉTAGE ${et} / ${F.ROWS}`, { a: 'middle', s: 7.5, c: '#ffb547' }); }
     // flux vers les silos
     s += `<path class="pipe" d="M86 ${G - 6}H452" stroke="#46e0a0" stroke-width="2" fill="none" opacity=".7"/>`;
 
     // épave de l'Aube : fermée, puis hangar d'assemblage une fois dégagée
     if (!S.hangar) {
-    s += `<g class="hit${S.hangar ? ' open' : ''}${!S.hangar && S.chantier.i >= 1 ? ' pulse' : ''}" data-k="hangar" tabindex="0" role="button" aria-label="Épave de l'Aube"><path d="M140 ${G}Q150 ${G - 96} 250 ${G - 104}Q330 ${G - 100} 338 ${G - 40}L330 ${G}z" fill="#1f2a28" stroke="#4d6158" stroke-width="2"/>
+    s += `<g class="hit${S.hangar ? ' open' : ''}${!S.hangar && S.chantier.i >= 1 ? ' pulse' : ''}" data-k="hangar" tabindex="0" role="button" aria-label="Épave de l'Aube"><path d="M140 ${G}Q150 ${G - 96} 250 ${G - 104}Q330 ${G - 100} 338 ${G - 40}L330 ${G}z" fill="${F.beau ? 'url(#g-epave)' : '#1f2a28'}" stroke="${F.beau ? '#6d8078' : '#4d6158'}" stroke-width="2"/>
       ${[170, 200, 230, 260, 290, 315].map(x => `<line x1="${x}" y1="${G - 4}" x2="${x}" y2="${G - 90 + Math.abs(x - 250) * 0.4}" stroke="#2f433b" stroke-width="2"/>`).join('')}
       <rect x="226" y="${G - 46}" width="44" height="46" fill="#0b0f0e" stroke="#ffb547" stroke-opacity=".5"/><path d="M180 ${G - 70}h40" stroke="#ff8a5b" stroke-width="4" opacity=".6"/></g>`;
     } else s += hangarSVG(S, G) + radioSVG(G);
@@ -603,6 +642,7 @@
       s += `<g class="hit" data-k="silo" data-id="${k}" tabindex="0" role="button" aria-label="Silo ${esc(R.n)}">
         <rect x="${x}" y="${G - 112}" width="${sw}" height="112" rx="4" fill="#0f1513" stroke="#2f433b" stroke-width="1.5"/>
         <rect id="sl-${k}" x="${x + 3}" y="${G - 3}" width="${sw - 6}" height="0" fill="${R.c}" opacity=".85"/>
+        ${F.beau ? `<rect x="${x}" y="${G - 112}" width="${sw}" height="112" rx="4" fill="url(#g-tube)" pointer-events="none"/><ellipse cx="${x + sw / 2}" cy="${G + 1}" rx="${sw / 2 + 2}" ry="2.6" fill="#000" opacity=".5" pointer-events="none"/>` : ''}
         <path d="M${x} ${G - 112}q${sw / 2} -10 ${sw} 0" fill="${R.c}" fill-opacity=".75" stroke="#2f433b" stroke-width="1.5"/>
         <rect x="${x + 1}" y="${G - 104}" width="${sw - 2}" height="3" fill="${R.c}" opacity=".7" pointer-events="none"/>
         <g transform="translate(${x + sw / 2} ${G - 90}) scale(${(sw / 15).toFixed(2)})" pointer-events="none"><circle r="8.5" fill="#0f1513" stroke="${R.c}" stroke-opacity=".6"/>${F.siloPicto(k, R.c)}</g></g>`;
@@ -615,7 +655,7 @@
       F.cuvesOf(p).forEach((k, i) => {
         const x = gx + i * 20, R = F.RES[k];
         s += open
-          ? `<g class="hit" data-k="silo" data-id="${k}" tabindex="0" role="button" aria-label="Cuve ${esc(R.n)}"><rect x="${x}" y="${y}" width="17" height="46" rx="6" fill="#0f1513" stroke="${R.c}" stroke-opacity=".7" stroke-width="1.3"/><rect id="cv-${k}" x="${x + 3}" y="${y + 43}" width="11" height="0" fill="${R.c}" opacity=".85"/></g>`
+          ? `<g class="hit" data-k="silo" data-id="${k}" tabindex="0" role="button" aria-label="Cuve ${esc(R.n)}"><rect x="${x}" y="${y}" width="17" height="46" rx="6" fill="#0f1513" stroke="${R.c}" stroke-opacity=".7" stroke-width="1.3"/><rect id="cv-${k}" x="${x + 3}" y="${y + 43}" width="11" height="0" fill="${R.c}" opacity=".85"/>${F.beau ? `<rect x="${x}" y="${y}" width="17" height="46" rx="6" fill="url(#g-tube)" pointer-events="none"/>` : ''}</g>`
           : `<rect x="${x}" y="${y}" width="17" height="46" rx="6" fill="#0f1513" fill-opacity=".35" stroke="#6b8278" stroke-opacity=".8" stroke-dasharray="3 2" pointer-events="none"/>`;
       });
     });
@@ -641,7 +681,7 @@
     s += mono(855, G - 400, 'PAS DE TIR', { a: 'middle', s: 10, c: '#9fb3aa' });
     F.CHANTIER.forEach((seg, i) => {
       const st = i < S.chantier.i ? 'done' : i === S.chantier.i ? 'now' : 'todo';
-      s += `<g class="hit seg ${st}" data-k="seg" data-i="${i}" tabindex="0" role="button" aria-label="${esc(seg.n)}">${SEG[seg.id](G)}</g>`;
+      s += `<g class="hit seg ${st}" data-k="seg" data-i="${i}" tabindex="0" role="button" aria-label="${esc(seg.n)}"${F.beau && st === 'done' ? ` style="fill:url(#${seg.id === 'reservoirs' ? 'g-boule' : 'g-acier'});stroke:#8fb8a6;stroke-width:1.5"` : ''}>${SEG[seg.id](G)}</g>`;
     });
     if (F.CHANTIER[S.chantier.i]) {
       s += `<rect x="760" y="${G + 12}" width="190" height="6" rx="3" fill="#1b2622"/><rect id="chp" x="760" y="${G + 12}" width="0" height="6" rx="3" fill="#ffb547"/>`;
@@ -683,11 +723,14 @@
     else if (m.type === 'quai') s += muski(500, G - 150, 0.9, 'quai');
     else if (m.type === 'autel') s += muski(338, G - 1, 0.9, 'installer');
     else if (m.r == null) s += muski(284, G - 1, 0.9, 'installer');
+    else if (m.type === 'creuser' && m.c === 0) s += muski(284, G - 1, 0.9, ''); // la foreuse travaille seule : Muski reste en haut
     s += F.ambSurface(S, G);
     return s + `</svg>`;
   };
 
   /* ---------- Galeries ---------- */
+  const descend = S => !!(S.mis && S.mis.type === 'creuser' && S.mis.c === 0); // le monte-charge ouvre un étage
+  F.foreP = S => (descend(S) ? Math.max(0, Math.min(1, S.mis.t / S.mis.dur)) : 0);
   const chunks = (x, y, col, op) => `<g opacity="${op}" pointer-events="none"><path d="M${x + 14} ${y + 50}l8 -9l9 3l2 9l-9 5z" fill="${col}"/><path d="M${x + 38} ${y + 54}l6 -7l8 2l1 7l-7 3z" fill="${col}"/><path d="M${x + 26} ${y + 30}l5 -5l6 2l0 6l-6 2z" fill="${col}"/></g>`;
   // filon dans une galerie creusée : cristaux incrustés dans les parois gauche et droite, pour laisser le centre libre (marque « + », machine)
   const wallOre = (x, y, col, op) => `<g opacity="${op}" pointer-events="none"><path d="M${x + 6} ${y + 24}l7 -4l3 6l-4 6l-6 -1z" fill="${col}"/><path d="M${x + 6} ${y + 44}l5 -3l4 4l-3 5l-6 0z" fill="${col}"/><path d="M${x + 64} ${y + 30}l-7 -3l-3 6l4 5l6 -2z" fill="${col}"/><path d="M${x + 64} ${y + 50}l-5 -4l-4 4l3 5l6 0z" fill="${col}"/><circle cx="${x + 15}" cy="${y + 36}" r="1.3" fill="${col}"/><circle cx="${x + 55}" cy="${y + 42}" r="1.3" fill="${col}"/></g>`;
@@ -707,12 +750,36 @@
     refroidisseur: (x, y) => `<rect x="${x - 14}" y="${y - 10}" width="28" height="22" fill="#1b2622" stroke="#5cc8f0" stroke-width="1.5"/>${[-8, -2, 4, 10].map(d => `<line x1="${x + d - 1}" y1="${y - 6}" x2="${x + d - 1}" y2="${y + 8}" stroke="#5cc8f0" stroke-width="2"/>`).join('')}<path d="M${x} ${y - 24}q-5 7 0 9q5 -2 0 -9z" fill="#5cc8f0"/>`,
     echangeur: (x, y) => `<rect x="${x - 15}" y="${y - 14}" width="30" height="26" rx="3" fill="#2a1a18" stroke="#ff6b35" stroke-width="1.5"/><path d="M${x - 10} ${y + 8}C${x - 10} ${y - 12} ${x - 2} ${y + 8} ${x - 2} ${y - 10}M${x + 2} ${y + 8}C${x + 2} ${y - 12} ${x + 10} ${y + 8} ${x + 10} ${y - 10}" fill="none" stroke="#ffcd75" stroke-width="2"/><circle cx="${x}" cy="${y + 14}" r="2.5" fill="#5cc8f0"/>`,
   };
+  // Machines du style peint, centrées comme les anciennes ; leur pied est 21 unités sous le centre.
+  const socleM = `<ellipse cx="0" cy="21" rx="23" ry="2.6" fill="#000" opacity=".5"/>`;
+  const ICONS_B = {
+    foreuse: (x, y) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="21" rx="22" ry="2.6" fill="#000" opacity=".5"/><path d="M-12 21l4 -4l5 -1l4 2l5 -2l6 5z" fill="#6b563c"/><path d="M-19 20L-4 -17M19 20L4 -17" stroke="#3a4843" stroke-width="3.4"/><path d="M-18.4 20L-4 -17M18.4 20L4 -17" stroke="#9fb3aa" stroke-width="1.3"/><path d="M-14 8h28M-10.5 -1h5M5.5 -1h5M-14 8L-9 -3M14 8L9 -3" stroke="#6f837b" stroke-width="1.2" fill="none"/><rect x="-7" y="-20" width="14" height="4" rx="1" fill="url(#g-met)"/><path d="M0 -16v30" stroke="#0f1513" stroke-width="4"/><path d="M0 -16v30" stroke="#b8c8c0" stroke-width="2"/><rect x="-7.5" y="-12" width="15" height="13" rx="2" fill="url(#g-amb)" stroke="#5a3a10" stroke-width=".8"/><path d="M-5 -9h10M-5 -6.5h10M-5 -4h10" stroke="#5a3a10" stroke-width=".9"/><path class="drill" d="M-4.5 7h9l-1.2 4l-3.3 8l-3.3 -8z" fill="url(#g-met)" stroke="#1d2624" stroke-width=".6"/><path d="M-4 9.5l8 -1.5M-3 13l5.5 -1.5" stroke="#1d2624" stroke-width="1"/><rect x="-22" y="19" width="8" height="2.6" rx="1" fill="#5a6b64"/><rect x="14" y="19" width="8" height="2.6" rx="1" fill="#5a6b64"/></g>`,
+    pompe: (x, y) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="21" rx="23" ry="3" fill="#2a6f8c" opacity=".75"/><path d="M-20 21q5 -2.5 10 0t10 0t10 0t10 0" fill="none" stroke="#9fe3ff" stroke-opacity=".7"/><rect x="-3" y="4" width="6" height="17" fill="url(#g-met)"/><path d="M13 -5h6v-13h-12" fill="none" stroke="#1d2624" stroke-width="6"/><path d="M13 -5h6v-13h-12" fill="none" stroke="#7c9088" stroke-width="3.6"/><rect x="-15" y="-11" width="29" height="16" rx="5" fill="url(#g-plaque)" stroke="#9fb3aa" stroke-width=".9"/><circle cx="-6" cy="-3" r="5.4" fill="#0f1513" stroke="#b8c8c0"/><path d="M-6 -3l3 -2.6" stroke="#ff8a5b" stroke-width="1.2"/><path d="M3 -7h8M3 -4h8M3 -1h8" stroke="#1d2624" stroke-width="1.2"/><path d="M4 -23q-6 8 0 10q6 -2 0 -10z" fill="#5cc8f0"/><path d="M2.4 -16q-.6 2 1 2.4" stroke="#e4f8ff" fill="none"/></g>`,
+    presse: (x, y) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="21" rx="23" ry="2.6" fill="#000" opacity=".5"/><rect x="-15" y="-12" width="30" height="27" fill="#0d1211"/><rect x="-20" y="-16" width="6.5" height="36" rx="1" fill="url(#g-met)"/><rect x="13.5" y="-16" width="6.5" height="36" rx="1" fill="url(#g-met)"/><rect x="-21" y="-20" width="42" height="8" rx="2" fill="url(#g-plaque)" stroke="#9fb3aa" stroke-width=".8"/><circle cx="-17" cy="-16" r="1" fill="#dbe7e1"/><circle cx="17" cy="-16" r="1" fill="#dbe7e1"/><rect x="-2.5" y="-12" width="5" height="10" fill="#b8c8c0"/><rect class="piston" x="-10" y="-8" width="20" height="9" rx="1" fill="url(#g-amb)" stroke="#5a3a10" stroke-width=".8"/><rect x="-11" y="9.5" width="22" height="2.4" fill="#e3ebf2"/><rect x="-21" y="12" width="42" height="9" rx="1.5" fill="url(#g-plaque)" stroke="#9fb3aa" stroke-width=".8"/><path d="M-16 20l4 -7M-9 20l4 -7M-2 20l4 -7M5 20l4 -7M12 20l4 -7" stroke="#ffb547" stroke-opacity=".7" stroke-width="2"/></g>`,
+    trefilerie: (x, y) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="21" rx="23" ry="2.6" fill="#000" opacity=".5"/><rect x="-21" y="15" width="42" height="6" rx="1.5" fill="url(#g-plaque)" stroke="#9fb3aa" stroke-width=".7"/><path d="M-16 15l5 -14l5 14M6 15l5 -14l5 14" fill="none" stroke="#5a6b64" stroke-width="3"/><path d="M-11 -9H11M-11 11H11" stroke="#e8a45c" stroke-width="1.2"/><circle cx="-11" cy="1" r="10.5" fill="url(#g-cuivre)" stroke="#2b1a10"/><circle cx="-11" cy="1" r="7.5" fill="none" stroke="#5a2f14" stroke-width="1"/><circle cx="-11" cy="1" r="3.4" fill="url(#g-met)" stroke="#1d2624"/><g class="spin"><circle cx="11" cy="1" r="10.5" fill="#2f433b" stroke="#9fb3aa" stroke-width="1.4"/><circle cx="11" cy="1" r="7" fill="none" stroke="#ffcf5c" stroke-width="3.4" stroke-dasharray="5 2.3"/><circle cx="11" cy="1" r="2.6" fill="#dbe7e1"/></g></g>`,
+    radiateur: (x, y) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="21" rx="23" ry="2.6" fill="#000" opacity=".5"/><ellipse cx="0" cy="2" rx="27" ry="22" fill="url(#g-bleu)"/><path d="M-15 17v4M15 17v4" stroke="#5a6b64" stroke-width="4"/><rect x="-20" y="-15" width="40" height="33" rx="3" fill="#10191b" stroke="#6d8f9c" stroke-width="1"/>${[-16, -10, -4, 2, 8, 14].map(d => `<rect x="${d - 1.6}" y="-12" width="4" height="27" rx="1.6" fill="#5cc8f0"/><rect x="${d - 1}" y="-11" width="1.1" height="25" fill="#e4f8ff" opacity=".65"/>`).join('')}<rect x="-21" y="-17" width="42" height="5" rx="2" fill="url(#g-met)"/><rect x="-21" y="14" width="42" height="5" rx="2" fill="url(#g-met)"/></g>`,
+    atelier: (x, y) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="21" rx="23" ry="2.6" fill="#000" opacity=".5"/><path d="M-17 10v11M17 10v11M-17 16h34" stroke="#5a6b64" stroke-width="3"/><rect x="-21" y="6" width="42" height="5" rx="1" fill="url(#g-plaque)" stroke="#9fb3aa" stroke-width=".7"/><rect x="-19" y="1" width="10" height="5" rx="1" fill="url(#g-met)"/><path d="M-14 2V-12L3 -17" fill="none" stroke="#7a4a14" stroke-width="5.4" stroke-linejoin="round"/><path d="M-14 2V-12L3 -17" fill="none" stroke="#ffb547" stroke-width="3.4" stroke-linejoin="round"/><circle cx="-14" cy="-12" r="2.8" fill="#dbe7e1" stroke="#1d2624"/><circle cx="3" cy="-17" r="2.4" fill="#dbe7e1" stroke="#1d2624"/><path d="M3 -15v5" stroke="#9fb3aa" stroke-width="2"/><path class="spin" d="M3 -12.5v7M-.5 -9h7" stroke="#ffe2a0" stroke-width="2"/><rect x="-4" y="-3" width="15" height="9" rx="1.5" fill="#1b3b5c" stroke="#7fc4ff"/><path d="M-1 0h4v3M6 0h2M6 3h3" stroke="#7fc4ff" fill="none"/><ellipse cx="4" cy="3" rx="16" ry="11" fill="url(#g-bleu)"/></g>`,
+    raffinerie: (x, y) => `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="21" rx="23" ry="2.6" fill="#000" opacity=".5"/><path d="M-6 -12h10v8M-6 5h10M-6 13h10" fill="none" stroke="#1d2624" stroke-width="4.4"/><path d="M-6 -12h10v8M-6 5h10M-6 13h10" fill="none" stroke="#8fa39a" stroke-width="2.4"/><rect x="-20" y="-20" width="14" height="41" rx="5" fill="url(#g-met)" stroke="#1d2624" stroke-width=".8"/><path d="M-20 -9h14M-20 2h14M-20 12h14" stroke="#1d2624" stroke-opacity=".6"/><rect x="2" y="-5" width="18" height="26" rx="4" fill="url(#g-plaque)" stroke="#9fb3aa" stroke-width=".8"/><g class="glow"><circle cx="11" cy="9" r="13" fill="url(#g-feu)"/><rect x="6.5" y="2" width="9" height="13" rx="2" fill="#ff8a4a"/><rect x="8.5" y="5" width="5" height="9" rx="2" fill="#ffe2a0"/></g><path d="M13 -5v-13" stroke="#7c9088" stroke-width="3"/><path d="M10 -18h6" stroke="#ffb547" stroke-width="2"/></g>`,
+    fonderie: (x, y, m) => { const cu = m && m.rec === 'cuivre', c = cu ? '#e0894f' : '#9aa9b8', g = cu ? '#ff9a4a' : '#ffd9a0';
+      return `<g transform="translate(${x} ${y})"><ellipse cx="0" cy="21" rx="23" ry="2.6" fill="#000" opacity=".5"/><rect x="9" y="-21" width="7" height="18" fill="url(#g-met)"/><rect x="7.5" y="-22" width="10" height="3" rx="1" fill="${c}"/><path d="M-18 21V-2Q-18 -13 -8 -14H8Q18 -13 18 -2V21z" fill="url(#g-brique)" stroke="${c}" stroke-width="1.2"/><path d="M-18 3h36M-18 11h7M11 11h7M-18 -5h36M-10 3v-8M4 3v-8M-14 11v-8M14 11v-8M-14 21v-10M14 21v-10M-4 -5v-9M10 -5v-8" stroke="#000" stroke-opacity=".35" stroke-width=".8" fill="none"/><path d="M-10 21V7a10 10 0 0 1 20 0v14z" fill="#140c08" stroke="${c}" stroke-width="2"/><g class="glow"><circle cx="0" cy="13" r="19" fill="url(#g-feu)"/><path d="M-7.5 21V8a7.5 7.5 0 0 1 15 0v13z" fill="${g}"/><path d="M-5 21q0 -9 3 -12q0 5 3 6q3 -3 2 -7q4 5 3 13z" fill="#fff6d8"/></g><path d="M-19 21h38" stroke="#5a6b64" stroke-width="2.4"/><g transform="translate(-13 -18)"><path d="M-6 3l2 -5h8l2 5z" fill="${cu ? '#f0a35e' : '#c7d0da'}" stroke="#2b2d42" stroke-width=".7"/><path d="M-4 -2h8" stroke="#fff" stroke-opacity=".6" stroke-width=".8"/></g></g>`; },
+    refroidisseur: (x, y) => `<g transform="translate(${x} ${y})">${socleM}<ellipse cx="0" cy="2" rx="27" ry="22" fill="url(#g-bleu)"/><rect x="-20" y="-8" width="40" height="29" rx="3" fill="url(#g-plaque)" stroke="#6d8f9c"/><circle cx="-7" cy="6" r="10.5" fill="#0f1a1e" stroke="#9fb3aa" stroke-width="1.2"/><g class="spin"><circle cx="-7" cy="6" r="9" fill="none"/><path d="M-7 6q-2 -8 4 -8q2 5 -4 8q8 -2 8 4q-5 2 -8 -4q2 8 -4 8q-2 -5 4 -8q-8 2 -8 -4q5 -2 8 4" fill="#9fe3ff"/></g><path d="M8 -2h8M8 3h8M8 8h8M8 13h8" stroke="#5cc8f0" stroke-width="2.4"/><path d="M0 -8v-4" stroke="#7c9088" stroke-width="4"/><path d="M0 -25q-7 9 0 12q7 -3 0 -12z" fill="#5cc8f0"/><path d="M-2 -16q-.6 2 1.2 2.4" stroke="#e4f8ff" fill="none"/></g>`,
+    echangeur: (x, y) => `<g transform="translate(${x} ${y})">${socleM}<circle class="glow" cx="0" cy="4" r="26" fill="url(#g-feu)"/><rect x="-20" y="-16" width="40" height="33" rx="4" fill="#1a0f0c" stroke="#a8502c" stroke-width="1.2"/><path d="M-14 13V-7q0 -5 4 -5t4 5V8q0 5 4 5t4 -5V-7q0 -5 4 -5t4 5V13" fill="none" stroke="#5a2410" stroke-width="6"/><path d="M-14 13V-7q0 -5 4 -5t4 5V8q0 5 4 5t4 -5V-7q0 -5 4 -5t4 5V13" fill="none" stroke="#ff8a4a" stroke-width="3.6"/><path d="M-14.6 11V-7" stroke="#ffe2a0" stroke-width="1"/><rect x="-21" y="-19" width="42" height="5" rx="2" fill="url(#g-met)"/><rect x="-21" y="15" width="42" height="5" rx="2" fill="url(#g-met)"/><circle cx="17" cy="-3" r="2.4" fill="#5cc8f0" stroke="#0f1513"/></g>`,
+    sabatier: (x, y) => `<g transform="translate(${x} ${y})">${socleM}<path d="M-15 21l3 -8M5 21l-3 -8" stroke="#5a6b64" stroke-width="3"/><circle cx="-5" cy="2" r="15" fill="url(#g-boule)" stroke="#1d2624"/><path d="M-20 2h30M-5 -13q-7 15 0 30M-5 -13q7 15 0 30" stroke="#1d2624" stroke-opacity=".35" fill="none"/><g class="glow"><circle cx="-5" cy="3" r="12" fill="url(#g-feu)"/><circle cx="-5" cy="3" r="5" fill="#ff8a4a"/><circle cx="-5" cy="3" r="2.4" fill="#ffe2a0"/></g><circle cx="-5" cy="3" r="6" fill="none" stroke="#26322e" stroke-width="1.6"/><path d="M8 -4h6M8 6h6" stroke="#7be0c3" stroke-width="2.6"/><rect x="12" y="-17" width="9" height="38" rx="4" fill="url(#g-met)" stroke="#1d2624" stroke-width=".8"/><rect x="14.5" y="-9" width="4" height="22" rx="2" fill="#7be0c3"/><path d="M-5 -13v-6h17" fill="none" stroke="#7c9088" stroke-width="2.4"/></g>`,
+    // machines des paliers : cuve, colonne et tuyaux, à la couleur de ce qu'elles produisent ; trois silhouettes selon la machine
+    palier: (x, y, m) => {
+      const D = (m && F.MACH[m.type]) || {}, o = Object.keys(D.out || {})[0], c = (o && F.RES[o] && F.RES[o].c) || '#9fb3aa', f = m && F.PAL_MACH ? Math.max(0, F.PAL_MACH.indexOf(m.type)) % 3 : 0;
+      const corps = f === 0 ? `<rect x="-19" y="-15" width="22" height="36" rx="7" fill="url(#g-met)" stroke="#1d2624" stroke-width=".8"/><rect x="-12" y="-8" width="8" height="22" rx="4" fill="#0f1513"/><rect class="glow" x="-10.5" y="-4" width="5" height="17" rx="2.5" fill="${c}"/><path d="M3 -8h9v12" fill="none" stroke="#7c9088" stroke-width="3"/><rect x="5" y="4" width="15" height="17" rx="3" fill="url(#g-plaque)" stroke="${c}"/><path d="M8 9h9M8 13h6" stroke="${c}" stroke-width="1.6"/>`
+        : f === 1 ? `<path d="M-20 21V4l8 -8H12l8 8v17z" fill="url(#g-plaque)" stroke="${c}"/><rect x="-14" y="-19" width="7" height="17" fill="url(#g-met)"/><rect x="5" y="-15" width="7" height="13" fill="url(#g-met)"/><rect x="-12" y="5" width="24" height="11" rx="2" fill="#0f1513"/><rect class="glow" x="-10" y="7" width="20" height="7" rx="1.5" fill="${c}"/><path d="M-16 1h32" stroke="#dbe7e1" stroke-opacity=".3"/>`
+          : `<rect x="-20" y="11" width="40" height="10" rx="2" fill="url(#g-plaque)" stroke="#9fb3aa" stroke-width=".7"/><circle cx="0" cy="-2" r="15" fill="#0f1513" stroke="url(#g-met)" stroke-width="4"/><g class="spin"><circle cx="0" cy="-2" r="10" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="9 6"/></g><circle class="glow" cx="0" cy="-2" r="4.5" fill="${c}"/><path d="M-16 15h6M-6 15h6M4 15h6" stroke="${c}" stroke-width="2"/>`;
+      return `<g transform="translate(${x} ${y})">${socleM}${corps}</g>`;
+    }
+  };
   F.drawSous = function (S, sel) {
     const { GX, GY, CW } = F, W = F.COLS * CW, H = GY + F.ROWS * CW + 40;
     // 16 colonnes : on élargit la vue, et on la décale pour que la corde du puits reste alignée sur celle de la surface (x = 76)
     const VW = Math.max(1000, GX + W + 150), OX = Math.round(76 * VW / 1000 - (GX + 35));
     let s = `<svg viewBox="${-OX} 0 ${VW} ${H}" class="lsvg" role="group" aria-label="Coupe de la planète : galeries">`;
-    s += `<rect x="${-OX}" width="${VW}" height="${H}" fill="#2b241c"/><rect x="${-OX}" y="${GY + F.ROWS * CW}" width="${VW}" height="40" fill="#1a1210"/>`;
+    if (!F.beau) s += `<rect x="${-OX}" width="${VW}" height="${H}" fill="#2b241c"/><rect x="${-OX}" y="${GY + F.ROWS * CW}" width="${VW}" height="40" fill="#1a1210"/>`;
     s += F.wingsSous(GY, CW, H, OX, VW);
     // ver luisant : la nuit seulement, près de la lampe d'une galerie (toujours la même tant qu'il n'est pas trouvé)
     { const cand = !(S.vitrine || {}).ver && F.skyCols().night > 0.6 ? S.grid.filter(c => c.dug && c.c !== 0) : []; F._ver = cand.length ? (cand.reduce((a, c) => hh(c.r + 11, c.c + 5) > hh(a.r + 11, a.c + 5) ? c : a)).r + '-' + cand.reduce((a, c) => hh(c.r + 11, c.c + 5) > hh(a.r + 11, a.c + 5) ? c : a).c : null; }
@@ -725,21 +792,42 @@
       for (let yy = 14 * K; yy < bot; yy += 20 * K) p += `<line x1="${PX - 10 * K}" y1="${yy.toFixed(1)}" x2="${PX + 10 * K}" y2="${yy.toFixed(1)}" stroke="#2f433b" stroke-width="${K}"/>`;
       // paliers : une petite niche éclairée à chaque couche traversée
       S.grid.filter(c => c.c === 0 && c.dug).forEach(c => { const py = GY + c.r * CW + CW - 8; p += `<rect x="${PX + 14 * K}" y="${py - 18 * K}" width="${14 * K}" height="${18 * K}" fill="#0b0d0c"/><path d="M${PX + 10 * K} ${py}h${20 * K}" stroke="#7a6446" stroke-width="${2.2 * K}"/><circle class="amb-lamp" cx="${PX + 22 * K}" cy="${py - 13 * K}" r="${5 * K}" fill="#ffcf5c" opacity=".2" style="${ph(2.6 + c.r * 0.3, c.r)}"/><circle cx="${PX + 22 * K}" cy="${py - 13 * K}" r="${1.6 * K}" fill="#ffcf5c"/>`; });
+      // numéro d'étage à côté de chaque niche
+      for (let r = 0; r <= deep; r++) p += `<text x="${PX - 14 * K - 3}" y="${GY + r * CW + CW - 10}" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="${(9 * K).toFixed(1)}" font-weight="700" fill="#ffb547" opacity=".85">${r + 1}</text>`;
+      const nx = F.liftNext(S), trav = S.mis && S.mis.type === 'creuser' && S.mis.c === 0;
+      // étage suivant : le puits en pointillés, la foreuse au bout, et une pastille « + » (tout passe par la fiche du monte-charge)
+      if (nx > 0 && !F.layerLock(S, nx)) {
+        const y1 = bot + CW, w = 10 * K;
+        p += `<path d="M${PX - w} ${bot}V${y1 - 10}M${PX + w} ${bot}V${y1 - 10}" stroke="#ffb547" stroke-width="1.4" stroke-dasharray="4 4" opacity=".7"/>`;
+        // foreuse (test V1, tour 2) : elle tourne (le filet défile sur la pointe) et descend avec l'avancement ; le trou s'ouvre derrière elle
+        const yp = bot + 2 + 7 * K, pt = `M${PX - 10 * K} ${yp}h${20 * K}l${-3.5 * K} ${9 * K}l${-6.5 * K} ${13 * K}l${-6.5 * K} ${-13 * K}z`;
+        let filet = ''; for (let i = -1; i < 5; i++) filet += `M${PX - 13 * K} ${yp + i * 7 * K}l${26 * K} ${5 * K}`;
+        F._foreH = CW - 34 * K;
+        p += `<rect id="lift-trou" x="${PX - 14 * K}" y="${bot}" width="${28 * K}" height="${(F._foreH * F.foreP(S)).toFixed(1)}" fill="#0b0d0c"/><g id="lift-fore" class="${trav ? 'fore-on' : ''}" transform="translate(0 ${(F._foreH * F.foreP(S)).toFixed(1)})"><clipPath id="lift-cp"><path d="${pt}"/></clipPath>`
+          + (trav ? `<g fill="#b08a5e"><circle class="fore-ecl e1" cx="${PX - 9 * K}" cy="${yp + 12 * K}" r="${1.6 * K}"/><circle class="fore-ecl e2" cx="${PX + 9 * K}" cy="${yp + 12 * K}" r="${1.4 * K}"/><circle class="fore-ecl e1 d" cx="${PX - 6 * K}" cy="${yp + 16 * K}" r="${1.2 * K}"/><circle class="fore-ecl e2 d" cx="${PX + 6 * K}" cy="${yp + 16 * K}" r="${1.5 * K}"/></g>` : '')
+          + `<path d="${pt}" fill="#5a6b64"/><g clip-path="url(#lift-cp)"><path class="fore-filet" style="--pas:${7 * K}px" d="${filet}" fill="none" stroke="#dbe7e1" stroke-width="${2 * K}"/></g><path d="${pt}" fill="none" stroke="#0b0d0c"/><rect x="${PX - 9 * K}" y="${bot + 2}" width="${18 * K}" height="${7 * K}" rx="${K}" fill="#9fb3aa" stroke="#0b0d0c"/></g>`;
+        if (!trav) p += `<circle class="blink" cx="${PX}" cy="${y1 - 22}" r="9" fill="#ffb547"/><path d="M${PX - 4.5} ${y1 - 22}h9M${PX} ${y1 - 26.5}v9" stroke="#0f1513" stroke-width="2.2"/>`;
+      }
       p += `<line x1="${PX}" y1="0" x2="${PX}" y2="${bot}" stroke="#ffb547" stroke-width="${1.5 * K}"/>`;
       // cabine : monte pleine, redescend vide, tant qu'une machine attend le monte-charge
-      if (deep >= 0) { const run = S.grid.some(c => c.m && F.MACH[c.m.type].lift && c.m.st === 'run'), T = ((5 + deep * 1.5) / (1 + (S.liftLv || 0) * 0.5)).toFixed(1), d = (bot - 26 * K).toFixed(1);
+      if (deep >= 0) { const run = S.grid.some(c => c.m && F.MACH[c.m.type].lift && c.m.st === 'run'), T = ((5 + deep * 1.5) / Math.sqrt(F.liftRate(S) * 2)).toFixed(1), d = (bot - 26 * K).toFixed(1);
+        // plus le monte-charge descend, plus il est gros : acier (1 à 3), deux cabines en laiton (4 à 6), deux cabines magnétiques (7 à 9)
+        const niv = deep < 3 ? 0 : deep < 6 ? 1 : 2, [fond, bord] = [['#2f433b', '#9fb3aa'], ['#5a4320', '#ffb547'], ['#23344a', '#9fd8ff']][niv];
+        const cab = (dx, w, off) => `<g class="${run ? 'cab' : ''}" style="--d:${off && !run ? 0 : d}px;${run ? ph(T, off) : ''}"><g transform="translate(${PX + dx * K} ${(4 * K).toFixed(1)})"><rect x="${-w / 2 * K}" y="0" width="${w * K}" height="${14 * K}" rx="${1.5 * K}" fill="${fond}" stroke="${bord}" stroke-width="${K}"/><path class="cab-load" d="M${(-w / 2 + 2) * K} ${12 * K}v${-7 * K}l${(w / 2 - 2) * K} ${-3 * K}l${(w / 2 - 2) * K} ${3 * K}v${7 * K}z" fill="#c9a26a"/></g></g>`;
+        if (niv) p += cab(-6, 10, 0) + cab(6, 10, T / 2); else
         p += `<g class="${run ? 'cab' : ''}" style="--d:${d}px;${run ? ph(T) : ''}"><g transform="translate(${PX} ${(4 * K).toFixed(1)})"><rect x="${-8 * K}" y="0" width="${16 * K}" height="${14 * K}" rx="${1.5 * K}" fill="#2f433b" stroke="#9fb3aa" stroke-width="${K}"/><path class="cab-load" d="M${-6 * K} ${5 * K}l${3 * K} ${-3 * K}l${3 * K} ${2 * K}l${3 * K} ${-3 * K}l${3 * K} ${4 * K}v${8 * K}h${-12 * K}z" fill="#c9a26a"/></g></g>`; }
       p += `</g>`;
       F._shaft = p; }
     s += mono(132, 22, 'GALERIES', { c: '#5cc8f0', ls: 2 });
-    F.LAYERS.forEach((L, r) => { s += `<rect x="${-OX}" y="${GY + r * CW}" width="${VW}" height="${CW}" fill="${L.c}"/>`; });
+    if (!F.beau) F.LAYERS.forEach((L, r) => { s += `<rect x="${-OX}" y="${GY + r * CW}" width="${VW}" height="${CW}" fill="${L.c}"/>`; });
+    const creuse = F.beau && new Set(S.grid.filter(c => c.dug && c.c > 0).map(c => c.r * 100 + c.c)), roche = F.beau ? 'transparent' : 'url(#rock)';
     for (const c of S.grid) {
       const x = GX + c.c * CW, y = GY + c.r * CW;
       const dig = F.canDig(S, c), isSel = sel && sel.k === 'cell' && sel.r === c.r && sel.c === c.c;
       const lbl = c.dug ? (c.c === 0 ? 'Puits' : c.m ? F.MACH[c.m.type].n : 'Galerie') : 'Roche';
       s += `<g class="hit cell${dig ? ' dig' : ''}${c.dug ? ' dug' : ''}" data-k="cell" data-r="${c.r}" data-c="${c.c}" tabindex="0" role="button" aria-label="${esc(lbl)} à ${F.LAYERS[c.r].d} m">`;
       if (!c.dug) {
-        s += `<rect x="${x}" y="${y}" width="${CW}" height="${CW}" fill="url(#rock)"/>`;
+        s += `<rect x="${x}" y="${y}" width="${CW}" height="${CW}" fill="${roche}"/>`;
         if (F.isSurveyed(S, c) && !(c.seen && c.v)) s += `<rect class="sv" x="${x + 4}" y="${y + 4}" width="${CW - 8}" height="${CW - 8}" fill="none" stroke="#b5c4bd" stroke-opacity=".6" stroke-dasharray="4 3" pointer-events="none"/>`;
         if (c.sd && !S.tablette && c.r === F.TAB.r && c.c === F.TAB.c) s += `<path class="blink" d="M${x + 35} ${y + 22}l-7 16h14z" fill="none" stroke="#ffb547" stroke-width="1.6" opacity=".8"/>`;
         if (c.sd && !(S.vitrine || {}).fossile && c.r === F.FOSS.r && c.c === F.FOSS.c) s += `<path class="blink" d="M${x + 35} ${y + 35}a2 2 0 1 1 4 0a5 5 0 1 1 -10 0a8 8 0 1 1 16 0" fill="none" stroke="#ffb547" stroke-width="1.6" opacity=".8"/>`;
@@ -751,13 +839,16 @@
         if (lp === 4 && !(c.seen && c.v)) s += `<g pointer-events="none"><circle class="amb-tw" style="${ph(1.8 + hsh * 0.3, c.c * 0.5)}" cx="${x + 18 + hsh * 7}" cy="${y + 20 + hsh * 5}" r="1.6" fill="#d6a8ff"/><circle class="amb-tw" style="${ph(2.3 + hsh * 0.2, c.c * 0.9)}" cx="${x + 50 - hsh * 4}" cy="${y + 46}" r="1.3" fill="#d6a8ff"/></g>`;
         // paliers : veine apparue à l'ouverture du palier (brille jusqu'au creusement) ; éboulement = case à recreuser
         if (c.redig) s += `<path d="M${x + 12} ${y + 14}l10 9l-4 8l12 7l-3 10M${x + CW - 14} ${y + 12}l-8 11l6 6l-9 12" fill="none" stroke="#0b0d0c" stroke-width="2.2" stroke-linecap="round" pointer-events="none"/>`;
-        if (c.neuf || c.redig) s += `<g class="vein-new" pointer-events="none"><rect x="${x + 2}" y="${y + 2}" width="${CW - 4}" height="${CW - 4}" rx="6" fill="none" stroke="${F.VEIN[c.v].c}" stroke-width="2.5"/><text x="${x + CW / 2}" y="${y + CW - 6}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="${F.VEIN[c.v].c}">${c.redig ? 'À RECREUSER' : 'NOUVEAU'}</text></g>`;
+        if (c.redig && F.palOpen(S, F.VEIN[c.v].pal)) s += `<g class="vein-new" pointer-events="none"><rect x="${x + 2}" y="${y + 2}" width="${CW - 4}" height="${CW - 4}" rx="6" fill="none" stroke="${F.VEIN[c.v].c}" stroke-width="2.5"/><text x="${x + CW / 2}" y="${y + CW - 6}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="${F.VEIN[c.v].c}">NOUVEAU</text></g>`;
       } else {
-        s += c.c === 0 ? `<rect x="${x}" y="${y}" width="${CW}" height="${CW}" fill="url(#rock)"/>` : `<rect x="${x + 3}" y="${y + 3}" width="${CW - 6}" height="${CW - 6}" fill="#0b0d0c"/>`;
+        // style peint : la galerie s'ouvre sur sa voisine quand elle est creusée aussi ; la première donne sur le puits
+        if (F.beau) s += (c.c === 1 ? `<rect x="${x - 20}" y="${y + 6}" width="21" height="${CW - 9}" fill="#150f0a" pointer-events="none"/>` : '') + `<rect x="${x}" y="${y}" width="${CW}" height="${CW}" fill="transparent"/>`
+          + (c.c > 0 ? art(`ch${hh(c.r + 1, c.c + 2) % 3}-${c.c === 1 || creuse.has(c.r * 100 + c.c - 1) ? 1 : 0}${creuse.has(c.r * 100 + c.c + 1) ? 1 : 0}`, x - 4, y - 4, 78, 78) : '');
+        else s += c.c === 0 ? `<rect x="${x}" y="${y}" width="${CW}" height="${CW}" fill="url(#rock)"/>` : `<rect x="${x + 3}" y="${y + 3}" width="${CW - 6}" height="${CW - 6}" fill="#0b0d0c"/>`;
         if (c.c === 0) {
           // le puits lui-même (trou, rails, barreaux, câble) est dessiné d'un seul tenant après la grille
         } else {
-          s += `<path d="M${x + 6} ${y + CW - 3}V${y + 8}H${x + CW - 6}V${y + CW - 3}" fill="none" stroke="#5b4a36" stroke-width="3"/><circle cx="${x + CW / 2}" cy="${y + 12}" r="2" fill="#ffcf5c"/>`;
+          s += F.beau ? `<path d="M${x + CW / 2} ${y + 8}v3" stroke="#2b2118" stroke-width="1.2"/><circle cx="${x + CW / 2}" cy="${y + 12.5}" r="2.4" fill="#ffe2a0"/>` : `<path d="M${x + 6} ${y + CW - 3}V${y + 8}H${x + CW - 6}V${y + CW - 3}" fill="none" stroke="#5b4a36" stroke-width="3"/><circle cx="${x + CW / 2}" cy="${y + 12}" r="2" fill="#ffcf5c"/>`;
           if (c.v) s += wallOre(x, y, F.VEIN[c.v].c, c.m ? 0.6 : 0.95);
           if (c.pop && Date.now() - c.pop < 2400) { // éclat de la veine découverte (repris là où il en est si la grille est redessinée)
             const col = F.VEIN[c.v].c, cx = x + CW / 2, cy = y + CW / 2, del = `style="animation-delay:-${Date.now() - c.pop}ms"`;
@@ -765,15 +856,17 @@
           }
           s += F.ambCell(c, x, y, CW);
           if (!c.m) {
-            const free = !c.v, canFor = c.v && !F.veinLock(S, c.v);
+            const free = !c.v, canFor = c.v && !F.veinLock(S, c.v), pal = c.v && !canFor && F.VEIN[c.v].pal;
+            // veine d'un palier pas encore ouvert : un cadenas et le palier, pour ne pas croire à une case cassée
+            if (pal) { const cx = x + CW / 2, col = F.PAL[pal].c; s += `<g class="veine-lock" pointer-events="none"><path d="M${cx - 5} ${y + 33}v-5a5 5 0 0 1 10 0v5" fill="none" stroke="${col}" stroke-width="2.4"/><rect x="${cx - 8.5}" y="${y + 33}" width="17" height="13" rx="2.5" fill="${col}"/><path d="M${cx} ${y + 37.5}v4" stroke="#0b0d0c" stroke-width="2.4" stroke-linecap="round"/><text x="${cx}" y="${y + CW - 9}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="${col}">${F.MK(pal).toUpperCase()}</text></g>`; }
             if (free || canFor) s += `<g class="freemark" pointer-events="none"><rect x="${x + 21}" y="${y + 21}" width="28" height="28" rx="5" fill="none" stroke="${free ? '#ffb547' : F.VEIN[c.v].c}" stroke-dasharray="4 3"/><text x="${x + CW / 2}" y="${y + 41}" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="20" fill="${free ? '#ffb547' : F.VEIN[c.v].c}">+</text><text x="${x + CW / 2}" y="${y + CW - 8}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#9fb3aa">${free ? 'LIBRE' : c.v === 'eau' ? 'POMPE' : 'FOREUSE'}</text></g>`;
           }
         }
         if (c.m) {
           const id = `${c.r}-${c.c}`;
-          s += `<g id="mg-${id}" class="mach">${(ICONS[c.m.type] || ICONS.palier)(x + CW / 2, y + CW / 2 - 2, c.m)}</g>`;
+          s += `<g id="mg-${id}" class="mach">${((F.beau && (ICONS_B[c.m.type] || ICONS_B.palier)) || ICONS[c.m.type] || ICONS.palier)(x + CW / 2, y + CW / 2 - 2, c.m)}</g>`;
           s += `<circle id="ms-${id}" cx="${x + CW - 11}" cy="${y + 11}" r="4" fill="#4d6158"/>`;
-          if ((c.m.lv || 1) > 1) s += `<text x="${x + 9}" y="${y + 16}" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="#ffb547" pointer-events="none">${c.m.lv === 3 ? 'III' : 'II'}</text>`;
+          if ((c.m.lv || 1) > 1) s += `<text x="${x + 9}" y="${y + 16}" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700" fill="${F.beau ? '#ffcf5c" stroke="#140d07" stroke-width="3" stroke-linejoin="round" paint-order="stroke' : '#ffb547'}" pointer-events="none">${c.m.lv === 3 ? 'III' : 'II'}</text>`;
           if (!F.MACH[c.m.type].always) {
             s += `<rect x="${x + 8}" y="${y + CW - 13}" width="${CW - 16}" height="3" fill="#1b2622"/><rect id="mp-${id}" x="${x + 8}" y="${y + CW - 13}" width="0" height="3" fill="#46e0a0"/>`;
             s += `<rect x="${x + 8}" y="${y + CW - 8}" width="${CW - 16}" height="2" fill="#1b2622"/><rect id="mw-${id}" x="${x + 8}" y="${y + CW - 8}" width="0" height="2" fill="#ffb547"/>`;
@@ -784,11 +877,17 @@
       s += `</g>`;
     }
     s += F._shaft;
-    for (let i = 0; i <= F.COLS; i++) s += `<line x1="${GX + i * CW}" y1="${GY}" x2="${GX + i * CW}" y2="${GY + F.ROWS * CW}" stroke="#000" stroke-opacity=".18" pointer-events="none"/>`;
+    if (!F.beau) for (let i = 0; i <= F.COLS; i++) s += `<line x1="${GX + i * CW}" y1="${GY}" x2="${GX + i * CW}" y2="${GY + F.ROWS * CW}" stroke="#000" stroke-opacity=".18" pointer-events="none"/>`;
     F.LAYERS.forEach((L, r) => {
       const y = GY + r * CW;
       s += `<rect id="ht-${r}" x="${GX}" y="${y}" width="${W}" height="${CW}" fill="#ff4d2e" opacity="0" pointer-events="none"/>`;
       s += F.ambHeat(r, y, GX, W, S.T[r] || 0);
+      // étage du monte-charge pas encore ouvert : la couche reste dans l'ombre
+      if (!F.layerLock(S, r) && !F.etageOuvert(S, r)) {
+        s += `<g pointer-events="none"><rect x="${GX + CW}" y="${y}" width="${W - CW}" height="${CW}" fill="#05070b" opacity=".5"/>`;
+        if (r === F.liftNext(S)) { const cost = F.LIFT_UP[r]; s += `<rect x="${GX + CW + (W - CW) / 2 - 190}" y="${y + CW / 2 - 15}" width="380" height="30" rx="6" fill="#0b0f0e" stroke="#ffb547" stroke-opacity=".55"/><text x="${GX + CW + (W - CW) / 2}" y="${y + CW / 2 + 5}" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-size="13" font-weight="600" fill="#ffcf8a">ÉTAGE ${r + 1} · ${L.d} m · s’ouvre avec le monte-charge</text>`; }
+        s += `</g>`;
+      }
       // couche d'un palier pas encore ouvert : barrée (hachures), avec ce qu'il faut pour l'ouvrir
       if (F.layerLock(S, r)) {
         let hz = '';
@@ -801,13 +900,14 @@
         <text id="tt-${r}" x="${GX + W + 14}" y="${y + 56}" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="15" fill="#46e0a0">—</text></g>`;
     });
     const m = S.mis;
-    if (m && m.r != null) s += muski(GX + m.c * CW + CW / 2 + (m.type === 'creuser' ? -12 : 0), GY + m.r * CW + CW - 6, 0.9, m.type);
+    if (m && m.r != null && !descend(S)) s += muski(GX + m.c * CW + CW / 2 + (m.type === 'creuser' ? -12 : 0), GY + m.r * CW + CW - 6, 0.9, m.type);
     return s + `</svg>`;
   };
 
   /* ---------- Pièces de fusée ---------- */
   // Dessine une pièce posée sur yb (bas), centrée sur cx. mode 'bp' = plan bleu du hangar, 'pad' = pas de tir.
   F.partSVG = function (k, cx, yb, sc, mode) {
+    if (F.beau && mode !== 'bp') return F.B.piece(k, cx, yb, sc);
     const p = F.PARTS[k], h = p.h * sc, w = p.w * sc, x = cx - w / 2, y = yb - h;
     const bp = mode === 'bp';
     const st = bp ? 'stroke="#cfe8ff" stroke-width="1.4"' : 'stroke="#2b2d42" stroke-width="1"';
@@ -872,6 +972,7 @@
       const mw = g('mw-' + id); if (mw) { sa(mw, 'width', ((CW - 16) * m.wear / 100).toFixed(1)); sa(mw, 'fill', m.wear >= 80 ? '#ff5d5d' : '#ffb547'); }
       const mg = g('mg-' + id); if (mg) mg.classList.toggle('on', m.st === 'run');
     }
+    const fo = g('lift-fore'); if (fo && S.mis) { const d = (F._foreH * F.foreP(S)).toFixed(1); sa(fo, 'transform', `translate(0 ${d})`); const tr = g('lift-trou'); if (tr) sa(tr, 'height', d); }
     const cap = F.cap(S), G = F.SURF_G;
     F.SILOS.forEach(k => {
       const el = g('sl-' + k); if (!el) return;
@@ -912,7 +1013,7 @@
       let s = '';
       if (Mi) {
         const C = F.CONQ[Mi.dest], [x, y] = bez(Mi.dest, Mi.left > 0 ? 1 - Mi.left / C.voyage : 0.93);
-        s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#f4f5f9"/>`;
+        s += F.beau ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="12" fill="url(#g-halo)"/><g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(35) scale(.62)">${F.OBJ_ICON.fusee.replace(/^<ellipse[^>]*>/, '')}</g>` : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#f4f5f9"/>`;
         if (Mi.left > 0) s += mono(x + 9, y + 4, F.mmss(Mi.left / (F.SPEED_SHOWN || 1)), { s: 10, c: '#ffb547' });
         else s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="9" fill="none" stroke="#ffb547" stroke-width="1.5" class="blink"/>` + mono(x + 13, y + 4, 'atterrissage ?', { s: 10, c: '#ffb547' });
       }
@@ -922,7 +1023,7 @@
       }
       for (const id of F.CONQ_IDS) {
         const C = F.CONQ[id];
-        for (const nv of S.worlds[id].nav) { const [x, y] = bez(id, Math.max(0, Math.min(1, nv.left / C.navT))); s += `<rect x="${(x - 3).toFixed(1)}" y="${(y - 3).toFixed(1)}" width="6" height="6" rx="1" fill="${C.land.mark}" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }
+        for (const nv of S.worlds[id].nav) { const [x, y] = bez(id, Math.max(0, Math.min(1, nv.left / C.navT))); s += F.beau ? `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="8" fill="${C.land.mark}" opacity=".18"/><path d="M-5.5 2.500l3 -5h5l3 5z" fill="${F.B.g('v', C.land.mark)}" stroke="#05070b" stroke-width=".6"/><rect x="-4" y="2.500" width="8" height="2" rx=".8" fill="${F.B.g('v', '#c3d2ca')}"/><circle cy="-.2" r="1.200" fill="#dff6ff"/></g>` : `<rect x="${(x - 3).toFixed(1)}" y="${(y - 3).toFixed(1)}" width="6" height="6" rx="1" fill="${C.land.mark}" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }
       }
       if (od._s !== s) { od._s = s; od.innerHTML = s; }
     }

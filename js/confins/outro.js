@@ -171,9 +171,10 @@
       const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0d1420'); g.addColorStop(0.75, m.c + '55'); g.addColorStop(1, '#0d1420');
       ctx.fillStyle = g; ctx.fillRect(x0, 0, L + 1, h);
       ctx.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 26; i++) ctx.fillRect(x0 + hash(i, k) * L, hash(i + 40, k) * h * 0.55, 1.5, 1.5); // étoiles
+      if (F.beau) F.B.outroMonde(ctx, m.code, x0, L, h);
       ctx.fillStyle = '#10161c'; ctx.beginPath(); ctx.moveTo(x0, h); // relief propre à chaque monde (une crête au hasard)
       for (let i = 0; i <= 16; i++) ctx.lineTo(x0 + i * L / 16, h * 0.72 - hash(i, k + 9) * h * 0.16 - (i === 8 ? h * 0.06 : 0));
-      ctx.lineTo(x1, h); ctx.closePath(); ctx.fill();
+      ctx.lineTo(x1, h); ctx.closePath(); ctx.fill(); if (F.beau) F.B.outroFaille(ctx, L, h, x0, m.code);
       ctx.strokeStyle = m.c; ctx.globalAlpha = 0.5; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
       const bx = x0 + L / 2, byy = h * 0.72 - hash(8, k + 9) * h * 0.16 - h * 0.06, on = bx > fx; // la balise (allumée dès que la fusée l’a dépassée), au sommet du milieu
       ctx.fillStyle = '#2f433b'; ctx.fillRect(bx - 4, byy - 34, 8, 34);
@@ -200,7 +201,8 @@
   function plonge(ctx, w, h, t, R) {
     const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#141a2e'); g.addColorStop(0.6, '#3a2440'); g.addColorStop(1, '#b0583a');
     ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#2a1712'; ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(0, h * 0.35); ctx.lineTo(w * 0.3, h * 0.45); ctx.lineTo(w * 0.36, h * 0.82); ctx.lineTo(w * 0.64, h * 0.82); ctx.lineTo(w * 0.7, h * 0.4); ctx.lineTo(w, h * 0.3); ctx.lineTo(w, h); ctx.closePath(); ctx.fill(); // les parois de la Faille
+    if (F.beau) F.B.bande(ctx, 'r-garock-loin', 0, h * 0.8, h * 0.4, w);
+    ctx.fillStyle = '#2a1712'; ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(0, h * 0.35); ctx.lineTo(w * 0.3, h * 0.45); ctx.lineTo(w * 0.36, h * 0.82); ctx.lineTo(w * 0.64, h * 0.82); ctx.lineTo(w * 0.7, h * 0.4); ctx.lineTo(w, h * 0.3); ctx.lineTo(w, h); ctx.closePath(); ctx.fill(); if (F.beau) F.B.outroFaille(ctx, w, h); // les parois de la Faille
     const bx = w / 2, byy = h * 0.82, k = ease(t / 2.6);
     ctx.fillStyle = '#2f433b'; ctx.fillRect(bx - 5, byy - 44, 10, 44);
     ctx.fillStyle = CYAN; ctx.beginPath(); ctx.arc(bx, byy - 52, 10, 0, TAU); ctx.fill();

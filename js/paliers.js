@@ -31,7 +31,7 @@
 
   F.ROWS_MK1 = F.LAYERS.length; // couches du jeu de base (7)
   /* Deux couches sous la roche chaude, une par grand palier. */
-  F.LAYERS.push({ d: -110, n: 'Grotte de cristal', c: '#1d2236', pal: 3, say: 'Le puits débouche dans une grotte de cristal, à −110 m. Tout brille. Et il fait 63 °C : nos machines vont souffler.' },
+  F.LAYERS.push({ d: -110, n: 'Grotte de cristal', c: '#1d2236', pal: 3, say: 'Le monte-charge débouche dans une grotte de cristal, à −110 m. Tout brille. Et il fait 63 °C : nos machines vont souffler.' },
     { d: -130, n: 'Cœur magnétique', c: '#2a1f33', pal: 4, say: 'Le Cœur magnétique, à −130 m. Mes pinces collent aux parois et il fait 70 °C. Le plus profond qu’on ira jamais.' });
   F.ROWS = F.LAYERS.length;
   F.PALIER_RES.push('quartz', 'terres');
@@ -100,15 +100,15 @@
   /* Pièces : 4 par palier, avec une plaque II, III ou IV. Leurs effets en vol arrivent avec leur lot (P1 à P3). */
   const PARTS = {
     legM: [2, 'Réservoir léger M', 'reservoir', '6 t d’ergol, 40 % plus léger à vide que le M.', { m: 0.35, f: 6, h: 30, w: 26 }, { alliage: 8, tole: 6 }, 150],
-    legL: [2, 'Réservoir léger L', 'reservoir', '16 t d’ergol, 40 % plus léger à vide que le L.', { m: 0.9, f: 16, h: 54, w: 32 }, { alliage: 20, tole: 15 }, 360],
-    rafale: [2, 'Moteur Rafale', 'moteur', '220 kN, Isp 295 s. Le moteur moyen, entre l’Étincelle et le Tonnerre.', { m: 1.6, th: 220, isp: 295, h: 27, w: 27 }, { alliage: 15, lfer: 20, fil: 15 }, 400],
+    legL: [2, 'Réservoir léger L', 'reservoir', '16 t d’ergol, 40 % plus léger à vide que le L.', { m: 0.9, f: 16, h: 54, w: 32 }, { alliage: 20, tole: 15 }, 270],
+    rafale: [2, 'Moteur Rafale', 'moteur', '220 kN, Isp 295 s. Le moteur moyen, entre l’Étincelle et le Tonnerre.', { m: 1.6, th: 220, isp: 295, h: 27, w: 27 }, { alliage: 15, lfer: 20, fil: 15 }, 300],
     ailOr: [2, 'Ailerons orientables', 'ailerons', 'Tournent avec la fusée tant qu’il y a de l’air : rotation 30 % plus vive, plus de vrille.', { m: 0.15, h: 12, w: 26 }, { alliage: 6, fil: 6 }, 90],
-    ordi: [3, 'Ordinateur de bord', 'avionique', 'Pilote d’ascension (touche A) : suit l’inclinaison conseillée et coupe à l’orbite.', { m: 0.2, h: 10, w: 18 }, { puce: 6, alliage: 4 }, 240],
+    ordi: [3, 'Ordinateur de bord', 'avionique', 'Pilote d’ascension (touche O) : suit l’inclinaison conseillée et coupe à l’orbite.', { m: 0.2, h: 10, w: 18 }, { puce: 6, alliage: 4 }, 240],
     gyro: [3, 'Gyroscope', 'avionique', 'Rotation deux fois plus fine ; sous 200 m, l’assiette se tient seule à 0°.', { m: 0.3, h: 10, w: 18 }, { puce: 3, lfer: 10 }, 150],
     antenne: [3, 'Antenne de télémétrie', 'avionique', '+20 % de science par vol.', { m: 0.1, h: 14, w: 10 }, { puce: 2, fil: 10 }, 90],
     piedsAm: [3, 'Pieds amortis', 'pieds', 'Une pose reste bonne jusqu’à 1,5 fois la vitesse permise, et on rebondit beaucoup moins.', { m: 0.35, h: 12, w: 26 }, { puce: 2, alliage: 10, lfer: 10 }, 150],
-    turbopompe: [4, 'Turbopompe magnétique', 'turbo', 'Sous un moteur : +20 % de poussée pour tout l’étage.', { m: 0.5, h: 10, w: 22 }, { superalliage: 10, alliage: 15, puce: 4 }, 360],
-    resXL: [4, 'Réservoir XL', 'reservoir', '30 t d’ergol, 1,2 t à vide : le plus léger pour sa taille.', { m: 1.2, f: 30, h: 66, w: 34 }, { superalliage: 20, alliage: 20, tole: 20 }, 480],
+    turbopompe: [4, 'Turbopompe magnétique', 'turbo', 'Sous un moteur : +20 % de poussée pour tout l’étage.', { m: 0.5, h: 10, w: 22 }, { superalliage: 10, alliage: 15, puce: 4 }, 270],
+    resXL: [4, 'Réservoir XL', 'reservoir', '30 t d’ergol, 1,2 t à vide : le plus léger pour sa taille.', { m: 1.2, f: 30, h: 66, w: 34 }, { superalliage: 20, alliage: 20, tole: 20 }, 360],
     soute: [4, 'Soute double', 'soute', 'Emporte deux modules de l’Arche au lieu d’un.', { m: 1, h: 20, w: 30 }, { superalliage: 15, alliage: 20 }, 300],
     pinces: [4, 'Pinces magnétiques', 'avionique', 'À l’amarrage, les verrous se ferment seuls à moins de 3 m et sous 1 m/s.', { m: 0.3, h: 10, w: 22 }, { neodyme: 8, puce: 4 }, 240]
   };
@@ -139,7 +139,7 @@
   F.techSpeed = (S, type) => techSpeed0(S, type) * (F.MACH[type] && F.MACH[type].pal && F.tk(S, 'continu') ? 1.2 : 1);
 
   /* Retours du test (tour 3) : à l'ouverture d'un palier, ses veines « apparaissent » : Muski prévient, les cases
-     brillent (« NOUVEAU ») jusqu'à ce qu'on les creuse, et une veine tombée dans une galerie vide la referme
+     deviennent visibles. Test V1 : « NOUVEAU » ne brille que sur une galerie déjà creusée où une veine est tombée
      (éboulement) : la case est à recreuser. Le creusement fait éclater la veine (c.pop). Appelé chaque seconde. */
   F.palTick = S => {
     S.palAnn = S.palAnn || {};
@@ -147,9 +147,9 @@
       if (S.palAnn[p] || !F.palOpen(S, p)) continue;
       S.palAnn[p] = 1;
       let n = 0;
-      S.grid.forEach(c => { if (c.v && F.VEIN[c.v].pal === p && !c.dug) { c.seen = true; c.neuf = 1; n++; } });
+      S.grid.forEach(c => { if (c.v && F.VEIN[c.v].pal === p && !c.dug) { c.seen = true; if (c.redig) n++; } });
       const ores = [...new Set(F.VEINS_TIER.filter(([, t]) => F.VEIN[t].pal === p).map(([, t]) => F.RES[t].n.toLowerCase()))].join(' et ');
-      return n ? `${F.PAL[p].mk} ouvert ! La roche a bougé : ${n} cases de ${ores} brillent dans les galeries. On creuse ?` : '';
+      return `${F.PAL[p].mk} ouvert ! On peut creuser les veines de ${ores}.${n ? ' Et la roche a bougé : il y a du nouveau dans une galerie déjà creusée, la case brille.' : ''}`;
     }
     return '';
   };
@@ -178,19 +178,19 @@
   // Mk III après le premier méthalox, Mk IV après l'échangeur de Brasier (placés avant le Mk II pour garder les repères)
   const at3 = F.GUIDE.findIndex(g => /produis du méthalox/.test(g.t)) + 1;
   F.GUIDE.splice(at3, 0,
-    { t: 'Termine les Réservoirs du pas de tir, descends le puits à −110 m, puis pose une foreuse sur la cassitérite et une sur le quartz.', ok: S => F.palOpen(S, 3) && shaft(S, 7) && onVein(S, 'cassiterite') && onVein(S, 'quartz'), say: 'Les Réservoirs ouvrent les fusées Mk III, les fusées guidées. Il faut descendre sous la roche chaude : la Grotte de cristal nous attend.' },
+    { t: 'Termine les Réservoirs du pas de tir, descends le monte-charge à −110 m, puis pose une foreuse sur la cassitérite et une sur le quartz.', ok: S => F.palOpen(S, 3) && shaft(S, 7) && onVein(S, 'cassiterite') && onVein(S, 'quartz'), say: 'Les Réservoirs ouvrent les fusées Mk III, les fusées guidées. Il faut descendre sous la roche chaude : la Grotte de cristal nous attend.' },
     { t: 'Installe une affinerie, un four à arc et un atelier d’électronique.', ok: S => nbM(S, 'affinerie') > 0 && nbM(S, 'fourArc') > 0 && nbM(S, 'electronique') > 0, say: 'Cassitérite → étain, quartz + carbone → silicium, et les deux avec du fil donnent des puces. Il fait chaud en bas : radiateurs, ou machines en haut au frais.' },
     { t: 'Produis 10 puces.', ok: S => (S.stats.made.puce || 0) >= 10, say: 'Une puce, c’est un petit cerveau. Dix puces, c’est presque moi.' },
     { t: 'Fabrique une pièce Mk III : ordinateur de bord, gyroscope, antenne ou pieds amortis.', ok: S => F.PAL_PARTS.some(k => F.PARTS[k].pal === 3 && (S.stats.made[k] || 0) > 0), say: 'Avec l’ordinateur de bord, la fusée monte toute seule (touche O). Avec les pieds amortis, Givre ne nous fera plus rebondir.' });
   const at4 = F.GUIDE.findIndex(g => /échangeur géothermique/.test(g.t)) + 1;
   F.GUIDE.splice(at4, 0,
-    { t: 'Termine la Tour haute du pas de tir, descends le puits à −130 m, puis pose une foreuse sur la garniérite et une sur les terres rares.', ok: S => F.palOpen(S, 4) && shaft(S, 8) && onVein(S, 'garnierite') && onVein(S, 'terres'), say: 'La Tour haute ouvre les fusées Mk IV, les grosses fusées. Tout au fond, le Cœur magnétique.' },
+    { t: 'Termine la Tour haute du pas de tir, descends le monte-charge à −130 m, puis pose une foreuse sur la garniérite et une sur les terres rares.', ok: S => F.palOpen(S, 4) && shaft(S, 8) && onVein(S, 'garnierite') && onVein(S, 'terres'), say: 'La Tour haute ouvre les fusées Mk IV, les grosses fusées. Tout au fond, le Cœur magnétique.' },
     { t: 'Installe un lixiviateur, un séparateur magnétique et une forge à superalliage.', ok: S => nbM(S, 'lixiviateur') > 0 && nbM(S, 'separateur') > 0 && nbM(S, 'forgeSup') > 0, say: 'Garniérite + eau → nickel, terres rares → néodyme, et la forge les mêle à l’alliage léger. À 70 °C, l’usure double : refroidis bien.' },
     { t: 'Produis 10 superalliages.', ok: S => (S.stats.made.superalliage || 0) >= 10, say: 'Le superalliage tient le feu des gros moteurs. Et il brille comme un trophée.' },
     { t: 'Fabrique une pièce Mk IV : turbopompe, réservoir XL, soute double ou pinces magnétiques.', ok: S => F.PAL_PARTS.some(k => F.PARTS[k].pal === 4 && (S.stats.made[k] || 0) > 0), say: 'Avec la soute double, deux modules de l’Arche par lancement. Deux fois moins de voyages !' });
   F.GUIDE_PAL2 = F.GUIDE.findIndex(g => /premier titane/.test(g.t)) + 1;
   F.GUIDE.splice(F.GUIDE_PAL2, 0,
-    { t: 'Termine le Portique du pas de tir, puis pose une foreuse sur la bauxite et une sur la dolomie (les cases qui brillent, de −10 à −40 m).', ok: S => F.palOpen(S, 2) && onVein(S, 'bauxite') && onVein(S, 'dolomie'), say: 'Le Portique ouvre les fusées Mk II, les fusées légères. Il nous faut de la bauxite et de la dolomie : elles sont tout près, dans les couches qu’on connaît.' },
+    { t: 'Termine le Portique du pas de tir, puis pose une foreuse sur la bauxite et une sur la dolomie (entre −10 et −40 m).', ok: S => F.palOpen(S, 2) && onVein(S, 'bauxite') && onVein(S, 'dolomie'), say: 'Le Portique ouvre les fusées Mk II, les fusées légères. Il nous faut de la bauxite et de la dolomie : elles sont tout près, dans les couches qu’on connaît.' },
     { t: 'Installe un électrolyseur, un calcinateur et une fonderie d’alliage dans des galeries libres.', ok: S => nbM(S, 'electrolyseur') > 0 && nbM(S, 'calcinateur') > 0 && nbM(S, 'fonderieAl') > 0, say: 'Bauxite et eau donnent l’aluminium, la dolomie donne le magnésium, et la fonderie mélange les deux. Bouton « Chaînes » pour tout voir.' },
     { t: 'Produis 20 alliages légers.', ok: S => (S.stats.made.alliage || 0) >= 20, say: 'L’alliage léger arrive dans les cuves enterrées, sous les silos. Laisse tourner.' },
     { t: 'Fabrique une pièce Mk II à l’atelier : réservoir léger, moteur Rafale ou ailerons orientables.', ok: S => F.PAL_PARTS.some(k => F.PARTS[k].pal === 2 && (S.stats.made[k] || 0) > 0), say: 'Une pièce avec une plaque II. Notre fusée va enfin maigrir. Ocre nous attend.' }

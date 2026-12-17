@@ -36,11 +36,14 @@
   };
 
   /* ---------- Rendu ---------- */
+  ['drawOrbite', 'drawSurface', 'drawSous'].forEach(n => F.B.habille(F, n)); // beau style : du volume sur les formes plates
   F.redraw = () => { dirty = true; };
   function drawAll(first) {
-    $('sec-orbite').innerHTML = F.drawOrbite(S);
-    $('sec-surface').innerHTML = F.drawSurface(S);
-    $('sec-sous').innerHTML = F.drawSous(S, UI.sel);
+    fluid.dessine(() => {
+      $('sec-orbite').innerHTML = F.drawOrbite(S);
+      $('sec-surface').innerHTML = F.drawSurface(S);
+      $('sec-sous').innerHTML = F.drawSous(S, UI.sel);
+    });
     UI.drawHud(S);
     if (UI.sel && !UI.pressing) UI.drawPane(S);
     F.live(S); UI.liveHud(S);
@@ -56,7 +59,8 @@
       case 'close': UI.sel = null; UI.drawPane(S); dirty = true; return;
       case 'fouille': F.startMission(S, 'fouille', null); break;
       case 'autel': F.startMission(S, 'autel', null); break;
-      case 'autel-b': if (S.autel && F.MACH[p1]) { S.autel.b = p1; F.Sfx.play('ok'); UI.setSay(`L’autel veille sur : ${F.MACH[p1].n.toLowerCase()}. Elles tourneront 5 % plus vite.`); } break;
+      case 'autel-b': { const r = F.autelPose(S, p1); if (!r) break; const n = F.MACH[p1].n.toLowerCase(); F.Sfx.play(r.pris ? 'good' : 'ok');
+        UI.setSay(!r.pris ? `Bénédiction retirée : ${n}. Elle attend une autre machine.` : `L’autel veille sur : ${n}. +5 % de vitesse.${r.retire ? ` Elle a quitté : ${F.MACH[r.retire].n.toLowerCase()}.` : ''}`); break; }
       case 'probe': return probeClick();
       case 'radio': { const st = F.Sfx.radio(); if (st.id) { S.radioHeard = S.radioHeard || {}; S.radioHeard[st.id] = 1; } UI.toast(st.id ? `Radio du hangar : « ${st.n} ».` : 'Radio éteinte : silence dans la base.'); UI.idleMk = 'x'; dirty = true; return; }
       case 'bete': { S.cnt = S.cnt || {}; S.cnt.bete = (S.cnt.bete || 0) + 1; F.amb.bete = null; F.Sfx.play('couic'); UI.setSay(F.BETE_SAY[Math.floor(Math.random() * F.BETE_SAY.length)]); dirty = true; return; }
@@ -113,15 +117,18 @@
       case 'dismantle': if (c && c.m) F.startMission(S, 'demonter', c); break;
       case 'cancel': F.cancelMission(S); UI.setSay('D\'accord, j\'arrête. Les matériaux sont rendus.'); break;
       case 'silo-up': if (F.upgradeSilos(S)) UI.toast(`Silos agrandis : ${fr(F.cap(S))} par ressource.`); break;
-      case 'lift-up': if (F.upgradeLift(S)) UI.toast(`Monte-charge agrandi : ${F.LIFT[S.liftLv]} objets /min.`); break;
+      case 'lift-up': { const r = F.liftNext(S); if (F.upgradeLift(S)) { F.Sfx.play('dig'); UI.setSay(`Je descends le monte-charge à ${F.LAYERS[r].d} m. Attention la tête en dessous.`); } break; }
       case 'ch-dep': { const n = F.chDeposit(S, p1); if (n) F.Sfx.play('ok'); break; }
       case 'ch-all': { const n = F.chDepositAll(S); F.Sfx.play(n ? 'ok' : 'deny'); if (!n) UI.toast('Rien à déposer : les silos sont vides pour ce tronçon.'); break; }
       case 'ch-ok': { const seg = F.chValidate(S); if (seg) { F.Sfx.play('build'); UI.setSay(`Au travail ! ${seg.n} : dix secondes de soudure et de boulons.`); } break; }
       case 'pause': if (c && c.m) { c.m.off = !c.m.off; c.m.st = c.m.off ? 'pause' : 'run'; } break;
-      case 'reserve': if (c && c.m) { c.m.noRes = !c.m.noRes; UI.toast(c.m.noRes ? 'Cette machine peut maintenant vider le silo jusqu’au bout.' : 'Cette machine laisse de nouveau 10 % du silo pour tes constructions.'); } break;
+      case 'reserve': if (c && c.m) { c.m.noRes = !c.m.noRes; UI.toast(c.m.noRes ? 'Cette machine peut maintenant vider le silo jusqu’au bout.' : 'Cette machine laisse de nouveau une petite réserve pour tes constructions.'); } break;
       case 'journal': if (S.vitrine && S.vitrine.canard) { F.Sfx.play('couic'); if (Math.random() < 0.3) UI.setSay('Couic ! (C’est Couic qui parle.)'); } UI.sel = { k: 'journal' }; break;
       case 'menu': return menu();
+      case 'news': F.newsLu(S); UI.drawHud(S); return UI.modal(UI.newsHTML(), 'news-m');
       case 'chains': return UI.modal(UI.chainsHTML(S));
+      case 'fusees': return UI.modal(UI.fuseesHTML());
+      case 'style': if (!F.beau) return UI.modal(UI.avis3dHTML()); return passe3d(false);
       case 'research': return UI.modal(UI.researchHTML(S), 'rs');
       case 'tech': if (F.startTech(S, p1)) { UI.toast(`Recherche lancée : ${F.TECH[p1].n}.`); UI.setSay('Je range les notes de vol et je réfléchis. Ça va prendre un peu de temps.'); } dirty = true; return UI.modal(UI.researchHTML(S), 'rs');
       case 'tech-cancel': F.cancelTech(S); dirty = true; return UI.modal(UI.researchHTML(S), 'rs');
@@ -154,7 +161,7 @@
         return;
       case 'gen-new': if (S.fin) return UI.modal(UI.genConfirmHTML(S)); return;
       case 'gen-go':
-        if (S.fin) { const N = F.nextGen(S); F.noSave = true; F.save(N); location.reload(); }
+        if (S.fin) { const N = F.nextGen(S); if (F.save(N)) { F.noSave = true; location.reload(); } else UI.closeModal(); } // pas enregistrée : on garde la partie actuelle
         return;
       case 'goto-epave': UI.sel = { k: 'epave' }; UI.goStop(2); break;
     }
@@ -182,7 +189,11 @@
   F.giveTrouv = giveTrouv;
   // vérifiées chaque seconde : progression, options, jours de jeu
   const gl = F.gradeLanding; F.gradeLanding = v => { const r = gl(v); if (r && r.g === 'Parfait') F.perfectSeen = true; return r; };
+  // Muski doré (vitrine complète) : une couleur posée sur la base, rien d'autre ne bouge
+  const majOr = () => { const or = !!S.or; if (or !== majOr.v) { majOr.v = or; ['app', 'hud'].forEach(i => $(i).classList.toggle('mk-or', or)); dirty = true; } };
   function checkTrouv() {
+    { const n = F.autelMondes(S) - (S.benVu || 0); if (n > 0) { S.benVu = (S.benVu || 0) + n; F.Sfx.play('good'); F.log(S, `Nouvelle planète : ${n} bénédiction${n > 1 ? 's' : ''} de plus à l’autel.`); UI.benPop(S, n); F.save(S); return; } }
+    if (!S.or && F.VITRINE.every(o => (S.vitrine || {})[o.id])) { S.or = 1; majOr(); F.Sfx.play('good'); F.log(S, 'Vitrine complète : Muski est devenu doré.'); UI.orPop(); F.save(S); return; }
     { const m = F.palTick && F.palTick(S); if (m) { F.log(S, m); UI.setSay(m); F.Sfx.play('good'); dirty = true; } }
     const V = S.vitrine || {}, cnt = S.cnt || {};
     const today = new Date().toISOString().slice(0, 10);
@@ -229,6 +240,7 @@
     const g = e.target.closest('[data-k]'); if (!g) return;
     if (g.dataset.k === 'probe') return act('probe');
     if (g.dataset.k === 'radio') return act('radio');
+
     if (g.dataset.k === 'bete' || g.dataset.k === 'shoot' || g.dataset.k === 'ver') return act(g.dataset.k);
     if (g.dataset.k === 'vitrine') return UI.modal(UI.vitrineHTML(S), 'vit');
     if (g.dataset.k === 'explore') return ouvrirConfins();
@@ -252,6 +264,43 @@
     tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + 'px';
     tip.style.top = Math.max(8, e.clientY - h - 12) + 'px';
   });
+  // test V1 : même étiquette dans les fiches (débits de l'autel)
+  const tipPane = e => {
+    const g = e.target.closest && e.target.closest('[data-prod]'), h = g && e.pointerType !== 'touch' ? UI.prodTip(S, g.dataset.prod) : '';
+    if (!h) { tip.hidden = true; return; }
+    tip.innerHTML = h; tip.hidden = false;
+    const r = g.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
+  };
+  /* Bulles d'aide aux couleurs du jeu (demande de Gabin, 17/12/2026) : la bulle blanche du navigateur (attribut title) est
+     remplacée par #tip. Le texte passe dans data-bulle ; un bouton sans texte lisible garde son nom pour les lecteurs d'écran. */
+  const bulle = el => {
+    if (el.hasAttribute('title')) {
+      const t = el.getAttribute('title'); el.removeAttribute('title'); el.dataset.bulle = t;
+      if (!el.getAttribute('aria-label') && !el.textContent.trim()) el.setAttribute('aria-label', t);
+    }
+    return el.dataset.bulle;
+  };
+  let bulleDe = null;
+  const montreBulle = (el, souris) => {
+    const t = bulle(el); if (!t) return;
+    bulleDe = el; tip.innerHTML = `<span class="tp-h"><b>${esc(t)}</b></span>`; tip.classList.add('tp-bouton'); tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+    tip.style.top = (r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + 'px';
+  };
+  const cacheBulle = () => { if (bulleDe) { bulleDe = null; tip.hidden = true; tip.classList.remove('tp-bouton'); } };
+  document.addEventListener('pointerover', e => {
+    const el = e.target.closest && e.target.closest('[title]:not(iframe), [data-bulle]');
+    if (el === bulleDe) return; cacheBulle();
+    if (el && e.pointerType !== 'touch') montreBulle(el);
+  }, true);
+  document.addEventListener('focusin', e => { const el = e.target.closest && e.target.closest('[title]:not(iframe), [data-bulle]'); cacheBulle(); if (el && el.matches(':focus-visible')) montreBulle(el); }, true);
+  ['pointerdown', 'keydown', 'focusout', 'scroll', 'resize'].forEach(t => addEventListener(t, cacheBulle, true));
+  // la fiche ou la barre est redessinée sous la souris : la bulle suit le nouveau bouton, ou s'en va
+  setInterval(() => { if (bulleDe && !bulleDe.isConnected) cacheBulle(); }, 300);  $('pane').addEventListener('pointerover', tipPane); $('pane').addEventListener('focusin', tipPane);
+  $('pane').addEventListener('pointerleave', () => { tip.hidden = true; });
   $('world').addEventListener('pointerleave', () => { tip.hidden = true; });
   $('world').addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
   $('world').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-k]')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
@@ -293,11 +342,14 @@
 
   /* ---------- Partie : sauvegarde, export, import ---------- */
   function menu(tab) { UI.modal(UI.profHTML(S, tab), 'prof'); }
-  const mAct = { 'm-close': () => UI.closeModal(), 'm-chains': () => UI.modal(UI.chainsHTML(S)),
-    'm-save': () => { F.save(S); UI.closeModal(); UI.toast('Partie sauvegardée.'); },
+  const qual = c => () => { F.Qualite.choisir(c); menu('profil'); const b = document.querySelector('[data-act="m-q-' + c + '"]'); if (b) b.focus(); };
+  // retour en 3D (beau style) : après l'avertissement ; retour en 2D : tout de suite
+  const passe3d = b => { F.Qualite.oublie(); F.setStyle(b).then(() => { drawAll(); UI.toast(b ? 'Affichage 3D.' : 'Affichage 2D.'); const e = document.querySelector('[data-act="style"]'); if (e) e.focus(); }); };
+  const mAct = { 'm-3d': () => { UI.closeModal(); passe3d(true); }, 'm-q-auto': qual('auto'), 'm-q-belle': qual('belle'), 'm-q-fluide': qual('fluide'), 'm-close': () => UI.closeModal(), 'm-legal': () => UI.modal(UI.legalHTML(), 'legal-m'), 'm-autel': () => { UI.closeModal(); UI.sel = { k: 'epave' }; UI.goStop(2); UI.drawPane(S); dirty = true; }, 'm-chains': () => UI.modal(UI.chainsHTML(S)),
+    'm-save': () => { F.garderStockage(); const ok = F.save(S); UI.closeModal(); UI.toast(ok ? 'Partie sauvegardée.' : 'Ton navigateur refuse d’enregistrer la partie.'); },
     'm-export': () => {
-      F.save(S);
-      const blob = new Blob([JSON.stringify(S)], { type: 'application/json' });
+      F.garderStockage(); F.save(S);
+      const blob = new Blob([JSON.stringify(F.exportPlus(S))], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
       a.download = `fuski-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000); UI.closeModal();
@@ -332,17 +384,49 @@
       if (j && typeof j.v === 'number' && j.v > F.VERSION) { UI.toast('Cette sauvegarde vient d\'une version plus récente du jeu : recharge la page, puis importe-la.'); return; }
       const s = F.deepen(F.widen(F.sanitize(F.upgrade(j))));
       if (!F.valid(s)) throw new Error('format');
-      F.backup();
+      F.backup(); delete s._plus; F.importPlus(j._plus);
       S = F.migrate(s); S.mis = S.mis || null;
       const sec = (Date.now() - S.t) / 1000;
-      if (sec > 5) F.catchUp(S, sec);
-      F.save(S); UI.closeModal(); UI.sel = null; UI.drawPane(S); drawAll(false); UI.toast('Sauvegarde importée.');
+      if (sec > 5) F.awayCatchUp(S, sec, null, 0); // même règle qu’un retour d’absence (sans objet trouvé)
+      const ok = F.save(S); UI.closeModal(); UI.sel = null; UI.drawPane(S); drawAll(false); UI.toast(ok ? 'Sauvegarde importée.' : 'Partie importée, mais ton navigateur refuse de l’enregistrer.');
     } catch (err) { UI.toast('Ce fichier n\'est pas une sauvegarde Fuski valide.'); }
   });
   const persist = () => { if (!F.noSave) F.save(S); };
   setInterval(persist, 10000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
   addEventListener('pagehide', persist);
+  addEventListener('blur', persist); // une autre fenêtre de Fuski peut s'ouvrir : elle lira la partie à jour
+
+  /* Partie ouverte dans un autre onglet : celui-ci s'arrête et n'enregistre plus. « Jouer ici » recharge, et c'est l'autre qui s'arrête. */
+  F.couper = () => {
+    if (F.inactif) return;
+    F.inactif = true; F.noSave = true; F.Sfx.hold(true); annonceSauve(false);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    const d = document.createElement('div'); d.className = 'ailleurs'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Fuski est ouvert ailleurs');
+    d.innerHTML = '<div><h2>Fuski est ouvert ailleurs</h2><p>Ta partie continue dans un autre onglet. Celui-ci est en pause, pour ne rien effacer.</p><button class="btn" type="button">Jouer ici</button></div>';
+    d.querySelector('button').addEventListener('click', () => location.reload());
+    document.body.appendChild(d); d.querySelector('button').focus();
+    ['keydown', 'keyup'].forEach(t => addEventListener(t, e => e.stopImmediatePropagation(), true));
+  };
+  const verifOnglet = () => { if (!F.SCEN && F.autreOnglet()) F.couper(); };
+  addEventListener('storage', e => { if (e.key === F.CLE_ONGLET) verifOnglet(); });
+  ['focus', 'pageshow'].forEach(t => addEventListener(t, verifOnglet));
+
+  /* Le navigateur refuse d'enregistrer (stockage plein ou bloqué) : on le dit, et on propose le fichier. */
+  let sauveKO = false, sauveTue = 0;
+  function annonceSauve(voir) {
+    let b = $('sauve-ko');
+    if (!voir) { if (b) b.remove(); return; }
+    if (b || F.modePleinEcran() || Date.now() < sauveTue) return;
+    b = document.createElement('div'); b.id = 'sauve-ko'; b.setAttribute('role', 'alert');
+    b.innerHTML = '<p><b>Ta partie n’est pas enregistrée.</b> Ton navigateur refuse : son stockage est plein ou bloqué. Exporte ta partie avant de fermer la page.</p><button class="btn" type="button">Exporter ma partie</button><button class="btn g" type="button">Plus tard</button>';
+    const [x, y] = b.querySelectorAll('button');
+    x.addEventListener('click', () => mAct['m-export']());
+    y.addEventListener('click', () => { sauveTue = Date.now() + 300000; b.remove(); }); // redit dans 5 minutes
+    document.body.appendChild(b);
+  }
+  F.sauveEtat = ok => { sauveKO = !ok; annonceSauve(!ok); };
+  addEventListener('beforeunload', e => { if (sauveKO && !F.noSave) e.preventDefault(); }); // « quitter la page ? » seulement si rien n'est enregistré
 
   /* ---------- Intro et retour ---------- */
   function intro(afterCine) {
@@ -382,6 +466,7 @@
     }
   }
   function frame(now) {
+    if (F.inactif) return; // la partie continue dans un autre onglet
     let dt = (now - last) / 1000; last = now;
     if (dt > 5) {
       const before = { silos: { ...S.silos }, ch: S.chantier.i }, notes = [];
@@ -394,10 +479,12 @@
     }
     // décor recouvert (fenêtre, vol, Confins, Trait) : on ne le redessine pas, il le sera dès qu'on le revoit
     const couvert = fluid();
+    F.Qualite.mesure(now, !couvert && S.intro);
+    F.Qualite.mesureJeu(now, F.modePleinEcran() && !F.Trait.on);
     if (dirty && !UI.pressing && !couvert) drawAll(false);
     if (now - tLive > 200) { tLive = now; if (!couvert) { F.live(S); F.liveSky(); if (F.ambTick()) dirty = true; UI.liveAlti(S); } UI.liveHud(S); UI.livePane(S); }
     if (now - tSlow > 1000) {
-      tSlow = now; checkGuide(); if (S.intro && $('modal').hidden && !F.modePleinEcran()) { flushPop(); checkTrouv(); }
+      tSlow = now; checkGuide(); majOr(); if (S.intro && $('modal').hidden && !F.modePleinEcran()) { flushPop(); checkTrouv(); }
       if (!S.tablette && S.intro && $('modal').hidden) { const tc = F.cell(S, F.TAB.r, F.TAB.c); if (tc && tc.dug) { S.tablette = true; F.log(S, 'Une tablette de pierre trouvée à −20 m.'); F.Sfx.play('good'); UI.modal(UI.tabletHTML(S)); dirty = true; } }
       if (S.intro && !F.modePleinEcran()) {
         const tn = Date.now();
@@ -433,14 +520,41 @@
      Le décor compte plus de 500 petites animations SVG (lampes, gouttes, reflets, nuages…), que le navigateur redessine
      sans la carte graphique. On ne fait tourner que celles qu'on voit : un étage hors de l'écran est mis en pause,
      et tout le décor s'arrête quand une fenêtre, le vol, les Confins ou la fin le recouvrent. */
+  /* Étage endormi (17/12/2026) : une animation en pause reste vérifiée par le navigateur à chaque image. L'étage caché est donc
+     retiré de l'affichage (content-visibility, style.css). Sa hauteur est figée : défilement et altimètre ne bougent pas.
+     Navigateur trop ancien pour content-visibility : la simple pause d'avant continue de marcher. */
   const fluid = (() => {
     const secs = ['sec-orbite', 'sec-surface', 'sec-sous'].map($).filter(Boolean);
+    const loin = new Set(); // étages hors de l'écran
+    let pause = null, plein = false, pleinT = 0, clavier = false, taille = 0;
+    const dort = (s, on) => {
+      if (on === s.classList.contains('sommeil')) return;
+      if (on) s.style.height = s.getBoundingClientRect().height + 'px';
+      s.classList.toggle('sommeil', on);
+      if (!on) s.style.height = '';
+    };
+    const regle = () => secs.forEach(s => dort(s, !taille && (plein || (loin.has(s) && !clavier))));
     if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('anim-off', !e.isIntersecting)), { root: $('world'), rootMargin: '200px 0px' });
+      const io = new IntersectionObserver(es => { es.forEach(e => { e.target.classList.toggle('anim-off', !e.isIntersecting); loin[e.isIntersecting ? 'delete' : 'add'](e.target); }); regle(); }, { root: $('world'), rootMargin: '200px 0px' });
       secs.forEach(s => io.observe(s));
     }
-    let cache = null;
-    return () => { const off = !$('modal').hidden || F.modePleinEcran(); if (off !== cache) { cache = off; document.body.classList.toggle('decor-pause', off); } return off; };
+    // la touche Tab parcourt toute la base : on réveille les étages pour ne rien lui cacher ; la souris les rendort
+    addEventListener('keydown', e => { if (e.key === 'Tab' && !clavier) { clavier = true; regle(); } }, true);
+    addEventListener('pointerdown', () => { if (clavier) { clavier = false; regle(); } }, true);
+    // fenêtre redimensionnée : les hauteurs figées ne valent plus rien, on les reprend une fois la taille stable
+    addEventListener('resize', () => { clearTimeout(taille); taille = setTimeout(() => { taille = 0; regle(); }, 300); regle(); UI.layoutAlti(); });
+    // la base est redessinée : un étage endormi dont le dessin change de taille doit être remesuré
+    const forme = () => secs.map(s => { const v = s.querySelector('svg'); return v ? v.getAttribute('viewBox') : ''; });
+    const fluid = () => {
+      const ecran = F.modePleinEcran() || !!(F.Cine && F.Cine.on) || !!$('fin-ou'), off = ecran || !$('modal').hidden;
+      if (off !== pause) { pause = off; document.body.classList.toggle('decor-pause', off); }
+      // recouverte en entier : la base s'endort une fois le glissement fini (0,65 s) et se réveille tout de suite au retour
+      if (!ecran) { pleinT = 0; if (plein) { plein = false; regle(); } }
+      else if (!plein) { const n = performance.now(); if (!pleinT) pleinT = n; else if (n - pleinT > 900) { plein = true; regle(); } }
+      return off;
+    };
+    fluid.dessine = f => { const a = forme(); f(); const b = forme(); secs.forEach((s, k) => { if (a[k] !== b[k] && s.classList.contains('sommeil')) { dort(s, false); dort(s, true); } }); };
+    return fluid;
   })();
 
   /* ---------- Démarrage ---------- */

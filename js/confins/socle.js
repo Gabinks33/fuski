@@ -80,17 +80,24 @@
   const JETABLE = !!qs.get('scenario');
   const KEY = 'fuski-confins-v1' + (F.RAPIDE && !slot ? '-rapide' : '') + (slot ? '-' + slot : '');
   let mem = null;
+  PF.CLE = KEY; PF.relire = () => { mem = null; };
+  PF.OBJ_AVANT = { faille: 100, 'mer-de-verre': 165, dunes: 100, fonderie: 120, givre: 90, arche: 80, brouillon: 160 }; // temps objectifs d'avant le test V1
   PF.sauvegarde = () => {
     if (mem) return mem;
     let d = null;
     if (!JETABLE) try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
     mem = Object.assign({ v: 1, introVue: false, niveaux: {} }, d || {});
+    // test V1 : temps objectifs plus serrés. Une étoile de temps déjà gagnée avec l'ancien objectif reste gagnée.
+    if (!mem.obj2) {
+      mem.obj2 = 1;
+      Object.entries(PF.OBJ_AVANT).forEach(([id, max]) => { const r = mem.niveaux[id]; if (r && r.temps != null && r.temps <= max) r.tempsOk = 1; });
+    }
     const sc = qs.get('scenario') || '';
     if (JETABLE && /^confins/.test(sc) && sc !== 'confins-intro') mem.introVue = true; // scénarios des Confins : on saute l'intro
     if (JETABLE && sc === 'confins-tout') mem.tout = true; // carte entière : tous les mondes ouverts, M7 visible
     return mem;
   };
-  PF.ecrire = () => { if (!JETABLE && mem) try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { } };
+  PF.ecrire = () => { if (!JETABLE && mem && !(F.autreOnglet && F.autreOnglet())) try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { } };
   PF.resultat = id => { const s = PF.sauvegarde(); return s.niveaux[id] || (s.niveaux[id] = { fini: false, etoiles: 0, temps: null, eclats: [0, 0, 0], sansDegat: false, essais: 0 }); };
   PF.bonusFroid = () => !!PF.sauvegarde().bonusFroid;
   PF.toutParfait = () => PF.MONDES.every(m => { const d = PF.niveauDu(m); return !!d && PF.etoilesDe(d) >= 3; }); // les 21 étoiles
@@ -100,10 +107,10 @@
      Trois buts séparés, chacun gagné une fois pour toutes, même sur des parties différentes :
      ★ niveau fini · ★ les 3 Éclats du Signal trouvés (cumulés) · ★ meilleur temps sous le temps objectif.
      Le « sans dégât » ne donne plus d'étoile (il reste noté au bilan). */
-  PF.buts = (def, r) => [!!r.fini, r.eclats.every(Boolean), r.temps != null && r.temps <= def.tempsObjectif];
+  PF.buts = (def, r) => [!!r.fini, r.eclats.every(Boolean), !!r.tempsOk || (r.temps != null && r.temps <= def.tempsObjectif)];
   PF.etoilesDe = def => { const r = PF.resultat(def.id); r.etoiles = PF.buts(def, r).filter(Boolean).length; return r.etoiles; }; // recalcule (les anciennes sauvegardes suivent la nouvelle règle)
   PF.fmt = s => { if (s == null) return '–:––'; const m = Math.floor(s / 60), r = s - m * 60; return `${m}:${r < 10 ? '0' : ''}${r.toFixed(2)}`; };
-  PF.fmtCourt = s => { if (s == null) return '–:––'; const m = Math.floor(s / 60), r = Math.floor(s - m * 60); return `${m}:${r < 10 ? '0' : ''}${r}`; };
+  PF.fmtCourt = s => { if (s == null) return '–:––'; if (s % 1) return PF.fmt(s); const m = Math.floor(s / 60), r = Math.floor(s - m * 60); return `${m}:${r < 10 ? '0' : ''}${r}`; };
 
   /* ---------- Commandes : clavier (flèches, ZQSD ou WASD) et manette ----------
      gauche ← Q A · droite → D · saut ↑ Z W · bas ↓ S · POUVOIR Espace (aussi X J Maj C K) · pause Échap P

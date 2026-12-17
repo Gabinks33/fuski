@@ -5,13 +5,39 @@
   // réserve (retours de test 3) : les machines qui transforment ne vident jamais un silo de produits sous 10 % de sa capacité,
   // pour que les constructions restent payables sans devoir mettre une presse en pause
   F.RESERVE_RES = ['lfer', 'lcuivre', 'tole', 'fil'];
-  F.reserve = S => Math.round(F.cap(S) * 0.1);
-  F.keepsReserve = (S, inp) => Object.entries(inp).every(([k, n]) => !F.RESERVE_RES.includes(k) || S.silos[k] - n >= F.reserve(S));
+  // équilibrage avant la V1 : la réserve s'arrête à 100 (10 % d'un grand silo bloquait tout), et les matières rares en gardent aussi un peu
+  // (sinon les machines mangent tout, et le kit, les parachutes ou les modules attendent une heure)
+  F.reserve = S => Math.min(100, Math.round(F.cap(S) * 0.1));
+  F.RESERVE_RARE = { glace: 60, alliage: 40, puce: 10, neodyme: 10 };
+  F.reserveDe = (S, k) => (F.RESERVE_RES.includes(k) ? F.reserve(S) : k === 'carbone' ? (S.worlds && S.worlds.opaline.landed ? 40 : 0) : F.RESERVE_RARE[k] || 0);
+  F.keepsReserve = (S, inp) => Object.entries(inp).every(([k, n]) => { const r = F.reserveDe(S, k); return !r || S.silos[k] - n >= r; });
   F.offRate = S => (F.tk(S, 'veille') ? 0.2 : F.OFFLINE_RATE);
   F.cap = S => F.SILO_CAP[S.siloLv] * F.siloMul(S);
-  F.liftRate = S => F.LIFT[S.liftLv] / 60 * (F.tk(S, 'monte') ? 1.5 : 1);
+  // monte-charge : étages ouverts (le premier l'est au départ), et prochain étage à ouvrir (−1 : tout est ouvert)
+  F.liftNext = S => { for (let r = 1; r < F.ROWS; r++) if (!F.cell(S, r, 0).dug) return r; return -1; };
+  F.liftEt = S => { const n = F.liftNext(S); return n < 0 ? F.ROWS : n; };
+  F.liftMin = (S, et) => Math.max(F.LIFT_ET[et - 1], F.LIFT[S.liftLv] || 0) * (F.tk(S, 'monte') ? 1.5 : 1); // objets /min avec « et » étages
+  F.liftRate = S => F.liftMin(S, F.liftEt(S)) / 60;
+  // une couche s'ouvre avec son étage de monte-charge (une couche déjà entamée dans une ancienne partie reste ouverte)
+  F.etageOuvert = (S, r) => r === 0 || F.cell(S, r, 0).dug || S.grid.some(c => c.r === r && c.dug);
+  // vitesse d'une machine, tous bonus compris
+  F.machSpeed = (S, c) => { const m = c.m; return F.speedT(S.T[c.r]) * F.speedW(m.wear) * F.techSpeed(S, m.type) * F.geoBonus(S) * F.genSpeed(S) * F.lvMul(m) * F.autelBonus(S, m.type) * (F.buff(S, 'prod') ? 1.5 : 1); };
+  // l'autel tient les comptes : production par minute, sorte de machine par sorte de machine { n, off, wait, out: { ressource: /min } }
+  F.prodParMachine = S => {
+    const P = {};
+    for (const c of S.grid) {
+      const m = c.m; if (!m) continue;
+      const p = P[m.type] = P[m.type] || { n: 0, off: 0, wait: 0, out: {}, nb: {} }; p.n++;
+      if (F.MACH[m.type].always) continue;
+      if (m.off) { p.off++; continue; }
+      if (m.st !== 'run') p.wait++;
+      const k = 60 / F.machT(m) * F.machSpeed(S, c);
+      Object.entries(F.machOut(m, c)).forEach(([x, n]) => { p.out[x] = (p.out[x] || 0) + n * k; p.nb[x] = (p.nb[x] || 0) + 1; });
+    }
+    return P;
+  };
   F.speedT = T => (T > 75 ? 0.25 : T > 55 ? 0.5 : 1);
-  F.speedW = w => (w >= 100 ? 0 : w >= 80 ? 0.5 : 1); // usure : 80 % → −50 %, 100 % → arrêt
+  F.speedW = w => (w >= 100 ? 0 : w >= 80 ? 0.75 : 1); // usure : 80 % → −25 % (équilibrage avant la V1 : c'était −50 %, trop dur quand on répare tard), 100 % → arrêt
   F.has = (S, cost) => Object.entries(cost).every(([k, n]) => S.silos[k] >= n - 1e-9);
   F.pay = (S, cost) => { for (const [k, n] of Object.entries(cost)) S.silos[k] = Math.max(0, S.silos[k] - n); };
   F.refund = (S, cost) => { for (const [k, n] of Object.entries(cost || {})) S.silos[k] = Math.min(F.cap(S), S.silos[k] + n); };
@@ -33,6 +59,7 @@
   /* Un pas de simulation de dt secondes. ev(type, data) signale les événements à l'interface. */
   F.step = function (S, dt, ev) {
     F.applyTech(S); F.tickBuffs(S, dt);
+    const lent = F.ralenti || 1; // absence : seules les machines et les extracteurs ralentissent (voir F.awayCatchUp)
     // recherche en cours
     const Tq = S.tech;
     if (Tq && Tq.cur) {
@@ -70,10 +97,10 @@
       }
       if (m.p < 1 && m.wear >= 100) { m.st = 'casse'; continue; }
       if (m.p < 1) {
-        const sp = F.speedT(S.T[c.r]) * F.speedW(m.wear) * F.techSpeed(S, m.type) * F.geoBonus(S) * F.genSpeed(S) * F.lvMul(m) * F.autelBonus(S, m.type) * (F.buff(S, 'prod') ? 1.5 : 1);
-        m.p = Math.min(1, m.p + dt * sp / F.machT(m));
+        const sp = F.machSpeed(S, c);
+        m.p = Math.min(1, m.p + dt * lent * sp / F.machT(m));
         m.st = 'run';
-        m.wear = Math.min(100, m.wear + d.wear * F.lvMul(m) / 60 * dt * (S.T[c.r] > 55 ? 2 : 1) * (F.tk(S, 'lubrif') ? 0.5 : 1));
+        m.wear = Math.min(100, m.wear + d.wear * F.lvMul(m) / 60 * dt * lent * (S.T[c.r] > 55 ? 2 : 1) * (F.tk(S, 'lubrif') ? 0.5 : 1));
       }
       if (m.p >= 1) {
         const out = F.machOut(m, c);
@@ -128,7 +155,7 @@
       const O = S.worlds && S.worlds[id], C = F.CONQ[id];
       if (!O || !O.ext.length) continue;
       const rate = O.ext.reduce((a, e) => a + e.q, 0) / C.cycle * (F.tk(S, 'extmk2') ? 1.3 : 1);
-      O.stock = Math.min(C.stockCap, O.stock + rate * dt);
+      O.stock = Math.min(C.stockCap, O.stock + rate * dt * lent);
       if (S.quai) {
         O.navT += dt;
         if (O.navT >= C.navEvery && O.stock >= 1) {
@@ -173,7 +200,7 @@
     if (c.dug) return false;
     if (F.layerLock && F.layerLock(S, c.r)) return false; // couche d'un palier pas encore ouvert
     if (c.c === 0) return c.r > 0 && F.cell(S, c.r - 1, 0).dug;
-    if (!F.isSurveyed(S, c)) return false;
+    if (!F.isSurveyed(S, c) || !F.etageOuvert(S, c.r)) return false;
     return [[0, 1], [0, -1], [1, 0], [-1, 0]].some(([a, b]) => {
       const r = c.r + a, cc = c.c + b;
       return r >= 0 && r < F.ROWS && cc >= 0 && cc < F.COLS && F.cell(S, r, cc).dug;
@@ -184,7 +211,7 @@
     const L = mi.r != null ? F.LAYERS[mi.r].d + ' m' : '';
     switch (mi.type) {
       case 'fouille': return 'Fouille l\'épave';
-      case 'creuser': return 'Creuse à ' + L;
+      case 'creuser': return (mi.c === 0 ? 'Descend le monte-charge à ' : 'Creuse à ') + L;
       case 'sonder': return 'Sonde à ' + L;
       case 'installer': return 'Installe : ' + F.MACH[mi.x.type].n.toLowerCase();
       case 'reparer': return 'Répare à ' + L;
@@ -208,6 +235,11 @@
       if (!F.has(S, cost)) return false;
       F.pay(S, cost); x.cost = cost;
     }
+    if (type === 'creuser' && cell && cell.c === 0) { // un étage du monte-charge : les matériaux sont pris au départ
+      const cost = F.LIFT_UP[cell.r];
+      if (!F.canDig(S, cell) || (cost && !F.has(S, cost))) return false;
+      if (cost) { F.pay(S, cost); x = { cost }; }
+    }
     if (type === 'autel') {
       if (!S.tablette || S.epave > 0 || S.autel || !F.has(S, F.AUTEL_COST)) return false;
       F.pay(S, F.AUTEL_COST); x = { cost: F.AUTEL_COST };
@@ -228,7 +260,7 @@
   };
   F.cancelMission = S => {
     if (!S.mis) return;
-    if (['installer', 'quai', 'ameliorer', 'autel'].includes(S.mis.type)) F.refund(S, S.mis.x.cost);
+    if (['installer', 'quai', 'ameliorer', 'autel', 'creuser'].includes(S.mis.type) && S.mis.x) F.refund(S, S.mis.x.cost);
     S.mis = null;
   };
 
@@ -259,8 +291,8 @@
       case 'creuser': {
         c.dug = true;
         if (c.v) c.seen = true;
-        if (c.neuf || c.redig) { delete c.neuf; delete c.redig; c.pop = Date.now(); } // veine de palier découverte : éclat
-        msg = c.c === 0 ? (F.LAYERS[c.r].say || `Le puits descend maintenant à ${F.LAYERS[c.r].d} m.`) : c.v ? (F.palFound && F.palFound(S, c.v)) || `Galerie creusée. Il y a ${F.VEIN[c.v].n.toLowerCase()} ici !` : 'Galerie creusée. Rien de spécial, mais de la place.';
+        if (c.redig || (c.v && F.VEIN[c.v].pal)) { delete c.redig; c.pop = Date.now(); } // veine de palier découverte : éclat
+        msg = c.c === 0 ? (F.LAYERS[c.r].say || `Étage ${c.r + 1} ouvert : le monte-charge descend à ${F.LAYERS[c.r].d} m et remonte ${Math.round(F.liftRate(S) * 60)} objets par minute.`) : c.v ? (F.palFound && F.palFound(S, c.v)) || `Galerie creusée. Il y a ${F.VEIN[c.v].n.toLowerCase()} ici !` : 'Galerie creusée. Rien de spécial, mais de la place.';
         // débris de l'Aube dans la roche : une galerie sur deux rend un peu de ferraille
         const h = (S.seed * 7 + c.r * 31 + c.c * 17) % 10;
         if (c.c > 0 && h < 5) { const a = Math.min(4 + h * 2, Math.max(0, Math.floor(F.room(S, 'ferraille')))); if (a) { S.silos.ferraille += a; msg += ` +${a} ferraille (débris dans la roche).`; } }
@@ -288,8 +320,8 @@
         if (c.m) { c.m.wear = 0; msg = 'Réparée. Comme neuve, ou presque.'; }
         break;
       case 'autel':
-        S.autel = { b: null };
-        msg = 'L’autel est debout, là où Muski-1 s’est écrasée. Clique-le : il compte nos machines, et il peut en bénir une sorte.';
+        S.autel = { l: [] };
+        msg = `L’autel est debout, là où Muski-1 s’est écrasée. Clique-le : il tient les comptes de la base, et il peut bénir ${F.autelMax(S) > 1 ? F.autelMax(S) + ' sortes' : 'une sorte'} de machine.`;
         break;
       case 'ameliorer':
         if (c.m) { c.m.lv = Math.min(F.LV_MAX, (c.m.lv || 1) + 1); c.m.cost = { ...c.m.cost }; Object.entries(mi.x.cost).forEach(([k, n]) => { c.m.cost[k] = (c.m.cost[k] || 0) + n; }); msg = `${F.MACH[c.m.type].n} passée au niveau ${c.m.lv} : ${Math.round(F.lvMul(c.m) * 100)} % de cadence.`; } else { F.refund(S, mi.x.cost); msg = 'Plus de machine ici, matériaux rendus.'; }
@@ -463,7 +495,7 @@
   };
 
   F.upgradeSilos = S => { const c = F.SILO_UP[S.siloLv]; if (!c || !F.has(S, c)) return false; F.pay(S, c); S.siloLv++; return true; };
-  F.upgradeLift = S => { const c = F.LIFT_UP[S.liftLv]; if (!c || !F.has(S, c)) return false; F.pay(S, c); S.liftLv++; return true; };
+  F.upgradeLift = S => { const r = F.liftNext(S); return r > 0 && F.startMission(S, 'creuser', F.cell(S, r, 0)); }; // étage suivant (Muski y travaille)
 
   /* ---------- L'Arche (J8) ---------- */
   // Transfère l'hydrogène du silo dans les cuves de l'Arche. Renvoie la quantité versée.
@@ -527,10 +559,10 @@
   F.tickBuffs = (S, dt) => { if (S.buffs) for (const k in S.buffs) { S.buffs[k] -= dt / (F.SPEED || 1); // en temps réel, même en mode rapide
  if (S.buffs[k] <= 0) delete S.buffs[k]; } };
   F.awayCatchUp = (S, sec, ev, realSec) => {
-    const bs = { ...S.silos }, bp = { ...S.parts };
-    const done = F.catchUp(S, sec, ev);
-    F.STOCK.forEach(k => { const d = S.silos[k] - bs[k]; S.silos[k] = Math.max(0, bs[k] + d * F.offRate(S)); });
-    Object.keys(S.parts).forEach(k => { const d = (S.parts[k] || 0) - (bp[k] || 0); if (d > 0) S.parts[k] = (bp[k] || 0) + Math.floor(d * F.offRate(S)); });
+    // Test V1 : la base tourne vraiment au ralenti (machines, extracteurs et usure), au lieu de rogner le résultat à la fin.
+    // Ce qui n'est pas de la production (navettes, missions, remplissage de la fusée, trajets) est donc reçu et payé en entier.
+    let done; F.ralenti = F.offRate(S);
+    try { done = F.catchUp(S, sec, ev); } finally { F.ralenti = 0; }
     const obj = (realSec == null ? sec : realSec) >= F.OBJ_AFTER ? F.findObject(S) : null;
     return { sec: done, obj };
   };

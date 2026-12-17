@@ -56,13 +56,13 @@
     const top = `<svg viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-200" y="-200" width="1400" height="800" fill="#04060a"/>${stars(110, 1000, 320, 1.3, 0.8)}
       <circle cx="930" cy="430" r="260" fill="#8a5a2a"/><circle cx="930" cy="430" r="260" fill="none" stroke="#f2b134" stroke-opacity=".35" stroke-width="6"/><ellipse cx="930" cy="430" rx="330" ry="40" fill="none" stroke="#f2b134" stroke-opacity=".3" stroke-width="3" transform="rotate(-12 930 430)"/>
       <g class="rv-arche" transform="translate(470 150) scale(1.45)">${F.archeArt(S, 'live')}
-        <g class="rv-lights">${Array.from({ length: 14 }, (_, i) => `<circle cx="${-80 + i * 13}" cy="${i % 2 ? -6 : 6}" r="2.2" fill="#fff3c4" style="animation-delay:${(0.4 + i * 0.22).toFixed(2)}s"/>`).join('')}</g></g></svg>`;
+        <g class="rv-lights">${Array.from({ length: 14 }, (_, i) => `<circle cx="${F.beau ? -14.6 + (i >> 1) * 16 : -80 + i * 13}" cy="${(i % 2 ? -6 : 6) * (F.beau ? 2 : 1)}" r="2.2" fill="#fff3c4" style="animation-delay:${(0.4 + i * 0.22).toFixed(2)}s"/>`).join('')}</g></g></svg>`;
     const bot = `<svg viewBox="0 0 1000 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${garockScene(250, { id: 'rvg', stars: true, beacon: true })}</svg>`;
-    rv.innerHTML = `<div class="rv-intro" id="rv-intro"><h2>Le réveil</h2><p id="rv-wake"></p><button class="btn" type="button" id="rv-next">Continuer</button></div>
+    rv.innerHTML = F.B.cine(`<div class="rv-intro" id="rv-intro"><h2>Le réveil</h2><p id="rv-wake"></p><button class="btn" type="button" id="rv-next">Continuer</button></div>
       <button type="button" class="rv-half top" data-c="part" aria-label="${esc(Fi.part.n)} : ${esc(Fi.part.d)}">${top}<span class="rv-lab"><b>${esc(Fi.part.n)}</b><small>${esc(Fi.part.d)}</small></span></button>
       <button type="button" class="rv-half bot" data-c="reste" aria-label="${esc(Fi.reste.n)} : ${esc(Fi.reste.d)}">${bot}<span class="rv-lab"><b>${esc(Fi.reste.n)}</b><small>${esc(Fi.reste.d)}</small></span></button>
       <div class="rv-mid" aria-hidden="true"><svg viewBox="-40 -50 80 60"><g class="rv-mu">${MUSKI()}</g></svg><div class="rv-bub" id="rv-bub"></div></div>
-      <div class="rv-q">Qui rallume le signal ?</div>`;
+      <div class="rv-q">Qui rallume le signal ?</div>`, 'garock', 'reveil');
     document.body.appendChild(rv);
     if (F.Sfx && F.Sfx.music) F.Sfx.music(null);
     if (F.Sfx && F.Sfx.finMode) F.Sfx.finMode(true); // test 8 : plus que la musique de fin et Muski
@@ -99,7 +99,7 @@
         <g id="ou-col"><circle cx="1260" cy="1250" r="620" fill="#8a5a2a"/><path d="M640 1150Q1260 1050 1880 1150" stroke="#b07a3a" stroke-width="22" fill="none" opacity=".5"/><path d="M660 1230Q1260 1140 1870 1230" stroke="#5a3424" stroke-width="14" fill="none" opacity=".5"/>
           <circle cx="1260" cy="1250" r="620" fill="none" stroke="#f2b134" stroke-opacity=".35" stroke-width="10"/><ellipse cx="1260" cy="1250" rx="800" ry="90" fill="none" stroke="#f2b134" stroke-opacity=".28" stroke-width="5" transform="rotate(-10 1260 1250)"/></g>
         <g id="ou-ar"><ellipse id="ou-fl" cx="-124" cy="0" rx="40" ry="12" fill="#7fc4ff" opacity="0"/><ellipse id="ou-fl2" cx="-130" cy="0" rx="20" ry="6" fill="#e8f6ff" opacity="0"/>${F.archeArt(S, 'live')}
-          <g id="ou-lights">${Array.from({ length: 14 }, (_, i) => `<circle cx="${-80 + i * 13}" cy="${i % 2 ? -6 : 6}" r="2" fill="#fff3c4" opacity="0"/>`).join('')}</g>
+          <g id="ou-lights">${Array.from({ length: 14 }, (_, i) => `<circle cx="${F.beau ? -14.6 + (i >> 1) * 16 : -80 + i * 13}" cy="${(i % 2 ? -6 : 6) * (F.beau ? 2 : 1)}" r="${F.beau ? 1.7 : 2}" fill="#fff3c4" opacity="0"/>`).join('')}</g>
           ${part ? `<g id="ou-mw" opacity="0" transform="translate(104 3) scale(.22)">${MUSKI()}</g>` : ''}
           <g id="ou-pod" opacity="0"><path d="M-8 -5H6Q12 -5 13 0Q12 5 6 5H-8z" fill="#e6e8ef" stroke="#2b2d42" stroke-width=".8"/><circle cx="6" cy="0" r="2" fill="#46e0a0"/></g></g>
       </g>
@@ -196,7 +196,7 @@
     if (el) return;
     opts = { choice, onEnd }; EV = events(S, choice); fired = 0; T = 0; paused = false;
     el = document.createElement('div'); el.id = 'fin-ou'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Cinématique de fin');
-    el.innerHTML = `<div class="cn-lb top"></div><div class="cn-lb bot"></div>` + build(S, choice);
+    el.innerHTML = `<div class="cn-lb top"></div><div class="cn-lb bot"></div>` + F.B.cine(build(S, choice), 'garock', 'fin');
     document.body.appendChild(el);
     $('ou-sub').textContent = `FIN · GÉNÉRATION ${S.gen || 1}`;
     $('ou-skip').addEventListener('click', finish);

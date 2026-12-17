@@ -199,28 +199,28 @@
     setTimeout(() => { try { e.s.stop(); e.o.stop(); } catch (x) { } }, 600);
   };
 
-  /* ---------- usine : bourdonnement sourd qui suit le nombre de machines en marche ---------- */
-  Sfx.hum = (n, hot) => {
-    if (!ac) return;
-    // test final (« un bruit blanc quand je lance un nouveau monde », radio sur Silence) : le bourdonnement est surtout un ronron
-    // grave de moteurs (deux sinus désaccordés) ; le souffle filtré n'est plus qu'un fond très bas, le sifflement de chaleur plus doux
-    if (!hum) {
-      const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
-      const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 90;
-      const gm = ac.createGain(); gm.gain.value = 0;
-      [55, 55.6, 110.4].forEach((f, i) => { const o = ac.createOscillator(); o.frequency.value = f; const og = ac.createGain(); og.gain.value = i === 2 ? 0.25 : 0.5; o.connect(og); og.connect(gm); o.start(); });
-      gm.connect(gSfx);
-      const hp = ac.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 3400; hp.Q.value = 6;
-      const g = ac.createGain(), gh = ac.createGain(); g.gain.value = 0; gh.gain.value = 0;
-      s.connect(lp); lp.connect(g); g.connect(gSfx); s.connect(hp); hp.connect(gh); gh.connect(gSfx);
-      s.start(); hum = { g, gh, gm };
-    }
+  /* ---------- bruits de la base ----------
+     Test V1 : plus aucun bourdonnement ni souffle continu (« bruit blanc horrible »). Il ne reste que la musique, et de temps en temps
+     un petit bruit court : goutte d'eau, caillou, tintement, grincement du monte-charge, sonar. Un toutes les 25 à 60 s, jamais deux fois le même. */
+  Object.assign(SFX, {
+    baseGoutte: () => [0, 0.16, 0.3].forEach((t, i) => tone(1250 - i * 90, { type: 'sine', t, d: 0.09, v: 0.05 / (i * 1.6 + 1), glide: 1.5 })),
+    baseCaillou: () => [0, 0.11, 0.19].forEach((t, i) => tone(420 - i * 70, { type: 'triangle', t, d: 0.05, v: 0.045 - i * 0.012, glide: 0.6 })),
+    baseTinte: () => { tone(1480, { type: 'triangle', d: 0.5, v: 0.022 }); tone(2210, { type: 'sine', t: 0.01, d: 0.7, v: 0.014 }); },
+    baseGrince: () => { tone(290, { type: 'triangle', a: 0.08, d: 0.35, v: 0.03, glide: 1.35, filt: 1400 }); tone(380, { type: 'triangle', t: 0.45, a: 0.06, d: 0.3, v: 0.022, glide: 0.8, filt: 1400 }); },
+    baseSonar: () => { tone(740, { type: 'sine', a: 0.02, d: 1.2, v: 0.025, glide: 0.99 }); tone(740, { type: 'sine', t: 0.7, a: 0.02, d: 1, v: 0.009 }); },
+    baseOutil: () => [0, 0.22, 0.44].forEach(t => tone(620 + Math.random() * 60, { type: 'triangle', t, d: 0.1, v: 0.028, filt: 2200 }))
+  });
+  const BASE_BRUITS = ['baseGoutte', 'baseCaillou', 'baseTinte', 'baseGrince', 'baseSonar', 'baseOutil'];
+  let bruitAt = 0, bruitDer = '';
+  Sfx.hum = n => { // appelé chaque seconde par la base ; n = machines en marche (une base arrêtée reste silencieuse)
+    if (!ac || prefs.mute || Sfx.fin) return;
     const t = ac.currentTime;
-    hum.g.gain.setTargetAtTime(Math.min(0.05, n * 0.004), t, 0.5);
-    hum.gm.gain.setTargetAtTime(Math.min(0.09, n * 0.008), t, 0.5);
-    hum.gh.gain.setTargetAtTime(hot ? 0.005 : 0, t, 0.5); // sifflement quand une couche chauffe
+    if (!bruitAt) bruitAt = t + 20 + Math.random() * 25;
+    if (!n || t < bruitAt) return;
+    bruitAt = t + 25 + Math.random() * 35;
+    const L = BASE_BRUITS.filter(k => k !== bruitDer); bruitDer = L[Math.floor(Math.random() * L.length)]; Sfx.play(bruitDer);
   };
-  Sfx.humOff = () => { if (hum) { hum.g.gain.setTargetAtTime(0, ac.currentTime, 0.3); hum.gh.gain.setTargetAtTime(0, ac.currentTime, 0.3); hum.gm.gain.setTargetAtTime(0, ac.currentTime, 0.3); } };
+  Sfx.humOff = () => { bruitAt = 0; };
   // test final : une nouvelle partie démarre toujours avec une musique (la radio laissée sur « Silence » repasse sur « Usine »)
   Sfx.radioNeuve = () => { if (!Sfx.station().id) { prefs.station = 0; savePrefs(); } };
 
@@ -249,7 +249,7 @@
     if (!mode) return;
     mus = { mode, next: ac.currentTime + 0.1, step: 0, bus: ac.createGain(), voices: [] };
     mus.bus.gain.value = 0; mus.bus.connect(gMusic);
-    mus.bus.gain.setTargetAtTime(1, ac.currentTime, 1.5);
+    mus.bus.gain.setTargetAtTime(mode === 'trait' ? 2.2 : 1, ac.currentTime, mode === 'trait' ? 0.4 : 1.5);
     mus.iv = setInterval(schedule, 200);
     schedule();
   };
@@ -350,6 +350,30 @@
   Sfx.themeJeu = (id, fn) => { if (THEMES[id]) THEMES[id].jeu = fn; };
   Sfx.ajouteTheme = (id, t) => { THEMES[id] = t; if (!Sfx.THEMES.includes(id)) Sfx.THEMES.push(id); };
   Sfx.ajouteSon = (id, fn) => { SFX[id] = fn; };
+  /* Test V1 : la musique du « trait de Muski ». Un air écrit (pas tiré au hasard), en do majeur, qui sifflote : on dirait quelqu'un qui
+     dessine au tableau en chantonnant. Quatre couplets A A' B A de 64 croches : le sifflet seul, puis les clochettes, puis le piano, puis tous.
+     Ukulélé à contretemps, basse pincée, un toc de craie par mesure. Elle joue dans la page de la base : elle ne coupe donc pas d'un écran à l'autre. */
+  THEMES.trait = { root: 261.63, beat: 0.265, ch: [[0, 4, 7]], mel: [0] }; Sfx.THEMES.push('trait');
+  const _ = null, TR_A = [7, _, 4, 7, _, 9, 7, _, 4, _, 0, 4, _, 5, 4, _, 5, _, 9, _, 12, _, 9, _, 7, _, _, 5, 2, _, _, _, 7, _, 4, 7, _, 9, 7, _, 12, _, 9, 7, _, 4, _, _, 5, _, 5, 7, _, 5, 2, _],
+    TR_F1 = [0, _, _, _, _, _, _, _], TR_F2 = [0, _, 4, _, 7, _, 12, _],
+    TR_B = [9, _, _, 12, _, _, 9, _, 11, _, _, 7, _, _, _, _, 7, _, _, 11, _, _, 7, _, 9, _, _, 4, _, _, _, _, 5, _, 7, _, 9, _, 12, _, 14, _, 12, _, 11, _, 7, _, 12, _, _, _, 7, _, 4, _, 5, _, 2, _, _, _, _, _];
+  const TR_DO = [0, 4, 7], TR_LA = [-3, 0, 4], TR_FA = [-7, -3, 0], TR_SOL = [-5, -1, 2], TR_MI = [-8, -5, -1];
+  const TR_CA = [TR_DO, TR_LA, TR_FA, TR_SOL, TR_DO, TR_LA, TR_SOL, TR_DO], TR_CB = [TR_FA, TR_SOL, TR_MI, TR_LA, TR_FA, TR_SOL, TR_DO, TR_SOL];
+  const TR_MEL = [TR_A.concat(TR_F1), TR_A.concat(TR_F2), TR_B, TR_A.concat(TR_F1)];
+  THEMES.trait.jeu = m => {
+    const part = Math.floor(m.s / 64) % 4, i = m.s % 64, p = i % 8, ch = (part === 2 ? TR_CB : TR_CA)[i >> 3], mel = TR_MEL[part], n = mel[i], B = m.beat;
+    const t = m.t + (i % 2 ? B * 0.12 : 0); // un léger balancement
+    if (n != null) {
+      let L = 1; while (i + L < 64 && mel[i + L] == null && L < 5) L++;
+      if (part === 2) m.soft(m.h(n), t, B * (L + 1.5), 0.085, 'triangle', m.out); else m.flute(m.h(n + 12), t, B * (L + 0.4), 0.034, m.out);
+      if (part === 1 || part === 3) { if (p === 0 || p === 4) m.bell(m.h(n + 12), t, 0.02, m.out); }
+      if (part === 3) m.soft(m.h(n), t, B * (L + 1), 0.045, 'triangle', m.out);
+    }
+    if (p === 0) m.pluck(m.h(ch[0] - 12), t, 0.085, m.out);
+    if (p === 4) m.pluck(m.h(ch[2] - 12), t, 0.06, m.out);
+    if (p === 2 || p === 6 || (p === 7 && part === 3)) ch.forEach((x, k) => m.pluck(m.h(x + 12), t + k * 0.014, 0.02, m.out)); // ukulélé
+    if (p === 6) m.tick(t, 0.018, 2600, m.out); // la craie qui tape
+  };
   Sfx.tone = (f, o) => { if (ac) tone(f, o); };
   Sfx.noise = o => { if (ac) noise(o); };
   function pluck(fr, t0, v, out) { // corde pincée : dent de scie filtrée qui se referme vite
@@ -525,7 +549,7 @@
       if (TH) themeStep(TH, mode, t, s, beat, mus.bus);
       else if (mode === 'nuit') {
         const ph = Math.floor(s / 32), mel = NUIT_MEL[ph % 2], k = s % 32, nt = mel[k];
-        if (s % 32 === 0) { drone(hz(NUIT_ROOT[ph % 4] - 24), t, 32 * beat, mus.bus); wind(t, 32 * beat, mus.bus); }
+        if (s % 32 === 0) { drone(hz(NUIT_ROOT[ph % 4] - 24), t, 32 * beat, mus.bus); } // test V1 : plus de vent à la base
         if (nt != null && ph % 4 !== 3) flute(hz(nt), t, mel[(k + 1) % 32] == null ? beat * 3.2 : beat * 1.6, 0.06, mus.bus); // la 4e phrase se tait : juste le vent et les grillons
         if (Math.random() < 0.05) cricket(t, mus.bus);
       } else if (mode === 'atelier') {

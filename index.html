@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Fuski</title>
 <meta name="description" content="Fuski : creuse Garock, reconstruis le pas de tir et pars à la conquête du système.">
-<link rel="stylesheet" href="fonts.css"><!-- polices hébergées avec le jeu (avant : Google Fonts) -->
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fonts.css?v=3ebe4e1f"><!-- polices hébergées avec le jeu (avant : Google Fonts) -->
+<link rel="stylesheet" href="style.css?v=3ebe4e1f">
+<link rel="stylesheet" href="beau.css?v=3ebe4e1f"><!-- le beau style : ne s'applique que si <html> porte la classe « beau » -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 34 34%22%3E%3Crect width=%2234%22 height=%2234%22 rx=%227%22 fill=%22%230f1513%22/%3E%3Ccircle cx=%2217%22 cy=%224%22 r=%222.2%22 fill=%22%23ffb547%22/%3E%3Crect x=%224%22 y=%228%22 width=%2226%22 height=%2220%22 rx=%226%22 fill=%22%23dbe7e1%22/%3E%3Crect x=%228%22 y=%2213%22 width=%2218%22 height=%228%22 rx=%224%22 fill=%22%230f1513%22/%3E%3Ccircle cx=%2213%22 cy=%2217%22 r=%222%22 fill=%22%2346e0a0%22/%3E%3Ccircle cx=%2221%22 cy=%2217%22 r=%222%22 fill=%22%2346e0a0%22/%3E%3C/svg%3E">
 </head>
 <body>
@@ -29,13 +30,34 @@
     <symbol id="muski" viewBox="0 0 34 34">
       <line x1="17" y1="2" x2="17" y2="8" stroke="#dbe7e1" stroke-width="1.5"/>
       <circle cx="17" cy="3" r="2.2" fill="#ffb547"/>
-      <rect x="3" y="8" width="28" height="22" rx="6" fill="#dbe7e1"/>
+      <rect x="3" y="8" width="28" height="22" rx="6" style="fill:var(--mk-corps,#dbe7e1)"/>
+      <path d="M7 11h9l-6 5h-3z" style="fill:var(--mk-eclat,transparent)"/>
       <rect x="7" y="13" width="20" height="9" rx="4" fill="#0f1513"/>
       <circle cx="13" cy="17.5" r="2" fill="#46e0a0"/>
       <circle cx="21" cy="17.5" r="2" fill="#46e0a0"/>
-      <rect x="9" y="30" width="5" height="4" rx="1" fill="#9fb3aa"/>
-      <rect x="20" y="30" width="5" height="4" rx="1" fill="#9fb3aa"/>
+      <rect x="9" y="30" width="5" height="4" rx="1" style="fill:var(--mk-pied,#9fb3aa)"/>
+      <rect x="20" y="30" width="5" height="4" rx="1" style="fill:var(--mk-pied,#9fb3aa)"/>
     </symbol>
+    <!-- le Muski du beau style (js/beau.js) -->
+    <radialGradient id="mkb-ant" cx=".35" cy=".3"><stop offset="0" stop-color="#fff3c8"/><stop offset=".5" stop-color="#ffb547"/><stop offset="1" stop-color="#a8661c"/></radialGradient>
+    <radialGradient id="mkb-vol" cx=".3" cy=".12" r="1.05"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#14332b" stop-opacity=".55"/></radialGradient>
+    <linearGradient id="mkb-vis" x2="0" y2="1"><stop offset="0" stop-color="#1f332d"/><stop offset=".5" stop-color="#0b1210"/><stop offset="1" stop-color="#050807"/></linearGradient>
+    <radialGradient id="mkb-oeil"><stop offset="0" stop-color="#46e0a0" stop-opacity=".7"/><stop offset="1" stop-color="#46e0a0" stop-opacity="0"/></radialGradient>
+    <!-- matières : métal, ambre, brique, lueurs (un seul exemplaire pour tout le décor) -->
+    <linearGradient id="g-met"><stop offset="0" stop-color="#3a4843"/><stop offset=".3" stop-color="#c3d2ca"/><stop offset=".55" stop-color="#7c9088"/><stop offset="1" stop-color="#26322e"/></linearGradient>
+    <linearGradient id="g-plaque" x2="0" y2="1"><stop offset="0" stop-color="#70847b"/><stop offset=".25" stop-color="#46564f"/><stop offset="1" stop-color="#202a27"/></linearGradient>
+    <linearGradient id="g-amb" x2="0" y2="1"><stop offset="0" stop-color="#ffd98a"/><stop offset=".35" stop-color="#ffb547"/><stop offset="1" stop-color="#a8661c"/></linearGradient>
+    <linearGradient id="g-brique" x2="0" y2="1"><stop offset="0" stop-color="#6d5344"/><stop offset="1" stop-color="#2c211c"/></linearGradient>
+    <radialGradient id="g-cuivre" cx=".35" cy=".3"><stop offset="0" stop-color="#ffc08a"/><stop offset=".5" stop-color="#c8743c"/><stop offset="1" stop-color="#6a3416"/></radialGradient>
+    <radialGradient id="g-feu"><stop offset="0" stop-color="#ffb45a" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a2a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-halo"><stop offset="0" stop-color="#ffcf5c" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf5c" stop-opacity="0"/></radialGradient>
+    <radialGradient id="g-bleu"><stop offset="0" stop-color="#7fc4ff" stop-opacity=".3"/><stop offset="1" stop-color="#7fc4ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="g-halle" x2=".25" y2="1"><stop offset="0" stop-color="#5f7f8c"/><stop offset=".35" stop-color="#34494f"/><stop offset="1" stop-color="#131c1f"/></linearGradient>
+    <linearGradient id="g-epave" x2=".25" y2="1"><stop offset="0" stop-color="#667a72"/><stop offset=".4" stop-color="#34433e"/><stop offset="1" stop-color="#141b19"/></linearGradient>
+    <linearGradient id="g-tube"><stop offset="0" stop-color="#000" stop-opacity=".5"/><stop offset=".28" stop-color="#fff" stop-opacity=".32"/><stop offset=".48" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></linearGradient>
+    <linearGradient id="g-acier" x2=".15" y2="1"><stop offset="0" stop-color="#6f8a80" stop-opacity=".85"/><stop offset="1" stop-color="#1f2c28" stop-opacity=".9"/></linearGradient>
+    <radialGradient id="g-boule" cx=".35" cy=".28"><stop offset="0" stop-color="#eef7f2"/><stop offset=".4" stop-color="#93a9a0"/><stop offset="1" stop-color="#2b3834"/></radialGradient>
+    <g id="defs-beau"></g><!-- dégradés posés à la demande par B.g (js/beau.js) -->
     <pattern id="rock" width="14" height="14" patternUnits="userSpaceOnUse">
       <rect width="14" height="14" fill="transparent"/>
       <circle cx="3" cy="4" r="1.2" fill="#000" fill-opacity=".22"/>
@@ -45,36 +67,45 @@
   </defs>
 </svg>
 
-<script src="js/data.js"></script>
-<script src="js/paliers.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/state.js"></script>
-<script src="js/sim.js"></script>
-<script src="js/render.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/flight.js"></script>
-<script src="js/station.js"></script>
-<script src="js/scenario.js"></script>
-<script src="js/intro.js"></script>
-<script src="js/confins/socle.js"></script>
-<script src="js/confins/monde.js"></script>
-<script src="js/confins/modules.js"></script>
-<script src="js/confins/pouvoirs.js"></script>
-<script src="js/confins/rendu.js"></script>
-<script src="js/confins/sequences.js"></script>
-<script src="js/confins/infini.js"></script>
-<script src="js/confins/ecrans.js"></script>
-<script src="js/confins/niveaux/faille.js"></script>
-<script src="js/confins/mondes/m2.js"></script>
-<script src="js/confins/mondes/m3.js"></script>
-<script src="js/confins/mondes/m4.js"></script>
-<script src="js/confins/mondes/m5.js"></script>
-<script src="js/confins/mondes/m6.js"></script>
-<script src="js/confins/mondes/m7.js"></script>
-<script src="js/confins/outro.js"></script>
-<script src="js/trait-acces.js"></script>
-<script src="js/fin.js"></script>
-<script src="js/mobile.js"></script>
-<script src="js/main.js"></script>
+<script src="js/v1.js?v=3ebe4e1f"></script><!-- sortie de la V1 : compte vierge pour tous, une fois (en premier) -->
+<script src="js/data.js?v=3ebe4e1f"></script>
+<script src="js/paliers.js?v=3ebe4e1f"></script>
+<script src="js/sound.js?v=3ebe4e1f"></script>
+<script src="js/state.js?v=3ebe4e1f"></script>
+<script src="js/sim.js?v=3ebe4e1f"></script>
+<script src="js/qualite.js?v=3ebe4e1f"></script>
+<script src="js/render.js?v=3ebe4e1f"></script>
+<script src="js/beau.js?v=3ebe4e1f"></script>
+<script src="js/beau-objets.js?v=3ebe4e1f"></script>
+<script src="js/beau-vol.js?v=3ebe4e1f"></script>
+<script src="js/beau-confins.js?v=3ebe4e1f"></script>
+<script src="js/beau-cine.js?v=3ebe4e1f"></script>
+<script src="js/beau-arche.js?v=3ebe4e1f"></script>
+<script src="js/ui.js?v=3ebe4e1f"></script>
+<script src="js/nouveautes.js?v=3ebe4e1f"></script>
+<script src="js/flight.js?v=3ebe4e1f"></script>
+<script src="js/station.js?v=3ebe4e1f"></script>
+<script src="js/scenario.js?v=3ebe4e1f"></script>
+<script src="js/intro.js?v=3ebe4e1f"></script>
+<script src="js/confins/socle.js?v=3ebe4e1f"></script>
+<script src="js/confins/monde.js?v=3ebe4e1f"></script>
+<script src="js/confins/modules.js?v=3ebe4e1f"></script>
+<script src="js/confins/pouvoirs.js?v=3ebe4e1f"></script>
+<script src="js/confins/rendu.js?v=3ebe4e1f"></script>
+<script src="js/confins/sequences.js?v=3ebe4e1f"></script>
+<script src="js/confins/infini.js?v=3ebe4e1f"></script>
+<script src="js/confins/ecrans.js?v=3ebe4e1f"></script>
+<script src="js/confins/niveaux/faille.js?v=3ebe4e1f"></script>
+<script src="js/confins/mondes/m2.js?v=3ebe4e1f"></script>
+<script src="js/confins/mondes/m3.js?v=3ebe4e1f"></script>
+<script src="js/confins/mondes/m4.js?v=3ebe4e1f"></script>
+<script src="js/confins/mondes/m5.js?v=3ebe4e1f"></script>
+<script src="js/confins/mondes/m6.js?v=3ebe4e1f"></script>
+<script src="js/confins/mondes/m7.js?v=3ebe4e1f"></script>
+<script src="js/confins/outro.js?v=3ebe4e1f"></script>
+<script src="js/trait-acces.js?v=3ebe4e1f"></script>
+<script src="js/fin.js?v=3ebe4e1f"></script>
+<script src="js/mobile.js?v=3ebe4e1f"></script>
+<script src="js/main.js?v=3ebe4e1f"></script>
 </body>
 </html>

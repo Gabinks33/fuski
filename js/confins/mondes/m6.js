@@ -683,6 +683,7 @@
   function fond(ctx, o) {
     const { w, h, W, t, s, cx } = o, rv = W.rotVue || 0, Dg = Math.hypot(w, h);
     ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-rv); ctx.translate(-w / 2, -h / 2);
+    if (F.beau && F.B.fondArche(ctx, o, Dg)) { ctx.restore(); return; }
     // l'Arche au loin : modules, serres, cuves, en silhouettes
     const l1 = cx * 0.05 * s, hz = h * 0.6;
     ctx.fillStyle = '#121c1a';

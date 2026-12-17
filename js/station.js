@@ -99,7 +99,7 @@
     const card = (title, art, txt, btn, next, voice) => {
       if (voice && F.Sfx && F.Sfx.babble) F.Sfx.babble(txt, voice, 3); // voix robot (test 5) : Zéro grince, Bobine tinte
       host.hidden = false;
-      host.innerHTML = `<div class="st-box st-card"><div class="stamp">${esc(title)}</div>${art}<p>${esc(txt)}</p><button class="btn" type="button" data-st="go">${esc(btn)}</button></div>`;
+      host.innerHTML = `<div class="st-box st-card"><div class="stamp">${esc(title)}</div>${F.B.vol(art)}<p>${esc(txt)}</p><button class="btn" type="button" data-st="go">${esc(btn)}</button></div>`;
       const b = host.querySelector('[data-st="go"]'); b.onclick = next; b.focus();
     };
     const start = i => { li = i; P = parse(LEVELS[i]); st = { A: P.A, B: P.B }; hist = []; tries[i] = (tries[i] || 0) + 1; draw(); };
@@ -124,7 +124,7 @@
       s += `<g id="st-b" class="st-m" style="transform:translate(${st.B[0] * S32}px,${st.B[1] * S32}px)">${ZERO()}</g></svg>`;
       host.hidden = false;
       host.innerHTML = `<div class="st-box st-play"><div class="st-head"><div class="stamp">SALLE ${li + 1} / 5 · ${esc(L.n.toUpperCase())}</div><span class="st-msg" id="st-msg">${esc(msg || '')}</span></div>
-        ${s}
+        ${F.B.vol(s)}
         <div class="st-leg"><span>${svgI(MUSKI())} Muski → ${svgI('<circle cx="16" cy="16" r="10" fill="none" stroke="#46e0a0" stroke-width="2.5" stroke-dasharray="4 3"/>')}</span><span>${svgI(ZERO())} Zéro → ${svgI('<rect x="6" y="6" width="20" height="20" rx="4" fill="none" stroke="#ffb547" stroke-width="2.5" stroke-dasharray="4 3"/>')}</span><span>◀ ▶ : Zéro part dans l’autre sens</span>${/\*/.test(L.rows.join('')) ? `<span>${svgI('<circle cx="16" cy="16" r="11" fill="#05070b" stroke="#ff5d5d" stroke-width="2" stroke-dasharray="3 2"/>')} fuite d’air</span>` : ''}${/p/.test(L.rows.join('')) ? `<span>${svgI('<rect x="5" y="5" width="22" height="22" rx="11" fill="#1d2a3a" stroke="#ffcf5c" stroke-width="2"/>')} dalle : ouvre les portes ${svgI('<rect x="4" y="4" width="24" height="24" fill="#3b1f26" stroke="#ff5d5d" stroke-width="2"/>')}</span>` : ''}</div>
         <div class="st-ctl"><div class="st-pad"><button type="button" class="btn g" data-st="l" aria-label="Gauche">◀</button><button type="button" class="btn g" data-st="u" aria-label="Haut">▲</button><button type="button" class="btn g" data-st="d" aria-label="Bas">▼</button><button type="button" class="btn g" data-st="r" aria-label="Droite">▶</button></div>
         <button type="button" class="btn g" data-st="undo">Annuler (U)</button><button type="button" class="btn g" data-st="reset">Recommencer (R)</button></div></div>`;

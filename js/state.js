@@ -42,7 +42,8 @@
       T: F.LAYERS.map((_, i) => F.baseT(i)), mis: null, epave: F.EPAVE,
       chantier: { i: 0, have: {}, on: false }, sdMig: 1, dynMig: 1, tablette: false, autel: null, guide: 0, guideV: 3, log: [], stats: { fouilles: 0, sondes: 0, made: {} }, intro: false,
       hangar: false, parts: {}, draft: [], rocket: null, science: 0, quai: false, mission: null, worlds: Object.fromEntries(F.CONQ_IDS.map(id => [id, { ext: [], stock: 0, nav: [], navT: 0, landed: 0 }])), tech: { done: {}, cur: null, t: 0 }, defis: { list: [], swapT: 0 },
-      arche: { conv: [], got: {}, piloted: 0, fuel: 0 }, fin: null, gen: 1, legacy: null
+      arche: { conv: [], got: {}, piloted: 0, fuel: 0 }, fin: null, gen: 1, legacy: null,
+      newsVu: F.NEWS ? F.NEWS[0].d + '#' + F.NEWS.length : '' // une partie neuve n'a rien raté
     };
   };
 
@@ -52,6 +53,9 @@
     while (S.T.length < F.ROWS) S.T.push(F.baseT(S.T.length)); // couches des paliers
     // objectifs du Mk II insérés après le premier titane : une partie plus avancée reprend à ces 4 objectifs
     F.guideMigrate(S);
+    if (S.autel && !Array.isArray(S.autel.l)) S.autel.l = F.MACH[S.autel.b] ? [S.autel.b] : []; // test V1 : plusieurs bénédictions (l'ancienne est gardée)
+    if (S.autel) delete S.autel.b;
+    S.grid.forEach(c => { if (c.neuf) delete c.neuf; }); // test V1 : « NOUVEAU » seulement sur une galerie déjà creusée
     if (S.hangar == null) S.hangar = false;
     S.parts = S.parts || {};
     S.draft = Array.isArray(S.draft) ? S.draft.filter(k => F.PARTS[k]) : [];
@@ -62,11 +66,16 @@
     S.worlds = S.worlds || {};
     F.CONQ_IDS.forEach(id => { S.worlds[id] = Object.assign({ ext: [], stock: 0, nav: [], navT: 0, landed: 0 }, S.worlds[id] || {}); });
     if (S.mission && !S.mission.dest) S.mission.dest = 'opaline';
+    // voyages raccourcis (équilibrage avant la V1) : une capsule déjà partie ne met pas plus longtemps que le nouveau trajet
+    { const seg = S.chantier && F.CHANTIER[S.chantier.i], have = S.chantier && S.chantier.have; // tronçon devenu moins cher : ce qui dépasse revient dans les silos
+      if (seg && have && !S.chantier.build) Object.entries(seg.cost).forEach(([k, n]) => { if (have[k] > n) { S.silos[k] = (S.silos[k] || 0) + have[k] - n; have[k] = n; } }); }
+    if (S.mission && F.CONQ[S.mission.dest]) S.mission.left = Math.min(S.mission.left, F.CONQ[S.mission.dest].voyage);
     if (S.rocket && S.rocket.needM == null) { S.rocket.needM = 0; S.rocket.fuelM = 0; }
     S.tech = Object.assign({ done: {}, cur: null, t: 0 }, S.tech || {});
     S.defis = Object.assign({ list: [], swapT: 0 }, S.defis || {});
     S.defis.list = S.defis.list.filter(id => F.DEFI[id]);
     S.arche = Object.assign({ conv: [], got: {}, piloted: 0, fuel: 0 }, S.arche || {});
+    (S.arche.conv || []).forEach(c => { c.left = Math.min(c.left, F.ARCHE.dest.voyage); });
     if (!S.dynMig) { S.grid.forEach(c => { if (c.m && !F.MACH[c.m.type].always && c.m.type !== 'atelier') c.m.lv = 3; }); S.dynMig = 1; }
     if (!S.sdMig) { S.grid.forEach(c => { if (c.dug && c.c > 0) F.markSurvey(S, c); }); S.sdMig = 1; } // sondage obligatoire (retours de test 1)
     if (S.fin === undefined) S.fin = null;
@@ -83,6 +92,10 @@
     const L = { gen: (S.gen || 1) + 1, reste: L0.reste + (choice === 'reste' ? 1 : 0), part: L0.part + (choice === 'part' ? 1 : 0), last: choice };
     const N = F.newGame();
     N.gen = L.gen; N.legacy = L;
+    // ce qui appartient au joueur reste : le pseudo et la vitrine. Muski doré n'est qu'un dessin, il ne change rien d'autre.
+    if (S.or) N.or = 1;
+    if (S.profil) N.profil = { ...S.profil };
+    if (S.vitrine) N.vitrine = { ...S.vitrine };
     N.parts.tonnerre = 1; // pièce rare de départ, gardée par l'Arche
     if (choice === 'reste') { // la base que Muski a gardée
       N.hangar = true; N.chantier.i = 2;
@@ -143,8 +156,15 @@
     const tpl = F.newGame(1);
     Object.keys(tpl).forEach(k => { if (typeof tpl[k] === 'number' && k in s) s[k] = num(s[k], tpl[k]); });
     const numMap = (m, ok) => { const r = {}; if (m && typeof m === 'object') Object.keys(m).forEach(k => { if (!ok || ok(k)) r[k] = num(m[k]); }); return r; };
+    // valeurs impossibles (fichier modifié à la main) : ramenées dans les bornes, sinon le jeu ne démarrait pas ou s'affichait mal
+    const borne = (x, a, b) => Math.max(a, Math.min(b, num(x, a)));
+    ['T', 'stats', 'log'].forEach(k => { if (!s[k] || typeof s[k] !== 'object') s[k] = tpl[k]; });
+    s.siloLv = Math.floor(borne(s.siloLv, 0, F.SILO_CAP.length - 1));
+    s.epave = borne(s.epave, 0, F.EPAVE);
     s.silos = numMap(s.silos, k => F.RES[k]);
+    Object.keys(s.silos).forEach(k => { s.silos[k] = borne(s.silos[k], 0, 1e5); });
     s.parts = numMap(s.parts, k => F.PARTS[k]);
+    Object.keys(s.parts).forEach(k => { s.parts[k] = Math.floor(borne(s.parts[k], 0, 1e4)); });
     if (s.chantier) { s.chantier.have = numMap(s.chantier.have, k => F.RES[k]); s.chantier.i = Math.max(0, Math.min(F.CHANTIER.length, Math.floor(num(s.chantier.i)))); }
     if (s.stats) { s.stats.made = numMap(s.stats.made); ['fouilles', 'sondes', 'flights', 'orbits'].forEach(k => { if (k in s.stats) s.stats[k] = num(s.stats[k]); }); }
     if (Array.isArray(s.T)) s.T = s.T.map(x => num(x, 20));
@@ -168,7 +188,7 @@
     if (s.rocket) Object.keys(s.rocket).forEach(k => { if (k !== 'stack' && k !== 'ph' && typeof s.rocket[k] === 'string') s.rocket[k] = num(s.rocket[k]); });
     if (s.mission && (!F.CONQ[s.mission.dest] || !Array.isArray(s.mission.stages) || !s.mission.stages.every(st => st && parts(st.keys)))) s.mission = null;
     if (s.mission) { s.mission.left = num(s.mission.left); s.mission.stages.forEach(st => { st.fuel = num(st.fuel); }); }
-    if (s.autel && !F.MACH[s.autel.b]) s.autel.b = 'foreuse';
+    if (s.autel) { const l = Array.isArray(s.autel.l) ? s.autel.l : [s.autel.b]; s.autel = { l: [...new Set(l.filter(t => F.MACH[t] && !F.MACH[t].always))] }; }
     if (s.tech) { if (s.tech.cur != null && !F.TECH[s.tech.cur]) s.tech.cur = null; s.tech.done = numMap(s.tech.done, k => F.TECH[k]); s.tech.t = num(s.tech.t); }
     if (s.defis && Array.isArray(s.defis.list)) s.defis.list = s.defis.list.filter(id => F.DEFI[id]);
     if (s.vitrine) s.vitrine = numMap(s.vitrine, k => F.VITRINE.some(o => o.id === k));
@@ -179,6 +199,7 @@
     }
     if (s.arche) { s.arche.got = numMap(s.arche.got); s.arche.piloted = num(s.arche.piloted); s.arche.fuel = num(s.arche.fuel); s.arche.conv = Array.isArray(s.arche.conv) ? s.arche.conv.filter(x => x && F.PARTS[x.mod]).map(x => ({ ...x, left: num(x.left) })) : []; }
     if (s.mis && typeof s.mis === 'object') { ['t', 'dur'].forEach(k => { s.mis[k] = num(s.mis[k]); }); if (s.mis.x && s.mis.x.type && !F.MACH[s.mis.x.type]) s.mis = null; }
+    if (s.mis && s.mis.r != null && !(Number.isInteger(s.mis.r) && s.mis.r >= 0 && s.mis.r < F.ROWS && Number.isInteger(s.mis.c) && s.mis.c >= 0 && s.mis.c < F.COLS)) s.mis = null; // mission hors de la grille
     if (!Array.isArray(s.log)) s.log = []; else s.log = s.log.slice(-300).filter(l => l && typeof l === 'object').map(l => ({ t: num(l.t), m: String(l.m || '') }));
     if (s.profil && typeof s.profil === 'object') s.profil.pseudo = String(s.profil.pseudo || '').slice(0, 20);
     return s;
@@ -197,8 +218,24 @@
     while (s.v < F.VERSION) { const n = s.v, up = F.SAVE_UP[n]; if (up) s = up(s) || s; s.v = n + 1; }
     return s;
   };
-  F.save = S => { S.t = Date.now(); if (SCEN || F.tooNew) return true; try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; } };
+  /* Deux onglets sur la même partie (test V1) : le dernier ouvert prend la main, l'ancien n'écrit plus jamais (voir main.js, couper). */
+  const ONG = KEY + '-onglet', MOI = Date.now().toString(36) + Math.random().toString(36).slice(2);
+  let pris = false;
+  F.CLE_ONGLET = ONG;
+  F.prendOnglet = () => { try { localStorage.setItem(ONG, MOI); pris = true; } catch (e) { pris = false; } };
+  F.autreOnglet = () => { if (!pris) return false; try { const x = localStorage.getItem(ONG); return !!x && x !== MOI; } catch (e) { return false; } };
+  F.save = S => {
+    if (SCEN || F.tooNew) { S.t = Date.now(); return true; }
+    if (F.autreOnglet()) { if (F.couper) F.couper(); return false; }
+    S.t = Date.now();
+    let ok = true;
+    S.epoque = 'v1'; // partie de la V1 (js/v1.js reconnaît ainsi une ancienne partie réécrite par un vieil onglet)
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { ok = false; }
+    if (F.sauveEtat) F.sauveEtat(ok); // prévient le joueur quand le navigateur refuse (main.js)
+    return ok;
+  };
   F.load = () => {
+    F.prendOnglet();
     let raw = null;
     try { raw = localStorage.getItem(KEY); } catch (e) { return null; }
     if (!raw) return null;

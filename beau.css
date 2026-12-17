@@ -1,0 +1,109 @@
+/* Fuski · le beau style des fenêtres, boutons et cadrans (17/12/2026). Ne vaut que si <html> porte la classe « beau » (js/beau.js) :
+   en 2D, ce fichier ne change rien. Que des dégradés et des ombres fixes : aucun flou d'arrière-plan, aucune animation de plus. */
+html.beau {
+  --b-verre: linear-gradient(168deg, rgba(44, 66, 60, .96) 0%, rgba(20, 31, 28, .97) 30%, rgba(9, 15, 14, .98) 100%);
+  --b-bord: #48655a; --b-creux: linear-gradient(180deg, rgba(3, 7, 6, .75), rgba(14, 24, 21, .6));
+  --b-relief: inset 0 1px 0 rgba(222, 255, 240, .22), inset 0 0 0 1px rgba(160, 220, 195, .05), inset 0 -18px 30px rgba(0, 0, 0, .28);
+  --b-ombre: 0 2px 0 rgba(0, 0, 0, .55), 0 14px 34px rgba(0, 0, 0, .5);
+}
+/* ---------- cadres : HUD, fiche, fenêtres, cadrans de vol, Confins ---------- */
+html.beau .hm, html.beau .say, html.beau .hsci, html.beau .fl-hud, html.beau .fl-keys, html.beau .fl-say, html.beau .fl-obj, html.beau .fl-dp, html.beau .cn-pause, html.beau #tip, html.beau .toast, html.beau #pane, html.beau .mcard, html.beau .fl-card, html.beau #cf-fiche, html.beau .cf-panneau {
+  background: var(--b-verre); border-color: var(--b-bord); box-shadow: var(--b-relief), var(--b-ombre);
+}
+html.beau .goal { background: linear-gradient(168deg, rgba(122, 84, 32, .97), rgba(46, 32, 15, .98) 60%, rgba(26, 19, 10, .98)); border-color: #c98a35; box-shadow: inset 0 1px 0 rgba(255, 226, 170, .4), inset 0 -14px 24px rgba(0, 0, 0, .3), var(--b-ombre); }
+html.beau .goal small { color: #ffd08a; }
+html.beau .say { position: relative; }
+html.beau .hm .av { filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .6)); }
+html.beau .hsci { border-color: #3f86a3; background: linear-gradient(168deg, rgba(34, 74, 92, .97), rgba(12, 28, 36, .98) 60%); }
+html.beau #pane { scrollbar-color: #48655a transparent; }
+/* fenêtres : plaque de métal sombre, filet de lumière en haut, quatre équerres d'ambre */
+html.beau #modal { background: radial-gradient(ellipse at 50% 42%, rgba(18, 36, 31, .72), rgba(2, 5, 4, .93) 72%); }
+html.beau .mcard, html.beau .fl-card, html.beau .cf-panneau {
+  --e: #ffb547; border-width: 1px; border-radius: 12px;
+  background:
+    linear-gradient(var(--e), var(--e)) 9px 9px / 20px 2px, linear-gradient(var(--e), var(--e)) 9px 9px / 2px 20px,
+    linear-gradient(var(--e), var(--e)) calc(100% - 9px) 9px / 20px 2px, linear-gradient(var(--e), var(--e)) calc(100% - 9px) 9px / 2px 20px,
+    linear-gradient(var(--e), var(--e)) 9px calc(100% - 9px) / 20px 2px, linear-gradient(var(--e), var(--e)) 9px calc(100% - 9px) / 2px 20px,
+    linear-gradient(var(--e), var(--e)) calc(100% - 9px) calc(100% - 9px) / 20px 2px, linear-gradient(var(--e), var(--e)) calc(100% - 9px) calc(100% - 9px) / 2px 20px,
+    radial-gradient(ellipse at 50% 0%, rgba(120, 190, 160, .2), transparent 60%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .012) 0 1px, transparent 1px 4px),
+    linear-gradient(170deg, #24362f 0%, #131e1b 38%, #0a110f 100%);
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+  box-shadow: inset 0 1px 0 rgba(222, 255, 240, .3), inset 0 0 40px rgba(0, 0, 0, .35), 0 0 0 4px rgba(6, 11, 10, .85), 0 0 0 5px #35493f, 0 30px 80px rgba(0, 0, 0, .75);
+}
+html.beau .mcard, html.beau .fl-card { animation: bouvre .22s cubic-bezier(.2, .8, .3, 1); }
+@keyframes bouvre { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+@media (prefers-reduced-motion: reduce) { html.beau .mcard, html.beau .fl-card { animation: none; } }
+html.beau .mcard h2, html.beau .fl-card h2, html.beau #pane h2, html.beau .cf-panneau h2, html.beau #cf-fiche h2 { text-shadow: 0 2px 0 rgba(0, 0, 0, .6), 0 0 22px rgba(160, 230, 200, .22); }
+html.beau .mcard.objpop { --e: #ffdf9a; border-color: #ffb547; background-color: #1a130a; box-shadow: inset 0 1px 0 rgba(255, 236, 196, .45), inset 0 0 60px rgba(255, 181, 71, .14), 0 0 0 4px rgba(20, 13, 5, .9), 0 0 0 5px #b8741c, 0 0 70px rgba(255, 181, 71, .28), 0 30px 80px rgba(0, 0, 0, .75); }
+html.beau .obj-big { filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .55)); }
+/* le hangar : table à dessin lumineuse */
+html.beau .mcard.bp { --e: #7fc4ff; border-color: #2f78b8; animation: none;
+  background:
+    linear-gradient(rgba(127, 196, 255, .08) 1px, transparent 1px) 0 0 / 100% 22px, linear-gradient(90deg, rgba(127, 196, 255, .08) 1px, transparent 1px) 0 0 / 22px 100%,
+    radial-gradient(ellipse at 50% 42%, rgba(66, 140, 206, .5), transparent 62%), linear-gradient(170deg, #12406f, #0a2646 45%, #061528);
+  background-repeat: repeat, repeat, no-repeat, no-repeat;
+  box-shadow: inset 0 1px 0 rgba(200, 232, 255, .45), inset 0 0 80px rgba(2, 10, 24, .5), 0 0 0 4px rgba(4, 12, 22, .9), 0 0 0 5px #24557f, 0 30px 80px rgba(0, 0, 0, .75); }
+html.beau .bp-col { background: linear-gradient(170deg, rgba(8, 34, 64, .88), rgba(3, 14, 28, .86)); border-color: #2b659b; box-shadow: inset 0 1px 0 rgba(170, 216, 255, .25), 0 10px 24px rgba(0, 8, 20, .4); }
+html.beau .bp-part { background: linear-gradient(180deg, rgba(127, 196, 255, .16), rgba(127, 196, 255, .03)); border-color: #2b659b; box-shadow: inset 0 1px 0 rgba(190, 226, 255, .18); }
+html.beau .bp-part:hover { background: linear-gradient(180deg, rgba(255, 181, 71, .22), rgba(255, 181, 71, .05)); }
+html.beau .bp-plan { border: 1px solid #2f78b8; background: radial-gradient(ellipse at 50% 60%, rgba(127, 196, 255, .14), rgba(3, 14, 28, .35) 75%); box-shadow: inset 0 0 40px rgba(2, 10, 24, .55); }
+/* ---------- l'autel : parchemin de pierre et bougies ---------- */
+html.beau #pane.pn-autel { background: radial-gradient(ellipse at 50% 0%, rgba(255, 190, 96, .34), transparent 42%), linear-gradient(170deg, #4a3b26, #221a11 34%, #100d0a); border-color: #a5813f; box-shadow: inset 0 1px 0 rgba(255, 232, 184, .4), var(--b-ombre); }
+/* ---------- boutons ---------- */
+html.beau .btn, html.beau .cf-btn.p { background: linear-gradient(180deg, #ffe0a0 0%, #ffbd55 42%, #e8932c 100%); color: #2a1804; border: 1px solid #7a4710; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -2px 0 rgba(122, 66, 10, .4), 0 2px 0 #5c3409, 0 5px 12px rgba(0, 0, 0, .4); text-shadow: 0 1px 0 rgba(255, 240, 205, .6); transition: filter .12s, transform .08s; }
+html.beau .btn.g, html.beau .cf-btn, html.beau .tabs button, html.beau .hbtn, html.beau .cn-skip, html.beau .fl-touch button, html.beau .ab-ben, html.beau .ctl button {
+  background: linear-gradient(180deg, #3d564d 0%, #25362f 45%, #17221e 100%); color: var(--ink); border: 1px solid #55736a; box-shadow: inset 0 1px 0 rgba(222, 255, 240, .28), inset 0 -2px 0 rgba(0, 0, 0, .3), 0 2px 0 #0a100e, 0 4px 10px rgba(0, 0, 0, .35); text-shadow: 0 1px 1px rgba(0, 0, 0, .6); transition: filter .12s, transform .08s; }
+html.beau .btn.bad { background: linear-gradient(180deg, #ffb0a8, #ff6a62 42%, #c9342f); border-color: #6a1512; color: #2a0605; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -2px 0 rgba(90, 10, 8, .4), 0 2px 0 #4a0d0b, 0 5px 12px rgba(0, 0, 0, .4); text-shadow: none; }
+html.beau .mcard.bp .btn.g { background: linear-gradient(180deg, #245a8c, #123a62 50%, #0b2744); border-color: #3f86c4; color: #dcefff; }
+html.beau .btn:not(:disabled):hover, html.beau .cf-btn:hover, html.beau .tabs button:hover, html.beau .hbtn:hover, html.beau .cn-skip:hover { filter: brightness(1.14); }
+html.beau .btn:not(:disabled):active, html.beau .cf-btn:active, html.beau .tabs button:active, html.beau .hbtn:active, html.beau .fl-touch button:active { transform: translateY(2px); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .4); }
+html.beau .btn:disabled { filter: saturate(.35); }
+html.beau .tabs button[aria-pressed=true], html.beau .ab-ben[aria-pressed=true], html.beau .h2d.on { background: linear-gradient(180deg, #ffd58c, #ffb547 45%, #d9862a); border-color: #7a4710; color: #2a1804; text-shadow: 0 1px 0 rgba(255, 240, 205, .6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 14px rgba(255, 181, 71, .35); }
+html.beau .tabs.grid button[aria-pressed=true] small { color: #5c3409; }
+html.beau #pane .x, html.beau .mob-x { background: linear-gradient(180deg, #3d564d, #17221e); border-color: #55736a; color: var(--ink); box-shadow: inset 0 1px 0 rgba(222, 255, 240, .28), 0 2px 0 #0a100e; }
+html.beau .hnews.neuf { color: #ffcf7a; border-color: #ffb547; }
+html.beau #trait-ecran .tr-barre { background: linear-gradient(180deg, #24362f, #0f1815); border-color: #48655a; box-shadow: 0 6px 16px rgba(0, 0, 0, .4); z-index: 1; }
+html.beau kbd { background: linear-gradient(180deg, #4b665c, #26362f); border-color: #6b8a7f; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 0 #0a100e; color: #f2fbf6; }
+html.beau .cmd-keys dt { background: linear-gradient(180deg, #ffe0a0, #ffb547 50%, #d9862a); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 2px 0 #5c3409; }
+/* ---------- encadrés, listes, champs ---------- */
+html.beau .opt, html.beau .ch-step, html.beau .hp, html.beau .vitrine .vo, html.beau .snd, html.beau .rs-it, html.beau .rs-defis li, html.beau .etages li, html.beau .fl-lights span, html.beau .arche-how { background: linear-gradient(170deg, rgba(58, 84, 75, .42), rgba(6, 11, 10, .55) 70%); border-color: #35493f; box-shadow: inset 0 1px 0 rgba(222, 255, 240, .12), 0 3px 8px rgba(0, 0, 0, .22); }
+html.beau .etages li.now { background: linear-gradient(170deg, rgba(255, 181, 71, .26), rgba(60, 40, 14, .35)); border-color: #ffb547; }
+html.beau .rs-it { border-left-color: var(--bc); } html.beau .rs-it.encours { border-color: var(--cy); } html.beau .rs-it.fait { background: linear-gradient(170deg, rgba(70, 224, 160, .26), rgba(10, 30, 22, .5)); }
+html.beau .ch-step.ok { border-color: #46e0a0; background: linear-gradient(170deg, rgba(70, 224, 160, .24), rgba(8, 24, 18, .5)); }
+html.beau .vitrine .vo svg { background: radial-gradient(circle at 50% 38%, #2c5a78, #0b1a2c 75%); box-shadow: inset 0 0 8px rgba(0, 0, 0, .6), 0 0 0 1px #3a6a86; }
+html.beau .vitrine .vo:not(.off) { border-color: #7d6430; }
+html.beau input[type=text], html.beau .pf-ps input, html.beau textarea, html.beau select { background: var(--b-creux); border-color: #48655a; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .5); }
+html.beau input[type=range] { accent-color: #ffb547; }
+html.beau .crt { background-color: #04100b; border: 2px solid #35493f; border-radius: 10px; box-shadow: inset 0 0 34px rgba(0, 0, 0, .9), inset 0 0 60px rgba(70, 224, 160, .1), 0 1px 0 rgba(222, 255, 240, .25); }
+html.beau .fl-why, html.beau .bp-guide, html.beau .fl-remind, html.beau .arche-quest { background: linear-gradient(170deg, rgba(255, 181, 71, .24), rgba(60, 38, 10, .4)); box-shadow: inset 0 1px 0 rgba(255, 230, 180, .25); }
+html.beau .bp-gbub { background: linear-gradient(170deg, #1d352c, #0c1512); box-shadow: inset 0 1px 0 rgba(222, 255, 240, .25), 0 6px 14px rgba(0, 0, 0, .35); }
+html.beau .stamp { text-shadow: 0 0 18px currentColor; box-shadow: 0 0 18px -6px currentColor, inset 0 0 18px -8px currentColor; background: rgba(0, 0, 0, .25); }
+html.beau .fl-story { background: linear-gradient(90deg, rgba(195, 184, 255, .2), rgba(195, 184, 255, .03)); }
+/* ---------- jauges : tube de verre ---------- */
+html.beau .bar, html.beau .fl-bar, html.beau .pb, html.beau #tip .tp-bar { background: linear-gradient(180deg, #050908, #1b2a25); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .9), 0 1px 0 rgba(222, 255, 240, .14); }
+html.beau .bar { height: 10px; border-radius: 5px; } html.beau .fl-bar { height: 8px; border-radius: 4px; } html.beau .pb { height: 6px; border-radius: 3px; }
+html.beau .bar i, html.beau .fl-bar > i, html.beau .pb i, html.beau .cn-prog i { background-image: linear-gradient(180deg, rgba(255, 255, 255, .62), rgba(255, 255, 255, .12) 45%, rgba(0, 0, 0, .26)); border-radius: inherit; }
+html.beau .lvp.on { background: linear-gradient(180deg, #ffe0a0, #e8932c); box-shadow: 0 0 6px rgba(255, 181, 71, .6); }
+html.beau .sw, html.beau #tip .tp-dot { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 2px rgba(0, 0, 0, .3); }
+/* ---------- altimètre ---------- */
+html.beau #alti { background: linear-gradient(90deg, #0c1412, #1b2925 70%, #121c19); border-right-color: #48655a; box-shadow: inset -1px 0 0 rgba(222, 255, 240, .12), 8px 0 24px rgba(0, 0, 0, .35); z-index: 1; }
+html.beau .rail { width: 6px; left: 20px; border-radius: 3px; background: linear-gradient(90deg, #0a100e, #6d897e 45%, #1a2622); }
+html.beau #aval { background: #1a2723; border-radius: 3px; } html.beau #amark { height: 4px; border-radius: 2px; background: linear-gradient(180deg, #ffe6b0, #ffb547); box-shadow: 0 0 14px #ffb547; }
+html.beau .stop:hover, html.beau .stop:focus-visible { background: linear-gradient(90deg, rgba(255, 181, 71, .2), transparent); }
+html.beau .alti-title b { color: #ffe6b8; text-shadow: 0 0 18px rgba(255, 181, 71, .5), 0 2px 0 #000; }
+/* ---------- messages ---------- */
+html.beau .toast { border-color: #c98a35; border-left-width: 4px; }
+html.beau #tip { border-left-color: var(--am); }
+html.beau .fl-say { border-radius: 14px; }
+html.beau .fl-target div { background: linear-gradient(170deg, rgba(92, 200, 240, .28), rgba(8, 26, 34, .5)); box-shadow: inset 0 1px 0 rgba(214, 242, 255, .3); }
+html.beau .rv-lab, html.beau .rv-q { background: var(--b-verre); box-shadow: var(--b-relief), var(--b-ombre); }
+html.beau .rv-bub, html.beau .ou-bub { background: linear-gradient(180deg, #ffffff, #cfdfd7); box-shadow: 0 8px 20px rgba(0, 0, 0, .45), inset 0 -3px 6px rgba(40, 80, 64, .25); }
+html.beau .cn-start, html.beau .rv-intro { background: radial-gradient(ellipse at 50% 45%, #24403a 0%, #0c1614 42%, #030506 78%); }
+html.beau .cf-infini-ecran { border-color: #3d544b; box-shadow: inset 0 0 40px rgba(0, 0, 0, .6), 0 0 0 2px #9fb3aa, 0 0 0 8px #1a2622, 0 24px 70px rgba(0, 0, 0, .7); }
+html.beau .mob video, html.beau .mob img { box-shadow: 0 18px 44px rgba(0, 0, 0, .6), 0 0 0 1px #48655a; }
+/* écran des téléphones : ciel peint, montagnes de Garock et sol en bas */
+html.beau .mob { background: linear-gradient(180deg, rgba(5, 7, 12, .35), rgba(5, 7, 12, .72) 55%, rgba(5, 7, 12, .25)), url(art/sol.webp) 50% 100% / auto 70px repeat-x, url(art/monts.webp) 30% calc(100% - 52px) / auto 190px repeat-x, url(art/voie.webp) 55% 0 / auto 460px repeat-x, linear-gradient(180deg, #05070c, #141a26 60%, #3a2c36); }
+html.beau .mob-pc { background: linear-gradient(165deg, rgba(48, 72, 63, .92), rgba(14, 22, 19, .95) 50%); border-color: #55736a; box-shadow: inset 0 1px 0 rgba(222, 255, 240, .3), 0 14px 30px rgba(0, 0, 0, .5); }
+html.beau .mob-pitch, html.beau .mob-invite { color: var(--ink); text-shadow: 0 1px 4px #000; }
+html.beau .mob-invite span { color: #b9cbc3; }

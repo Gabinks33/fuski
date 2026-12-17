@@ -30,7 +30,10 @@ window.F = window.F || {};
 
   /* Monte-charge : objets remontés par minute (foreuses et pompes). */
   F.LIFT = [30, 60, 120, 240];
-  F.LIFT_UP = [{ lfer: 40 }, { tole: 60, fil: 20 }, { tole: 200, fil: 100 }];
+  // test V1 : neuf étages, neuf améliorations. Descendre le monte-charge d'un étage ouvre la couche ET remonte plus d'objets.
+  // F.LIFT (au-dessus) ne sert plus que de plancher aux parties d'avant : S.liftLv ne monte plus, personne ne perd de débit.
+  F.LIFT_ET = [30, 45, 60, 80, 105, 130, 180, 240, 300]; // débit (objets /min) avec 1, 2 … 9 étages ouverts
+  F.LIFT_UP = [null, { lfer: 8 }, { lfer: 12 }, { lfer: 15 }, { lfer: 20 }, { lfer: 25 }, { lfer: 40, tole: 30 }, { tole: 60, fil: 20, alliage: 10 }, { tole: 120, fil: 40, puce: 5 }]; // prix de l'étage, par couche
 
   F.COLS = 16;
   F.ROWS = 7;
@@ -67,7 +70,7 @@ window.F = window.F || {};
     presse: { n: 'Presse', d: '2 lingots de fer → 1 tôle.', cost: [{ lfer: 20 }], t: 8, heat: 8, wear: 0.5, in: { lfer: 2 }, out: { tole: 1 } },
     trefilerie: { n: 'Tréfilerie', d: '1 lingot de cuivre → 2 fils.', cost: [{ lfer: 20, tole: 5 }], t: 6, heat: 5, wear: 0.5, in: { lcuivre: 1 }, out: { fil: 2 } },
     radiateur: { n: 'Radiateur', d: 'Refroidit sa couche de 18 °C, sans rien consommer.', cost: [{ tole: 10 }], heat: -18, always: true },
-    refroidisseur: { n: 'Refroidisseur à eau', d: 'Consomme de l\'eau pour refroidir sa couche de 35 °C.', cost: [{ tole: 20, fil: 10 }], t: 5, heat: -35, wear: 0.3, in: { eau: 1 }, out: {} }
+    refroidisseur: { n: 'Refroidisseur à eau', d: 'Consomme de l\'eau pour refroidir sa couche de 35 °C.', cost: [{ tole: 20, fil: 10 }], t: 8, heat: -35, wear: 0.3, in: { eau: 1 }, out: {} }
   };
   // J7 : posé sur une veine de roche chaude (−90 m), après Brasier
   F.MACH.echangeur = { n: 'Échangeur géothermique', d: 'Se pose sur une veine de roche chaude. Pompe la chaleur de la roche : refroidit sa couche de 25 °C et accélère toutes les machines de la base de 8 % (jusqu\'à 4 échangeurs).', cost: [{ tole: 60, titane: 30, soufre: 20 }], heat: -25, always: true,
@@ -83,25 +86,25 @@ window.F = window.F || {};
   F.PARTS = {
     nacelle: { n: 'Nacelle de Muski', k: 'nacelle', d: 'Le poste de pilotage. Au sommet de la fusée.', m: 0.8, cost: { tole: 20, fil: 15, lcuivre: 5 }, t: 200, h: 26, w: 24 },
     etincelle: { n: 'Moteur Étincelle', k: 'moteur', d: '120 kN, Isp 285 s. Petit et léger.', m: 1.0, th: 120, isp: 285, cost: { tole: 15, lfer: 20, fil: 10 }, t: 160, h: 24, w: 22 },
-    tonnerre: { n: 'Moteur Tonnerre', k: 'moteur', d: '400 kN, Isp 290 s. Lourd mais très puissant.', m: 3.0, th: 400, isp: 290, cost: { tole: 50, lfer: 60, fil: 30, lcuivre: 20 }, t: 600, h: 30, w: 32 },
+    tonnerre: { n: 'Moteur Tonnerre', k: 'moteur', d: '400 kN, Isp 290 s. Lourd mais très puissant.', m: 3.0, th: 400, isp: 290, cost: { tole: 50, lfer: 60, fil: 30, lcuivre: 20 }, t: 450, h: 30, w: 32 },
     resS: { n: 'Réservoir S', k: 'reservoir', d: '2 t d\'ergol.', m: 0.25, f: 2, cost: { tole: 10 }, t: 60, h: 16, w: 24 },
     resM: { n: 'Réservoir M', k: 'reservoir', d: '6 t d\'ergol.', m: 0.6, f: 6, cost: { tole: 25 }, t: 120, h: 30, w: 26 },
-    resL: { n: 'Réservoir L', k: 'reservoir', d: '16 t d\'ergol.', m: 1.5, f: 16, cost: { tole: 60, lfer: 10 }, t: 360, h: 54, w: 32 },
+    resL: { n: 'Réservoir L', k: 'reservoir', d: '16 t d\'ergol.', m: 1.5, f: 16, cost: { tole: 60, lfer: 10 }, t: 270, h: 54, w: 32 },
     decoupleur: { n: 'Découpleur', k: 'decoupleur', d: 'Sépare deux étages : celui du dessous tombe une fois vide.', m: 0.1, cost: { tole: 6, fil: 4 }, t: 90, h: 6, w: 30 },
     coiffe: { n: 'Coiffe', k: 'coiffe', d: 'Protège le sommet pendant la montée.', m: 0.2, cost: { tole: 8 }, t: 60, h: 18, w: 24 },
     ailerons: { n: 'Ailerons', k: 'ailerons', d: 'Stabilisent la montée (premier vol).', m: 0.15, cost: { tole: 6, lfer: 4 }, t: 60, h: 12, w: 26 },
     pieds: { n: 'Pieds d\'atterrissage', k: 'pieds', d: 'Pour se poser (touche G en vol).', m: 0.3, cost: { lfer: 15, tole: 5 }, t: 120, h: 12, w: 26 },
     parachute: { n: 'Parachute', k: 'parachute', d: 'Freine la descente là où il y a de l\'air.', m: 0.15, cost: { fil: 20, carbone: 10 }, t: 120, h: 8, w: 14 },
-    kit: { n: 'Kit extracteur', k: 'charge', d: 'Charge utile : un extracteur à poser sur un monde conquis.', m: 3.0, cost: { tole: 60, lfer: 40, fil: 30 }, t: 900, h: 26, w: 26 }
+    kit: { n: 'Kit extracteur', k: 'charge', d: 'Charge utile : un extracteur à poser sur un monde conquis.', m: 3.0, cost: { tole: 60, lfer: 40, fil: 30 }, t: 600, h: 26, w: 26 }
   };
   // Débloqué par le vestige de l'Aube trouvé au premier atterrissage sur Opaline.
   F.PARTS.eclair = { n: 'Moteur Éclair-V', k: 'moteur', d: '60 kN, Isp 345 s. Léger et économe : idéal pour l\'étage du haut et les atterrissages.', m: 0.6, th: 60, isp: 345, cost: { tole: 10, titane: 15, fil: 10 }, t: 300, h: 22, w: 20, unlock: S => !!(S.worlds && S.worlds.opaline && S.worlds.opaline.landed), lockMsg: 'Plan à trouver sur Opaline.' };
   // J4 : débloqués par les vestiges d'Ocre (capteur de CO₂, moteur au méthane) et de Givre (dépôt de l'Aube).
-  F.PARTS.methane = { n: 'Moteur Méthane-R', k: 'moteur', fuel: 'methalox', d: '520 kN, Isp 330 s : le plus puissant. Brûle du méthalox : tout son étage se remplit de méthalox.', m: 2, th: 520, isp: 330, cost: { tole: 20, titane: 20, fil: 15 }, t: 420, h: 28, w: 26, unlock: S => !!(S.worlds && S.worlds.ocre && S.worlds.ocre.landed), lockMsg: 'Plan à trouver sur Ocre.' };
-  F.PARTS.resX = { n: 'Réservoir isolé', k: 'reservoir', d: '22 t d\'ergol dans une coque en titane : léger pour sa taille.', m: 1.1, f: 22, cost: { tole: 40, titane: 30 }, t: 480, h: 62, w: 32, unlock: S => !!(S.worlds && S.worlds.givre && S.worlds.givre.landed), lockMsg: 'Plan à trouver sur Givre.' };
+  F.PARTS.methane = { n: 'Moteur Méthane-R', k: 'moteur', fuel: 'methalox', d: '520 kN, Isp 330 s : le plus puissant. Brûle du méthalox : tout son étage se remplit de méthalox.', m: 2, th: 520, isp: 330, cost: { tole: 20, titane: 20, fil: 15 }, t: 300, h: 28, w: 26, unlock: S => !!(S.worlds && S.worlds.ocre && S.worlds.ocre.landed), lockMsg: 'Plan à trouver sur Ocre.' };
+  F.PARTS.resX = { n: 'Réservoir isolé', k: 'reservoir', d: '22 t d\'ergol dans une coque en titane : léger pour sa taille.', m: 1.1, f: 22, cost: { tole: 40, titane: 30 }, t: 330, h: 62, w: 32, unlock: S => !!(S.worlds && S.worlds.givre && S.worlds.givre.landed), lockMsg: 'Plan à trouver sur Givre.' };
   // J7 : bouclier (plans de Brasier) et écope (pour Colosse)
   F.PARTS.bouclier = { n: 'Bouclier thermique', k: 'bouclier', d: 'Céramique au soufre sous la nacelle : la capsule chauffe deux fois moins (Brasier, Colosse).', m: 0.5, cost: { soufre: 30, titane: 15, tole: 10 }, t: 360, h: 8, w: 30, unlock: S => !!(S.worlds && S.worlds.brasier && S.worlds.brasier.landed), lockMsg: 'Plan à trouver sur Brasier.' };
-  F.PARTS.ecope = { n: 'Écope à hydrogène', k: 'charge', d: 'Charge utile pour Colosse : une station qui écume la haute atmosphère. Elle compte comme un extracteur.', m: 2.5, cost: { tole: 50, titane: 30, fil: 30 }, t: 900, h: 26, w: 28, unlock: S => !!(S.worlds && S.worlds.brasier && S.worlds.brasier.landed && S.worlds.givre && S.worlds.givre.landed), lockMsg: 'Après la conquête de Brasier et de Givre.' };
+  F.PARTS.ecope = { n: 'Écope à hydrogène', k: 'charge', d: 'Charge utile pour Colosse : une station qui écume la haute atmosphère. Elle compte comme un extracteur.', m: 2.5, cost: { tole: 50, titane: 30, fil: 30 }, t: 600, h: 26, w: 28, unlock: S => !!(S.worlds && S.worlds.brasier && S.worlds.brasier.landed && S.worlds.givre && S.worlds.givre.landed), lockMsg: 'Après la conquête de Brasier et de Givre.' };
   // J8 : modules de l'Arche, un par section (et par monde) ; un seul par lancement
   const archeOk = S => !!(S.worlds && S.worlds.colosse && S.worlds.colosse.landed);
   [['modCoque', 'Module · coque', 'Un anneau de coque, en tôle de Garock.', { tole: 80, lfer: 40, fil: 20 }],
@@ -110,9 +113,9 @@ window.F = window.F || {};
    ['modBouclier', 'Module · bouclier solaire', 'Des plaques au soufre de Brasier contre les tempêtes d’étoiles.', { soufre: 50, titane: 20, tole: 20 }],
    ['modCryo', 'Module · caissons', 'Des caissons de sommeil, refroidis au méthalox, comme ceux de Givre.', { glace: 40, methalox: 40, titane: 20, fil: 20 }],
    ['modCuve', 'Module · cuve', 'Une cuve à hydrogène pour le grand voyage.', { hydrogene: 60, tole: 40, titane: 20 }]
-  ].forEach(([k, n, d, cost]) => { F.PARTS[k] = { n, k: 'module', d: d + ' Charge de 4 t pour l’Arche : un module par lancement.', m: 4, cost, t: 600, h: 28, w: 30, unlock: archeOk, lockMsg: 'Après la conquête de Colosse.' }; });
+  ].forEach(([k, n, d, cost]) => { F.PARTS[k] = { n, k: 'module', d: d + ' Charge de 4 t pour l’Arche : un module par lancement.', m: 4, cost, t: 540, h: 28, w: 30, unlock: archeOk, lockMsg: 'Après la conquête de Colosse.' }; });
   F.partLocked = (S, k) => !!(F.PARTS[k].unlock && !F.PARTS[k].unlock(S));
-  F.PART_CAP = 4; // pièces stockées de chaque sorte dans le hangar
+  F.PART_CAP = 6; // pièces stockées de chaque sorte dans le hangar
 
   /* Mondes à conquérir (J3 : Opaline ; J4 : Ocre et Givre). Chaque monde a sa navigation, son atterrissage et sa ressource.
      voyage : s de trajet ; transfer : Δv de l'injection depuis l'orbite de Garock ; cycle : s par unité et par extracteur (×qualité) ;
@@ -120,7 +123,7 @@ window.F = window.F || {};
      land : g, densité de l'air au sol (rho0), relief (amp), demi-largeur de la zone de pose (pad), vent, geysers, rebonds. */
   F.CONQ = {
     opaline: {
-      n: 'Opaline', res: 'titane', nav: 'fenetre', voyage: 1200, transfer: 1500, extMax: 6, cycle: 20, stockCap: 400, navEvery: 240, navT: 150, navLoad: 40,
+      n: 'Opaline', res: 'titane', nav: 'fenetre', voyage: 1200, transfer: 1500, extMax: 6, cycle: 14, stockCap: 400, navEvery: 240, navT: 150, navLoad: 60,
       dvPlan: 5200, sci: 120, zone: 'gisement de titane', need: null,
       land: { g: 1.62, rho0: 0, R: 120000, amp: 2.2, pad: 30, warp: 2, spawn: { x: [-500, -800], y: 1600, vx: 30, vy: -35, a: -0.5 },
         ground: ['#2b2d42', '#5c5f7e'], sky: [[9, 8, 18], [24, 22, 40]], mark: '#c3b8ff', ext: ['#d9dce4', '#b9bdcb'] },
@@ -128,7 +131,7 @@ window.F = window.F || {};
       unlockTxt: 'Plan trouvé dans la balise : moteur Éclair-V (atelier).', storyLine: 'Je… crois que je suis déjà venu ici. On en reparlera. Plus tard.'
     },
     ocre: {
-      n: 'Ocre', res: 'glace', nav: 'couloir', voyage: 7200, transfer: 3000, extMax: 5, cycle: 15, stockCap: 600, navEvery: 360, navT: 600, navLoad: 60,
+      n: 'Ocre', res: 'glace', nav: 'couloir', voyage: 1200, transfer: 3000, extMax: 5, cycle: 7, stockCap: 600, navEvery: 300, navT: 600, navLoad: 100,
       dvPlan: 6600, sci: 200, zone: 'plateau de glace', need: 'opaline',
       land: { g: 3.7, rho0: 0.12, R: 200000, amp: 3.2, pad: 18, warp: 3, chuteAlt: 3000, gusts: true, spawn: { x: [-900, -1200], y: 4500, vx: 60, vy: -140, a: -0.7 },
         ground: ['#5a2418', '#c4572e'], sky: [[46, 18, 12], [120, 52, 28]], mark: '#9fe3ff', ext: ['#ffd9a8', '#f0a35e'], wrecks: [-300, 160, 420] },
@@ -136,7 +139,7 @@ window.F = window.F || {};
       unlockTxt: 'Plans trouvés dans les épaves : réacteur Sabatier (méthalox) et moteur Méthane-R.', storyLine: 'Ils ont essayé. Plusieurs fois. Moi aussi, j\'ai l\'impression d\'avoir déjà raté cet atterrissage.'
     },
     brasier: {
-      n: 'Brasier', res: 'soufre', nav: 'tempete', voyage: 9000, transfer: 3800, extMax: 3, cycle: 18, stockCap: 500, navEvery: 420, navT: 500, navLoad: 50,
+      n: 'Brasier', res: 'soufre', nav: 'tempete', voyage: 1500, transfer: 3800, extMax: 3, cycle: 18, stockCap: 500, navEvery: 420, navT: 500, navLoad: 60,
       dvPlan: 8200, sci: 260, zone: 'coulée de soufre', need: 'ocre',
       land: { g: 8.9, rho0: 2, R: 300000, amp: 2.6, pad: 24, warp: 3, chuteAlt: 6000, heat: { t0: 300, sun: 2.2, fr: 0.0004, max: 1000 }, spawn: { x: [-900, -1300], y: 6500, vx: 70, vy: -190, a: -0.6 },
         ground: ['#3d0f2e', '#b13e53'], sky: [[40, 10, 28], [150, 48, 40]], mark: '#ffcd75', ext: ['#ffcd75', '#ff6b35'], lava: true },
@@ -144,7 +147,7 @@ window.F = window.F || {};
       unlockTxt: 'Plans trouvés dans la sonde : bouclier thermique (atelier) et échangeur géothermique (veine de roche chaude, −90 m).', storyLine: '« Avec le petit robot. » Le petit robot, c\'est moi. Ils comptaient sur moi. Ils comptent encore, peut-être.'
     },
     givre: {
-      n: 'Givre', res: 'glace', nav: 'anneaux', voyage: 14400, transfer: 6200, extMax: 4, cycle: 5, stockCap: 1500, navEvery: 480, navT: 900, navLoad: 150,
+      n: 'Givre', res: 'glace', nav: 'anneaux', voyage: 1800, transfer: 6200, extMax: 4, cycle: 5, stockCap: 1500, navEvery: 480, navT: 900, navLoad: 300,
       dvPlan: 9400, sci: 300, zone: 'cratère', need: 'ocre',
       land: { g: 0.4, rho0: 0, R: 60000, amp: 1.6, pad: 24, warp: 2, bounce: true, geysers: [-230, -95, 120, 260], spawn: { x: [-350, -550], y: 900, vx: 14, vy: -10, a: -0.3 },
         ground: ['#cfe9f5', '#41a6f6'], sky: [[4, 10, 22], [14, 40, 70]], mark: '#ffb547', ext: ['#0e3a5c', '#41a6f6'] },
@@ -152,7 +155,7 @@ window.F = window.F || {};
       unlockTxt: 'Plans trouvés dans le dépôt : réservoir isolé (atelier).', storyLine: 'Une capsule de survie vide. Quelqu\'un est parti. Ou quelqu\'un est rentré. Le signal, lui, se rapproche.'
     },
     colosse: {
-      n: 'Colosse', res: 'hydrogene', nav: 'fenetre', win: { T: 10, cone: 20, deg: 25 }, voyage: 18000, transfer: 5000, extMax: 3, cycle: 6, stockCap: 2000, navEvery: 600, navT: 1200, navLoad: 200,
+      n: 'Colosse', res: 'hydrogene', nav: 'fenetre', win: { T: 10, cone: 20, deg: 25 }, voyage: 2400, transfer: 5000, extMax: 3, cycle: 6, stockCap: 2000, navEvery: 600, navT: 1200, navLoad: 300,
       dvPlan: 9000, sci: 400, zone: 'haute atmosphère', need: ['brasier', 'givre'], kit: 'ecope', skim: { dur: 150, min: 90, burn: 6 },
       land: { g: 0, rho0: 0, R: 1e9, amp: 1, pad: 30, warp: 1, spawn: { x: [0, 0], y: 5000, vx: 0, vy: 0, a: 0 },
         ground: ['#5a3a1a', '#b8743a'], sky: [[20, 12, 6], [90, 58, 26]], mark: '#fbe3b0', ext: ['#fbe3b0', '#f2b134'] },
@@ -167,8 +170,8 @@ window.F = window.F || {};
   F.worldOpen = (S, id) => needs(id).every(n => !!(S.worlds[n] && S.worlds[n].landed));
   F.needTxt = (S, id) => needs(id).filter(n => !(S.worlds[n] && S.worlds[n].landed)).map(n => F.CONQ[n].n).join(' et ') || needs(id).map(n => F.CONQ[n].n).join(' et ');
   F.MACH.sabatier = {
-    n: 'Réacteur Sabatier', d: 'La glace d\'Ocre, chargée de CO₂, et du carbone donnent du méthane et de l\'oxygène : 1 carbone + 2 glace → 2 méthalox.',
-    cost: [{ tole: 40, titane: 20, fil: 20 }], t: 8, heat: 12, wear: 0.4, in: { carbone: 1, glace: 2 }, out: { methalox: 2 },
+    n: 'Réacteur Sabatier', d: 'La glace d\'Ocre, chargée de CO₂, et du carbone donnent du méthane et de l\'oxygène : 1 carbone + 2 glace → 3 méthalox.',
+    cost: [{ tole: 40, titane: 20, fil: 20 }], t: 5, heat: 12, wear: 0.4, in: { carbone: 1, glace: 2 }, out: { methalox: 3 },
     unlock: S => !!(S.worlds && S.worlds.ocre && S.worlds.ocre.landed), lockMsg: 'Plans à trouver sur Ocre.'
   };
   F.machLocked = (S, t) => !!(F.MACH[t].unlock && !F.MACH[t].unlock(S));
@@ -183,7 +186,7 @@ window.F = window.F || {};
   F.TWR_MIN = 1.15;
   F.TWR_FLY = 1.02; // en dessous, la fusée ne quitte pas le sol
   F.ERGOL_T = 10; // unités d'ergol par tonne (1 unité = 100 kg)
-  F.FILL_RATE = 2; // unités d'ergol par seconde pendant le remplissage (test final : 1 → 2, la fusée se refait plus vite après un échec)
+  F.FILL_RATE = 3; // unités d'ergol par seconde pendant le remplissage (test final : 1 → 2, la fusée se refait plus vite après un échec)
   F.MAX_PARTS = 20;
   F.DV_PLAN = [['Orbite de Garock', 3400], ['Opaline', 5200], ['Ocre', 6600], ['Brasier', 8200], ['Colosse', 9000], ['Givre', 9400]];
 
@@ -205,8 +208,8 @@ window.F = window.F || {};
   /* Chantier du pas de tir : ordre imposé. */
   F.CHANTIER = [
     // le / fin : article et accord (« termine les Réservoirs », « Tour haute terminée »)
-    { id: 'socle', n: 'Socle', le: 'le Socle', fin: 'terminé', cost: { lfer: 25, tole: 15 }, gain: 'Une fusée peut être montée sur le pas de tir.' },
-    { id: 'rampe', n: 'Rampe', le: 'la Rampe', fin: 'terminée', cost: { tole: 45, fil: 20 }, gain: 'Le booster pourra revenir se poser.' },
+    { id: 'socle', n: 'Socle', le: 'le Socle', fin: 'terminé', cost: { lfer: 25, tole: 12 }, gain: 'Une fusée peut être montée sur le pas de tir.' },
+    { id: 'rampe', n: 'Rampe', le: 'la Rampe', fin: 'terminée', cost: { tole: 35, fil: 15 }, gain: 'Le booster pourra revenir se poser.' },
     { id: 'portique', n: 'Portique', le: 'le Portique', fin: 'terminé', cost: { tole: 300, fil: 150, lcuivre: 100 }, gain: 'Fusées Mk II : la fusée légère (alliage léger).' },
     // test complet : « Ligne d'ergol complète » et « 2e lancement et simulateur de test » n'existaient pas dans le jeu ; le vrai gain, ce sont les paliers
     { id: 'reservoirs', n: 'Réservoirs', le: 'les Réservoirs', fin: 'terminés', cost: { tole: 500, carbone: 200, eau: 400 }, gain: 'Fusées Mk III : la fusée guidée (puces).' },
@@ -244,7 +247,7 @@ window.F = window.F || {};
       { id: 'silos', n: 'Silos renforcés', d: 'Tous les silos contiennent 50 % de plus.', sci: 100, t: 360 },
       { id: 'serie', n: 'Atelier en série', d: 'L’atelier de pièces travaille 40 % plus vite.', sci: 220, t: 900 },
       { id: 'navettes', n: 'Navettes lourdes', d: 'Les navettes des mondes emportent 50 % de plus.', sci: 450, t: 1800 },
-      { id: 'rayonnage', n: 'Rayonnages du hangar', d: 'Le hangar range 8 pièces de chaque sorte au lieu de 4.', sci: 800, t: 3600 },
+      { id: 'rayonnage', n: 'Rayonnages du hangar', d: 'Le hangar range 8 pièces de chaque sorte au lieu de 6.', sci: 800, t: 3600 },
       { id: 'silos2', n: 'Silos géants', d: 'Tous les silos contiennent encore 50 % de plus.', sci: 1400, t: 7200 }] },
     { id: 'navigation', n: 'Navigation', c: '#5cc8f0', items: [
       { id: 'chute', n: 'Parachutes renforcés', d: 'Le parachute tient jusqu’à 340 m/s au lieu de 260.', sci: 40, t: 120 },
@@ -309,7 +312,7 @@ window.F = window.F || {};
     { t: 'Monte au pas de tir et dépose des matériaux pour le Socle.', ok: S => S.chantier.on || S.chantier.i > 0, say: 'Le vieux pas de tir de l\'Aube est là-haut. Clique le Socle et dépose ce qu’il faut.' },
     { t: 'Remplis les jauges du Socle et valide la construction.', ok: S => S.chantier.i >= 1, say: 'Quand toutes les jauges sont pleines, appuie sur Valider la construction.' },
     { t: 'Passe une machine au niveau 2 : clique-la, puis « Améliorer ».', ok: S => S.grid.some(c => c.m && (c.m.lv || 1) >= 2), say: 'Une machine améliorée tourne une fois et demie plus vite, sans prendre plus de place. Pratique quand la galerie est pleine.' },
-    { t: 'Trouve du cuivre plus bas et installe une tréfilerie.', ok: S => nb(S, 'trefilerie') > 0, say: 'Pour la suite il faut du fil. Le cuivre est plus bas, vers −30 ou −40 m. Attention, ça chauffe en bas.' },
+    { t: 'Trouve du cuivre plus bas et installe une tréfilerie.', ok: S => nb(S, 'trefilerie') > 0, say: 'Pour la suite il faut du fil. Le cuivre est plus bas, vers −30 ou −40 m : clique le monte-charge pour ouvrir les étages. Attention, ça chauffe en bas.' },
     { t: 'Termine la Rampe du pas de tir.', ok: S => S.chantier.i >= 2, say: 'La Rampe permettra au booster de revenir. Courage.' },
     { t: 'Clique l\'épave de l\'Aube (surface) et envoie Muski la dégager.', ok: S => !!S.hangar, say: 'La vieille coque à côté du monte-charge… Je suis sûr qu\'on peut en faire un hangar.' },
     { t: 'Installe un atelier de pièces dans une galerie libre.', ok: S => nb(S, 'atelier') > 0, say: 'Le hangar est vide. Un atelier, dans les galeries, fabriquera les pièces de fusée.' },
@@ -354,7 +357,7 @@ window.F = window.F || {};
   /* ---------- L'Arche (J8) : 60 modules livrés en orbite de Colosse, puis le départ et la fin à choix ---------- */
   F.ARCHE = {
     // « monde » visé par les lancements de modules : amarrage enregistré, puis voyage ; pas d'atterrissage
-    dest: { n: 'l’Arche', wn: 'Colosse', wid: 'colosse', res: 'hydrogene', nav: 'amarrage', voyage: 18000, transfer: 5000, dvPlan: 8800, zone: 'orbite de Colosse' },
+    dest: { n: 'l’Arche', wn: 'Colosse', wid: 'colosse', res: 'hydrogene', nav: 'amarrage', voyage: 3600, transfer: 5000, dvPlan: 8800, zone: 'orbite de Colosse' },
     sec: [
       { id: 'coque', n: 'Coque', w: 'Garock', part: 'modCoque', need: 10, c: '#b8c4cf' },
       { id: 'reacteur', n: 'Réacteur', w: 'Opaline', part: 'modReacteur', need: 10, c: '#c3b8ff' },
@@ -424,7 +427,7 @@ window.F = window.F || {};
   F.MIS.creuser.t = 40; F.MIS.sonder.t = 80;
   // retours de test 3 (équilibrage) : Muski plus vif, pour une décision toutes les 20 à 40 s au début
   F.MIS.creuser.t = 25; F.MIS.sonder.t = 45; F.MIS.fouille.t = 30; F.MIS.installer.t = 25; F.MIS.degager.t = 120;
-  F.MACH.raffinerie.t = 6; // l'ergol de la première fusée ne doit pas faire attendre
+  F.MACH.raffinerie.t = 5; // l'ergol de la première fusée ne doit pas faire attendre
   F.MIS.ameliorer = { n: 'Améliorer', t: 40 };
   F.LV = [1, 1.5, 2];
   F.LV_MAX = 3;
@@ -454,7 +457,19 @@ window.F.IDLE_SAY = {
   F.AUTEL_COST = { tole: 15, lfer: 10 };
   F.AUTEL_BONUS = 0.05;
   F.MIS.autel = { n: 'Construire l’autel', t: 90 };
-  F.autelBonus = (S, type) => (S.autel && S.autel.b === type ? 1 + F.AUTEL_BONUS : 1);
+  // test V1 : une bénédiction à la construction, plus une par planète conquise. S.autel.l = les types de machines bénis (un seul +5 % par type).
+  F.autelMondes = S => F.CONQ_IDS.filter(id => S.worlds && S.worlds[id] && S.worlds[id].landed > 0).length;
+  F.autelMax = S => 1 + F.autelMondes(S);
+  F.autelL = S => (S.autel && Array.isArray(S.autel.l) ? S.autel.l : []);
+  F.autelBonus = (S, type) => (F.autelL(S).includes(type) ? 1 + F.AUTEL_BONUS : 1);
+  // pose ou retire une bénédiction ; si toutes sont prises, la plus ancienne change de machine (renvoie { pris, retire })
+  F.autelPose = (S, type) => {
+    if (!S.autel || !F.MACH[type] || F.MACH[type].always) return null;
+    const l = S.autel.l = F.autelL(S).slice(), i = l.indexOf(type);
+    if (i >= 0) { l.splice(i, 1); return { pris: false }; }
+    const retire = l.length >= F.autelMax(S) ? l.shift() : null;
+    l.push(type); return { pris: true, retire };
+  };
   F.TABLET_TXT = ['CEUX QUI TOMBENT', 'ET SE RELÈVENT', 'GARDENT LA MÉMOIRE', 'DE LEUR PREMIÈRE FUSÉE'];
   /* Sondes spatiales : passent dans le ciel ; un clic rapporte un peu de ce que la base a déjà, ou accélère Muski. */
   F.PROBES = [
@@ -599,7 +614,7 @@ window.F.IDLE_SAY = {
   Object.values(F.PARTS).forEach(p => { if (p.cost) p.cost = h(p.cost); });
   if (F.MACH.atelier && F.MACH.atelier.recipes) Object.entries(F.MACH.atelier.recipes).forEach(([k, r]) => { if (F.PARTS[k]) r.in = F.PARTS[k].cost; });
   F.CHANTIER.forEach(s => { s.cost = h(s.cost); });
-  F.QUAI_COST = h(F.QUAI_COST); F.AUTEL_COST = h(F.AUTEL_COST);
+  F.QUAI_COST = h(F.QUAI_COST); F.AUTEL_COST = h(F.AUTEL_COST); F.LIFT_UP = F.LIFT_UP.map(c => c && h(c));
 })(window.F);
 
 /* Trouvailles de la base (12) : à dénicher en jouant, dans le décor, la progression et les options.

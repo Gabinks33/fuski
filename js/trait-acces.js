@@ -26,7 +26,7 @@
     const app = document.getElementById('app');
     void ecran.offsetWidth;   // départ de l'animation
     ecran.classList.add('ouvert'); if (app) app.classList.add('glisse-trait');
-    try { F.Sfx.humOff(); F.Sfx.music(null); } catch (e) { /* son pas encore prêt */ }
+    try { F.Sfx.humOff(); F.Sfx.music('trait'); } catch (e) { /* son pas encore prêt */ }
     // le cadre reçoit le clavier tout de suite (Espace, Z, R… du mini-jeu)
     const fr = ecran.querySelector('iframe');
     fr.addEventListener('load', () => {
