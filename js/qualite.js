@@ -39,7 +39,7 @@
   // appelée à chaque image par main.js ; visible = la base est à l'écran, sans fenêtre ni vol par-dessus
   Q.mesure = (now, visible) => {
     if (visible && attente && !document.hidden) alerte();            // vue en vol, pas encore répondue : on la repose ici, au calme
-    if (Q.choix === 'belle' || (Q.niveau() === 'fluide' && (!F.beau || reste)) || !visible || document.hidden) { if (debut) raz(0); return; }
+    if ((Q.choix === 'belle' || Q.niveau() === 'fluide') && (!F.beau || reste) || !visible || document.hidden) { if (debut) raz(0); return; }
     if (!debut) { raz(now); return; }
     if (now - debut < Q.CALME) { avant = now; return; }           // arrivée sur la base, retour d'un vol : on laisse passer
     const d = now - avant; avant = now;
@@ -49,7 +49,7 @@
     const ips = n * 1000 / t; t = 0; n = 0; Q.ips = Math.round(ips);
     if (ips >= Q.SEUIL) { lents = 0; return; }
     if (++lents < 2) return;
-    if (Q.niveau() === 'fluide') { raz(now); alerte(); return; }
+    if (Q.niveau() === 'fluide' || Q.choix === 'belle') { raz(now); alerte(); return; }   // 3D Full choisie : on ne fige rien, on propose la 2D
     auto = ips < Q.SEUIL_BAS ? 2 : auto + 1;
     ecrit(CLE_AUTO, auto + ':' + Date.now()); applique(); raz(now);
     if (F.UI && F.UI.toast) F.UI.toast('Affichage allégé pour rester fluide. Réglage dans le Profil.');
@@ -88,10 +88,13 @@
   Q.oublie = () => { attente = false; ote(); };   // le joueur a changé de style lui-même
 
   /* ---------- Le réglage, dans le Profil ---------- */
+  /* Demande de Gabin (17/12) : 2D, 3D Low (décors et machines figés), 3D Full (tout animé).
+     Sans choix du joueur (auto), la 3D Full s'allège seule en 3D Low si le jeu ralentit. */
+  Q.vue = () => !F.beau ? '2d' : Q.niveau() === 'belle' ? 'full' : 'low';
   const TX = {
-    auto: () => ['Tout est animé. Si le jeu ralentit, les animations de la base se figent toutes seules.', 'Les petits décors sont figés pour garder le jeu fluide sur cet ordinateur.', 'Décors et machines sont figés à l’image pour garder le jeu fluide. La production ne change pas.'][auto],
-    belle: () => 'Tout est toujours animé, même si le jeu ralentit.',
-    fluide: () => 'Décors et machines sont figés à l’image. La production ne change pas.'
+    '2d': () => 'Dessin simple, le plus fluide.',
+    low: () => '3D avec décors et machines figés à l’image. La production ne change pas.',
+    full: () => Q.choix === 'belle' ? '3D, tout est animé. Si le jeu ralentit, il te propose la 2D.' : '3D, tout est animé. Si le jeu ralentit, il passe tout seul en 3D Low.'
   };
-  Q.html = () => `<div class="pf-q"><span id="pf-q-t">Affichage</span><div class="tabs" role="group" aria-labelledby="pf-q-t">${[['auto', 'Auto'], ['belle', 'Belle'], ['fluide', 'Fluide']].map(([k, nom]) => `<button type="button" data-act="m-q-${k}" aria-pressed="${Q.choix === k}">${nom}</button>`).join('')}</div></div><p class="note">${TX[Q.choix]()}</p>`;
+  Q.html = () => { const v = Q.vue(); return `<div class="pf-q"><span id="pf-q-t">Affichage</span><div class="tabs" role="group" aria-labelledby="pf-q-t">${[['2d', '2D'], ['low', '3D Low'], ['full', '3D Full']].map(([k, nom]) => `<button type="button" data-act="m-q-${k}" aria-pressed="${v === k}">${nom}</button>`).join('')}</div></div><p class="note">${TX[v]()}</p>`; };
 })(window.F);

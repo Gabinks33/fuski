@@ -342,10 +342,11 @@
 
   /* ---------- Partie : sauvegarde, export, import ---------- */
   function menu(tab) { UI.modal(UI.profHTML(S, tab), 'prof'); }
-  const qual = c => () => { F.Qualite.choisir(c); menu('profil'); const b = document.querySelector('[data-act="m-q-' + c + '"]'); if (b) b.focus(); };
+  // Profil › Affichage : 2D, 3D Low (choix fluide), 3D Full (choix belle). Le style change tout de suite, le Profil reste ouvert.
+  const qual = (beau, c) => () => { F.Qualite.oublie(); F.Qualite.choisir(c); F.setStyle(beau).then(() => { drawAll(); menu('profil'); const b = document.querySelector('[data-act="m-q-' + F.Qualite.vue() + '"]'); if (b) b.focus(); }); };
   // retour en 3D (beau style) : après l'avertissement ; retour en 2D : tout de suite
   const passe3d = b => { F.Qualite.oublie(); F.setStyle(b).then(() => { drawAll(); UI.toast(b ? 'Affichage 3D.' : 'Affichage 2D.'); const e = document.querySelector('[data-act="style"]'); if (e) e.focus(); }); };
-  const mAct = { 'm-3d': () => { UI.closeModal(); passe3d(true); }, 'm-q-auto': qual('auto'), 'm-q-belle': qual('belle'), 'm-q-fluide': qual('fluide'), 'm-close': () => UI.closeModal(), 'm-legal': () => UI.modal(UI.legalHTML(), 'legal-m'), 'm-autel': () => { UI.closeModal(); UI.sel = { k: 'epave' }; UI.goStop(2); UI.drawPane(S); dirty = true; }, 'm-chains': () => UI.modal(UI.chainsHTML(S)),
+  const mAct = { 'm-3d': () => { UI.closeModal(); passe3d(true); }, 'm-q-2d': qual(false, 'auto'), 'm-q-low': qual(true, 'fluide'), 'm-q-full': qual(true, 'belle'), 'm-close': () => UI.closeModal(), 'm-legal': () => UI.modal(UI.legalHTML(), 'legal-m'), 'm-autel': () => { UI.closeModal(); UI.sel = { k: 'epave' }; UI.goStop(2); UI.drawPane(S); dirty = true; }, 'm-chains': () => UI.modal(UI.chainsHTML(S)),
     'm-save': () => { F.garderStockage(); const ok = F.save(S); UI.closeModal(); UI.toast(ok ? 'Partie sauvegardée.' : 'Ton navigateur refuse d’enregistrer la partie.'); },
     'm-export': () => {
       F.garderStockage(); F.save(S);
