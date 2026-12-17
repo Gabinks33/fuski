@@ -222,7 +222,8 @@
   };
   Sfx.humOff = () => { bruitAt = 0; };
   // test final : une nouvelle partie démarre toujours avec une musique (la radio laissée sur « Silence » repasse sur « Usine »)
-  Sfx.radioNeuve = () => { if (!Sfx.station().id) { prefs.station = 0; savePrefs(); } };
+  // V1 : et jamais muette ni à volume nul au départ dune partie neuve
+  Sfx.radioNeuve = () => { if (!Sfx.station().id) prefs.station = 0; prefs.mute = false; if (!(prefs.music > 0.05)) prefs.music = 0.45; savePrefs(); applyPrefs(); };
 
   /* ---------- musique générative ----------
      Mode dorien sur ré, quatre accords qui tournent. « usine » : nappe lente et quelques notes de cloche.

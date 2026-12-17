@@ -8,9 +8,11 @@
 'use strict';
 (function () {
   const EPOQUE = 'v1', CLE = 'fuski-epoque', COTE = 'fuski-avant-v1';
-  const GARDE = ['fuski-son', 'fuski-style', 'fuski-qualite', 'fuski-qualite-auto', 'fuski-reste-3d', CLE, COTE];
+  const GARDE = ['fuski-son', 'fuski-son-v1', 'fuski-style', 'fuski-qualite', 'fuski-qualite-auto', 'fuski-reste-3d', CLE, COTE];
   try {
     const L = window.localStorage;
+    // le son repart aussi de zéro, une fois (un ancien « muet », volume à 0 ou radio sur Silence privait la V1 de musique)
+    if (!L.getItem('fuski-son-v1')) { L.removeItem('fuski-son'); L.setItem('fuski-son-v1', '1'); }
     // une vraie partie : fuski-save-v1, ou une partie de test fuski-save-v1-<case> (pas le verrou d'onglet ni les copies de secours)
     const ancienne = k => /^fuski-save-v1(-(?!onglet$|secours$)[^-]+)?$/.test(k) &&!/"epoque":"v1"/.test(L.getItem(k) || '');
     let revenue = false;
