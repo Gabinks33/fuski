@@ -66,7 +66,9 @@
     const g = F.GUIDE[S.guide];
     $('hud').innerHTML = `<div class="hm"><button class="av" type="button" data-act="journal" aria-label="Rapports de Muski"><svg width="36" height="36"><use href="#muski"/></svg></button>
       <div style="flex:1;min-width:0"><b>Muski</b><span class="st" id="hm-st"></span><div class="pb"><i id="hm-pb"></i></div></div>
-      <button class="btn g" type="button" data-act="cancel" id="hm-x" hidden title="Annuler la mission">✕</button></div>
+      <button class="btn g" type="button" data-act="cancel" id="hm-x" hidden title="Annuler la mission">✕</button>
+      <button class="btn hm-defi" type="button" data-act="defi-clics" id="hm-d" hidden title="Un défi de clics : réussi, Muski travaille 2 fois plus vite">Défi ×2 : aider Muski</button>
+      <div class="hm-file" id="hm-file" hidden></div></div>
       <div class="say"><small>MUSKI DIT</small><span id="say">${esc(UI.say)}</span></div>
       ${g ? `<div class="goal"><small>OBJECTIF ${S.guide + 1} / ${F.GUIDE.length}</small>${esc(g.t)}</div>` : ''}
       ${S.science || (S.stats && S.stats.flights) || S.tech.cur ? `<button class="hsci" type="button" data-act="research" title="Recherche et défis de vol"><small id="hsci-l">${S.tech.cur ? 'RECHERCHE' : 'SCIENCE'}</small><b id="hsci-n">${fr(S.science || 0)}</b><i id="hsci-p" style="width:${S.tech.cur ? S.tech.t / F.TECH[S.tech.cur].t * 100 : 0}%"></i></button>` : ''}
@@ -128,8 +130,14 @@
   UI.liveHud = S => {
     const st = $('hm-st'), pb = $('hm-pb'), x = $('hm-x');
     if (!st) return;
-    if (S.mis) { st.textContent = `${F.misLabel(S.mis)} · ${F.fmtDur((S.mis.dur - S.mis.t) / F.SPEED_SHOWN)}`; pb.style.width = (S.mis.t / S.mis.dur * 100) + '%'; x.hidden = false; }
+    if (S.mis) { st.textContent = `${F.misLabel(S.mis)} · ${F.fmtDur((S.mis.dur - S.mis.t) / (S.mis.x2 ? 2 : 1) / F.SPEED_SHOWN)}${S.mis.x2 ? ' · ×2' : ''}`; pb.style.width = (S.mis.t / S.mis.dur * 100) + '%'; x.hidden = false; }
     else { st.textContent = 'Disponible'; pb.style.width = '0'; x.hidden = true; }
+    const dd = $('hm-d'); if (dd) dd.hidden = !F.clicPossible(S);
+    const fl = $('hm-file');
+    if (fl) { // la liste d'ordres : redessinée seulement quand elle change (sinon les clics se perdent)
+      const f = S.file || [], sig = f.map(o => o.type + o.r + ',' + o.c).join('|');
+      if (fl.dataset.sig !== sig) { fl.dataset.sig = sig; fl.hidden = !f.length; fl.innerHTML = f.length ? `<small>ENSUITE</small>${f.map((o, i) => `<button type="button" class="fo" data-act="file-x:${i}" title="Retirer cet ordre${o.paid ? ' (matériaux rendus)' : ''}">${i + 1}. ${esc(F.misLabel(o))} <i>✕</i></button>`).join('')}` : ''; }
+    }
     const sn = $('hsci-n'); if (sn) { sn.textContent = fr(S.science || 0); $('hsci-l').textContent = S.tech.cur ? 'RECHERCHE' : 'SCIENCE'; $('hsci-p').style.width = (S.tech.cur ? S.tech.t / F.TECH[S.tech.cur].t * 100 : 0) + '%'; }
   };
   // retours de test 7 : Muski ne parle que quand il répond à une action. Pas de voix pour les phrases spontanées (quiet), ni derrière les écrans de fin.
@@ -138,8 +146,9 @@
 
   /* ---------- Fiches ---------- */
   UI.select = (S, sel) => { UI.sel = sel; UI.drawPane(S); F.redraw && F.redraw(); };
-  const busy = S => S.mis ? `<p class="note warn">Muski est occupé : ${esc(F.misLabel(S.mis))}. Une seule mission à la fois.</p>` : '';
-  const misBtn = (S, act, label, sec, extra = '') => `<button class="btn" type="button" data-act="${act}" ${S.mis || extra === 'off' ? 'disabled' : ''}>${esc(label)} · ${F.fmtDur(sec * F.misMul(S) / F.SPEED_SHOWN)}</button>`;
+  const busy = S => !S.mis ? '' : F.fileOuverte(S) ? `<p class="note">Muski est occupé : ${esc(F.misLabel(S.mis))}. Ce que tu lui demandes ici va dans <b>sa liste</b> (${(S.file || []).length} / ${F.FILE_MAX}) : il l’enchaînera tout seul.</p>` : `<p class="note warn">Muski est occupé et sa liste est pleine (${F.FILE_MAX} / ${F.FILE_MAX}). Attends qu’il avance, ou retire un ordre sous son nom, en haut.</p>`;
+  // Muski occupé : le bouton ajoute l'ordre à sa liste (« + »), tant qu'il reste de la place
+  const misBtn = (S, act, label, sec, extra = '') => `<button class="btn" type="button" data-act="${act}" ${!F.fileOuverte(S) || extra === 'off' ? 'disabled' : ''}${S.mis ? ' title="Ajouter à la liste de Muski"' : ''}>${S.mis ? '+ ' : ''}${esc(label)} · ${F.fmtDur(sec * F.misMul(S) / F.SPEED_SHOWN)}</button>`;
 
   UI.paneHTML = (S, sel) => {
     switch (sel.k) {
@@ -164,8 +173,9 @@
     if (c.c === 0) return paneLift(S, c.r);
     if (!c.dug) {
       let h = head('Roche');
-      h += c.seen && V ? `<p>Veine de <b style="color:${V.c}">${esc(V.n.toLowerCase())}</b> repérée ici.${F.veinLock(S, c.v) ? ` <span class="note">${esc(F.veinLock(S, c.v))}</span>` : ''}</p>` : '<p class="note">Roche non sondée. Sonde depuis une galerie proche pour voir les veines.</p>';
-      if (F.canDig(S, c)) h += busy(S) + `<div class="acts">${misBtn(S, 'dig', 'Envoyer Muski creuser', F.misDur('creuser', c))}</div><p class="note" style="margin-top:8px">Plus on descend, plus c'est long à creuser, et plus il fait chaud.</p>`;
+      h += c.seen && V ? `<p>Veine de <b style="color:${V.c}">${esc(V.n.toLowerCase())}</b> repérée ici.${F.veinLock(S, c.v) ? ` <span class="note">${esc(F.veinLock(S, c.v))}</span>` : ''}</p>` : F.isSurveyed(S, c) ? `<p class="note">Roche sondée${c.c === 1 ? ' (on l’entend depuis l’échelle)' : ''} : pas de veine ici. Une fois creusée, ce sera une galerie libre pour une machine.</p>` : '<p class="note">Roche non sondée. Sonde depuis une galerie proche pour voir les veines.</p>';
+      if (F.prevues(S).includes(c)) h += `<p class="note">Muski va creuser ici : c’est ${S.mis && S.mis.r === c.r && S.mis.c === c.c ? 'sa mission en cours' : 'dans sa liste'}.</p>`;
+      else if (F.canDig(S, c) || (S.mis && F.avecPrevu(S, () => F.canDig(S, c)))) h += busy(S) + `<div class="acts">${misBtn(S, 'dig', 'Envoyer Muski creuser', F.misDur('creuser', c))}</div><p class="note" style="margin-top:8px">Plus on descend, plus c'est long à creuser, et plus il fait chaud.</p>`;
       else if (F.layerLock(S, c.r)) h += `<p class="note warn">Couche barrée. ${esc(F.layerLock(S, c.r))}</p>`;
       else h += `<p class="note">${!F.etageOuvert(S, c.r) ? `Étage fermé. Descends d’abord le <b>monte-charge</b> à ${L.d} m : clique-le, à gauche.` : !F.isSurveyed(S, c) ? 'Roche pas encore sondée : Muski ne sait pas ce qu’il y a derrière. Sonde depuis une galerie à 2 cases ou moins, puis tu pourras creuser ici.' : 'Il faut une galerie voisine pour creuser ici.'}</p>`;
       return h;
@@ -196,7 +206,7 @@
         const out = t === 'foreuse' ? `${fr(60 / d.t)} ${F.RES[V.out].n.toLowerCase()} /min` : d.always ? '' : t === 'atelier' ? `Pièce choisie au départ : ${d.recipes[rk].n.toLowerCase()}, ${F.fmtDur(d.recipes[rk].t / F.SPEED_SHOWN)} et ${costHTML(S, d.recipes[rk].in)} par pièce ; tu pourras changer de pièce ensuite` : Object.entries(d.recipes ? d.recipes[rk].out : d.out || {}).map(([k, n]) => `${fr(60 / d.t * n)} ${F.RES[k].n.toLowerCase()} /min`).join(', ');
         h += `<div class="opt"><b>${esc(d.n)}</b><p>${esc(d.d)}${out ? ' ' + (t === 'atelier' ? out : esc(out)) + '.' : ''} ${d.heat > 0 ? `Chauffe +${d.heat} °C.` : `Refroidit sa couche de ${-d.heat} °C.`}</p>${recs}
           <div class="row"><span>${d.cost.length > 1 && cost !== d.cost[0] ? '<span class="note">ou </span>' : ''}${costHTML(S, cost)}</span>
-          <button class="btn" type="button" data-act="build:${t}" ${S.mis || !ok ? 'disabled' : ''}>${ok ? `Installer · ${F.fmtDur(F.MIS.installer.t / F.SPEED_SHOWN)}` : lock ? 'Hangar à dégager' : 'Pas assez de matériaux'}</button></div>${lock ? '<p class="note warn" style="margin:6px 0 0">Les pièces se rangent dans le hangar : fais d\'abord dégager l\'épave de l\'Aube (surface, après le Socle).</p>' : ''}</div>`;
+          <button class="btn" type="button" data-act="build:${t}" ${!F.fileOuverte(S) || !ok ? 'disabled' : ''}>${ok ? `${S.mis ? '+ ' : ''}Installer · ${F.fmtDur(F.MIS.installer.t / F.SPEED_SHOWN)}` : lock ? 'Hangar à dégager' : 'Pas assez de matériaux'}</button></div>${lock ? '<p class="note warn" style="margin:6px 0 0">Les pièces se rangent dans le hangar : fais d\'abord dégager l\'épave de l\'Aube (surface, après le Socle).</p>' : ''}</div>`;
       });
       if (!V) h += F.PAL_IDS.filter(p => !F.palOpen(S, p)).map(p => `<div class="opt pal-off"><b>${F.MK(p)} · ${esc(F.PAL[p].nom)}</b><p>${F.PAL_MACH.filter(t => F.MACH[t].pal === p).map(t => esc(F.MACH[t].n)).join(', ')}.</p><p class="note">${esc(F.palMsg(p))}</p></div>`).join('');
       h += sonderBlock(S);
@@ -503,11 +513,11 @@
     const demand = S.grid.filter(c => c.m && F.MACH[c.m.type].lift).reduce((a, c) => a + 60 / F.MACH[c.m.type].t, 0);
     const marche = F.LAYERS.map((L, r) => {
       const ok = F.cell(S, r, 0).dug, next = r === nx, lock = F.layerLock(S, r), cost = F.LIFT_UP[r], dur = r ? F.misDur('creuser', F.cell(S, r, 0)) : 0;
-      const enCours = next && S.mis && S.mis.type === 'creuser' && S.mis.c === 0;
-      const etat = ok ? '<span class="good">Ouvert</span>' : enCours ? '<span class="warn">Travaux…</span>' : lock ? `<span class="note">${esc(F.MK(L.pal))}</span>` : next ? '' : '<span class="note">Plus bas</span>';
+      const enCours = next && S.mis && S.mis.type === 'creuser' && S.mis.c === 0, liste = next && (S.file || []).some(o => o.type === 'creuser' && o.c === 0);
+      const etat = ok ? '<span class="good">Ouvert</span>' : enCours ? '<span class="warn">Travaux…</span>' : liste ? '<span class="warn">Dans la liste de Muski</span>' : lock ? `<span class="note">${esc(F.MK(L.pal))}</span>` : next ? '' : '<span class="note">Plus bas</span>';
       return `<li class="${ok ? 'ok' : next ? 'now' : 'off'}${vise === r ? ' vise' : ''}"><i>${r + 1}</i><div><div class="row"><b>${L.d} m · ${esc(L.n)}</b>${etat}</div>
         <span class="note">${ok ? '' : 'Remonte '}${fr(Math.round(F.liftMin(S, r + 1)))} objets /min</span>
-        ${next && !enCours ? (lock ? `<p class="note warn">${esc(lock)}</p>` : `<div class="row"><span class="note">Coût</span><span>${costHTML(S, cost)}</span></div>${misBtn(S, 'lift-up', `Descendre à ${L.d} m`, dur, F.has(S, cost) ? '' : 'off')}`) : ''}</div></li>`;
+        ${next && !enCours && !liste ? (lock ? `<p class="note warn">${esc(lock)}</p>` : `<div class="row"><span class="note">Coût</span><span>${costHTML(S, cost)}</span></div>${misBtn(S, 'lift-up', `Descendre à ${L.d} m`, dur, F.has(S, cost) ? '' : 'off')}`) : ''}</div></li>`;
     }).join('');
     return `<h2>Monte-charge</h2><div class="sub">Étage ${et} sur ${F.ROWS} · ${fr(rate)} objets /min</div>
       <p>Chaque étage ouvre une couche de roche à creuser, et le monte-charge remonte plus vite. Demande des foreuses : <b class="${demand > F.liftRate(S) * 60 ? 'bad' : 'good'}">${fr(demand)} /min</b>.</p>

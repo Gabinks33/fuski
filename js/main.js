@@ -26,6 +26,7 @@
   let dirty = true;
   const ev = (type, data) => {
     dirty = true;
+    if (type === 'file' && data.msg) { UI.toast(data.msg); UI.setSay(data.msg); }
     if (type === 'mission') { F.Sfx.play(data.mi && data.mi.type === 'creuser' ? 'dig' : 'ok'); if (data.msg) UI.setSay(data.msg); UI.idleAt = performance.now(); }
     if (type === 'chantier') F.Sfx.play('good'), UI.toast(`${data.le ? data.le[0].toUpperCase() + data.le.slice(1) : data.n} du pas de tir ${data.fin || 'terminé'} ! ${data.gain}`);
     if (type === 'arrive') { const n = F.CONQ[data.dest].n; UI.toast(`La capsule est en orbite ${F.de(n)} : à toi de la poser !`); UI.setSay(ARRIVE_SAY[data.dest] || `On est au-dessus ${F.de(n)}.`); }
@@ -54,23 +55,24 @@
   /* ---------- Actions ---------- */
   function act(a) {
     const sel = UI.sel, c = sel && sel.k === 'cell' ? F.cell(S, sel.r, sel.c) : null;
-    const [k, p1, p2] = a.split(':');
+    const [k, p1, p2] = a.split(':'), nFile = (S.file || []).length;
     switch (k) {
       case 'close': UI.sel = null; UI.drawPane(S); dirty = true; return;
-      case 'fouille': F.startMission(S, 'fouille', null); break;
-      case 'autel': F.startMission(S, 'autel', null); break;
+      case 'fouille': F.order(S, 'fouille', null); break;
+      case 'autel': F.order(S, 'autel', null); break;
       case 'autel-b': { const r = F.autelPose(S, p1); if (!r) break; const n = F.MACH[p1].n.toLowerCase(); F.Sfx.play(r.pris ? 'good' : 'ok');
         UI.setSay(!r.pris ? `Bénédiction retirée : ${n}. Elle attend une autre machine.` : `L’autel veille sur : ${n}. +5 % de vitesse.${r.retire ? ` Elle a quitté : ${F.MACH[r.retire].n.toLowerCase()}.` : ''}`); break; }
       case 'probe': return probeClick();
+      case 'defi-clics': return defiClics();
       case 'radio': { const st = F.Sfx.radio(); if (st.id) { S.radioHeard = S.radioHeard || {}; S.radioHeard[st.id] = 1; } UI.toast(st.id ? `Radio du hangar : « ${st.n} ».` : 'Radio éteinte : silence dans la base.'); UI.idleMk = 'x'; dirty = true; return; }
       case 'bete': { S.cnt = S.cnt || {}; S.cnt.bete = (S.cnt.bete || 0) + 1; F.amb.bete = null; F.Sfx.play('couic'); UI.setSay(F.BETE_SAY[Math.floor(Math.random() * F.BETE_SAY.length)]); dirty = true; return; }
       case 'shoot': F.amb.shoot = null; giveTrouv('meteorite'); dirty = true; return;
       case 'ver': giveTrouv('ver'); dirty = true; return;
-      case 'dig': if (c && F.canDig(S, c) && F.startMission(S, 'creuser', c) !== false) F.Sfx.play('dig'); break;
-      case 'sonder': if (c && F.startMission(S, 'sonder', c) !== false) F.Sfx.play('sonar'); break;
+      case 'dig': if (c && F.order(S, 'creuser', c) === true) F.Sfx.play('dig'); break;
+      case 'sonder': if (c && F.order(S, 'sonder', c) === true) F.Sfx.play('sonar'); break;
       case 'pick': UI.rec = p2; break;
-      case 'build': if (c && F.startMission(S, 'installer', c, { type: p1, rec: F.defRec(p1, UI.rec) }) !== false) F.Sfx.play('build'); break;
-      case 'degager': F.startMission(S, 'degager', null); break;
+      case 'build': if (c && F.order(S, 'installer', c, { type: p1, rec: F.defRec(p1, UI.rec) }) === true) F.Sfx.play('build'); break;
+      case 'degager': F.order(S, 'degager', null); break;
       case 'hangar': UI.hsel = null; UI.drawHangar(S); return;
       case 'hg-add': if (S.draft.length < F.MAX_PARTS) { S.draft.push(p1); UI.hsel = S.draft.length - 1; } return UI.drawHangar(S);
       case 'hg-sel': UI.hsel = UI.hsel === +p1 ? null : +p1; return UI.drawHangar(S);
@@ -109,13 +111,14 @@
           }, { land: true });
         }
         return;
-      case 'quai': F.startMission(S, 'quai', null); break;
+      case 'quai': F.order(S, 'quai', null); break;
       case 'hg-scrap': if (F.scrap(S)) UI.toast('Fusée démontée : pièces rendues au hangar.'); break;
       case 'rec': if (c && c.m && !(F.PARTS[p1] && F.partLocked(S, p1))) { if (c.m.ld) F.refund(S, F.machIn(c.m)); c.m.rec = p1; c.m.ld = 0; c.m.p = 0; } break;
-      case 'repair': if (c && c.m) F.startMission(S, 'reparer', c); break;
-      case 'lvup': if (c && c.m) F.startMission(S, 'ameliorer', c); break;
-      case 'dismantle': if (c && c.m) F.startMission(S, 'demonter', c); break;
-      case 'cancel': F.cancelMission(S); UI.setSay('D\'accord, j\'arrête. Les matériaux sont rendus.'); break;
+      case 'repair': if (c && c.m) F.order(S, 'reparer', c); break;
+      case 'lvup': if (c && c.m) F.order(S, 'ameliorer', c); break;
+      case 'dismantle': if (c && c.m) F.order(S, 'demonter', c); break;
+      case 'cancel': F.cancelMission(S); F.suivant(S, ev); UI.setSay(S.mis ? 'D\'accord, j\'arrête. Matériaux rendus. Je passe à la suite de ma liste.' : 'D\'accord, j\'arrête. Les matériaux sont rendus.'); break;
+      case 'file-x': { const o = F.retirerOrdre(S, +p1); if (o) UI.setSay('Ordre retiré de ma liste' + (o.paid ? ' : matériaux rendus.' : '.')); break; }
       case 'silo-up': if (F.upgradeSilos(S)) UI.toast(`Silos agrandis : ${fr(F.cap(S))} par ressource.`); break;
       case 'lift-up': { const r = F.liftNext(S); if (F.upgradeLift(S)) { F.Sfx.play('dig'); UI.setSay(`Je descends le monte-charge à ${F.LAYERS[r].d} m. Attention la tête en dessous.`); } break; }
       case 'ch-dep': { const n = F.chDeposit(S, p1); if (n) F.Sfx.play('ok'); break; }
@@ -165,7 +168,8 @@
         return;
       case 'goto-epave': UI.sel = { k: 'epave' }; UI.goStop(2); break;
     }
-    if (S.mis && ['fouille', 'dig', 'sonder', 'build', 'repair', 'dismantle', 'degager', 'quai', 'lvup', 'autel'].includes(k)) UI.setSay(sayFor(S.mis));
+    if ((S.file || []).length > nFile) { F.Sfx.play('ok'); UI.setSay(`${FILE_SAY[Math.floor(Math.random() * FILE_SAY.length)]} (${S.file.length} / ${F.FILE_MAX})`); }
+    else if (S.mis && ['fouille', 'dig', 'sonder', 'build', 'repair', 'dismantle', 'degager', 'quai', 'lvup', 'autel'].includes(k)) UI.setSay(sayFor(S.mis));
     dirty = true;
     UI.drawPane(S);
   }
@@ -230,6 +234,62 @@
       UI.toast(`${P.n} capté : +${n} ${F.RES[k].n.toLowerCase()}.`);
       UI.setSay(['Une sonde ! Elle larguait un petit colis. On prend.', 'Quelqu’un, là-haut, pense à nous. Ou alors c’est un hasard. On prend quand même.', 'Bien visé ! Le colis est tombé pile dans le silo.'][Math.floor(Math.random() * 3)]);
     }
+  }
+  const FILE_SAY = ['C’est noté. Je fais ça juste après.', 'Dans ma liste ! J’ai une mémoire de robot, je n’oublie rien.', 'Ajouté. Je finis ça et j’enchaîne.', 'Ça marche. Tu peux aller te faire un chocolat chaud, je m’occupe de tout.'];
+  /* ---------- Défi de clics : Muski en ×2 ----------
+     Un seul défi par mission, tiré au sort. Écran minimal (retours du 21/12) : une barre qui se remplit à chaque clic,
+     la durée du défi qui défile, un décompte 3 2 1 pour se préparer. À la fin : ses clics, en combien de secondes,
+     et son classement personnel (meilleurs rythmes, gardés dans la sauvegarde). Raté = perdu pour cette mission. */
+  F.CLIC_TOP = 10; // performances gardées par durée pour le classement
+  function defiClics() {
+    const mi = S.mis;
+    if (!mi || !F.clicPossible(S)) return;
+    const d = F.tirerDefi(mi), vir = x => x.toFixed(1).replace('.', ',');
+    dirty = true; // le tirage est gardé dans la mission (sauvegardé)
+    UI.modal(`<div class="cd-zone" id="cd-zone" role="button" aria-label="Zone de clics">
+        <b class="cd-dec" id="cd-dec">3</b><div class="cd-barre"><i id="cd-p"></i></div><span class="cd-sec" id="cd-sec">${vir(d.s)} s</span></div>`, 'cd');
+    const zone = $('cd-zone'); let n = 0, t0 = 0, fini = false, k = 3;
+    const ouvert = () => $('cd-zone') === zone;
+    const dec = setInterval(() => { // 3, 2, 1, puis c'est parti
+      if (!ouvert()) return clearInterval(dec); // fenêtre fermée pendant le décompte : le défi attend
+      k--;
+      if (k > 0) { $('cd-dec').textContent = k; F.Sfx.play('click'); return; }
+      clearInterval(dec); $('cd-dec').textContent = 'GO !'; zone.classList.add('go'); F.Sfx.play('ok');
+      t0 = performance.now(); mi.essais = 1; dirty = true; requestAnimationFrame(tick);
+    }, 800);
+    const fin = ok => {
+      if (fini) return; fini = true;
+      const sec = Math.min(d.s, (performance.now() - t0) / 1000), cps = sec > 0 ? n / sec : 0;
+      if (S.mis !== mi) { UI.modal(`<h2>Trop tard !</h2><p>Muski a fini sa mission avant toi.</p><div class="mlist"><button class="btn" type="button" data-act="m-close">D’accord</button></div>`, 'cd'); return; }
+      // classement personnel, un par durée (20 défis différents) : les meilleurs rythmes
+      const moi = { n, s: Math.round(sec * 10) / 10, cps: Math.round(cps * 100) / 100, t: Date.now() };
+      S.clicPerf = S.clicPerf && !Array.isArray(S.clicPerf) ? S.clicPerf : {};
+      const liste = S.clicPerf[d.s] = (S.clicPerf[d.s] || []).concat([moi]).sort((a, b) => b.cps - a.cps).slice(0, F.CLIC_TOP);
+      S.clicNb = (S.clicNb || 0) + 1;
+      const rang = liste.indexOf(moi) + 1;
+      const top = liste.slice(0, 5).map((p, i) => `<li${p === moi ? ' class="moi"' : ''}><b>${i + 1}</b><span>${p.n} clics en ${vir(p.s)} s</span><small>${vir(p.cps)} /s</small></li>`).join('');
+      if (ok) { mi.x2 = true; F.Sfx.play('good'); UI.setSay('Mode ×2 ! Je file.'); } else { F.Sfx.play('deny'); UI.setSay('Raté ! Pas grave, je fais ça à mon rythme.'); }
+      dirty = true;
+      UI.modal(`<div class="stamp ${ok ? 'good' : 'bad'}">${ok ? '×2' : 'PERDU'}</div>
+        <h2>${n} clic${n > 1 ? 's' : ''} en ${vir(sec)} s</h2>
+        <p class="cd-cps">${vir(cps)} clics par seconde</p>
+        <p class="cd-rang">Défi de ${d.s} s : ${rang ? (rang === 1 ? (liste.length > 1 ? 'nouveau record !' : 'premier essai, premier record !') : `${rang}<sup>e</sup> de ton classement`) : 'hors classement'}</p>
+        <ol class="cd-top">${top}</ol>
+        <div class="mlist"><button class="btn" type="button" data-act="m-close">OK</button></div>`, 'cd');
+    };
+    const tick = () => {
+      if (fini || !ouvert()) return;
+      const t = (performance.now() - t0) / 1000;
+      $('cd-sec').textContent = vir(Math.max(0, d.s - t)) + ' s';
+      if (t >= d.s) return fin(n >= d.n);
+      requestAnimationFrame(tick);
+    };
+    zone.addEventListener('pointerdown', e => {
+      e.preventDefault(); if (fini || !t0) return; // pendant le décompte, les clics ne comptent pas
+      n++; $('cd-p').style.width = Math.min(100, n / d.n * 100) + '%';
+      zone.classList.remove('tap'); void zone.offsetWidth; zone.classList.add('tap');
+      if (n >= d.n) { zone.classList.add('plein'); fin(true); } // but atteint : le défi s'arrête tout de suite (classement au rythme, clics par seconde)
+    });
   }
   const sayFor = mi => ({ ameliorer: 'Je resserre, je graisse, je règle. Elle va filer.', autel: 'Une pierre, puis une autre. Je fais ça bien : c’est pour Muski-1.', fouille: 'J\'y vais. Si je ne reviens pas, c\'est que j\'ai trouvé un truc brillant.', creuser: 'Je creuse. Ne m\'attends pas pour dîner.', sonder: 'J\'écoute la roche…', installer: 'Je monte ça. Personne ne regarde mes soudures.', reparer: 'Un coup de clé, un coup de chiffon.', demonter: 'Je démonte, et je range. Promis.', degager: 'Je pousse le sable. Beaucoup de sable.', quai: 'Un quai pour des navettes. Je fais les plans dans ma tête.' })[mi.type] || '';
 

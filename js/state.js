@@ -35,11 +35,12 @@
     });
     if (F.placeTierVeins) F.placeTierVeins(g, seed); // paliers de fusée : tirage à part, les veines du Mk I ne bougent pas
     at(0, 0).dug = true;
+    if (at(0, 1).v) at(0, 1).seen = true; // la case voisine du puits s'entend depuis l'échelle
     const silos = {};
     F.STOCK.forEach(k => { silos[k] = 0; });
     return {
       v: F.VERSION, seed, t: Date.now(), born: Date.now(), grid: g, silos, siloLv: 0, liftLv: 0, lift: 2,
-      T: F.LAYERS.map((_, i) => F.baseT(i)), mis: null, epave: F.EPAVE,
+      T: F.LAYERS.map((_, i) => F.baseT(i)), mis: null, file: [], epave: F.EPAVE,
       chantier: { i: 0, have: {}, on: false }, sdMig: 1, dynMig: 1, tablette: false, autel: null, guide: 0, guideV: 3, log: [], stats: { fouilles: 0, sondes: 0, made: {} }, intro: false,
       hangar: false, parts: {}, draft: [], rocket: null, science: 0, quai: false, mission: null, worlds: Object.fromEntries(F.CONQ_IDS.map(id => [id, { ext: [], stock: 0, nav: [], navT: 0, landed: 0 }])), tech: { done: {}, cur: null, t: 0 }, defis: { list: [], swapT: 0 },
       arche: { conv: [], got: {}, piloted: 0, fuel: 0 }, fin: null, gen: 1, legacy: null,
@@ -78,6 +79,8 @@
     (S.arche.conv || []).forEach(c => { c.left = Math.min(c.left, F.ARCHE.dest.voyage); });
     if (!S.dynMig) { S.grid.forEach(c => { if (c.m && !F.MACH[c.m.type].always && c.m.type !== 'atelier') c.m.lv = 3; }); S.dynMig = 1; }
     if (!S.sdMig) { S.grid.forEach(c => { if (c.dug && c.c > 0) F.markSurvey(S, c); }); S.sdMig = 1; } // sondage obligatoire (retours de test 1)
+    if (F.ecouteEchelle) F.ecouteEchelle(S); // veines voisines du puits visibles (correctif sondage, 21/12)
+    if (!Array.isArray(S.file)) S.file = []; // liste d'ordres de Muski (21/12)
     if (S.fin === undefined) S.fin = null;
     if (!S.gen) S.gen = 1;
     if (S.legacy === undefined) S.legacy = null;
@@ -198,8 +201,11 @@
       s.worlds = w;
     }
     if (s.arche) { s.arche.got = numMap(s.arche.got); s.arche.piloted = num(s.arche.piloted); s.arche.fuel = num(s.arche.fuel); s.arche.conv = Array.isArray(s.arche.conv) ? s.arche.conv.filter(x => x && F.PARTS[x.mod]).map(x => ({ ...x, left: num(x.left) })) : []; }
-    if (s.mis && typeof s.mis === 'object') { ['t', 'dur'].forEach(k => { s.mis[k] = num(s.mis[k]); }); if (s.mis.x && s.mis.x.type && !F.MACH[s.mis.x.type]) s.mis = null; }
+    if (s.mis && typeof s.mis === 'object') { ['t', 'dur', 'essais'].forEach(k => { s.mis[k] = num(s.mis[k]); }); s.mis.x2 = s.mis.x2 === true; if (s.mis.cd) { const c = s.mis.cd; s.mis.cd = c && typeof c === 'object' ? { s: Math.max(1, Math.min(20, Math.round(num(c.s, 5)))), n: Math.max(3, Math.floor(num(c.n, 25))) } : null; } if (s.mis.x && s.mis.x.type && !F.MACH[s.mis.x.type]) s.mis = null; }
     if (s.mis && s.mis.r != null && !(Number.isInteger(s.mis.r) && s.mis.r >= 0 && s.mis.r < F.ROWS && Number.isInteger(s.mis.c) && s.mis.c >= 0 && s.mis.c < F.COLS)) s.mis = null; // mission hors de la grille
+    { const cp = s.clicPerf, r = {}; if (cp && typeof cp === 'object' && !Array.isArray(cp)) Object.keys(cp).forEach(k => { const d = Math.floor(num(k)); if (d >= 1 && d <= 20 && Array.isArray(cp[k])) r[d] = cp[k].filter(p => p && typeof p === 'object').slice(0, 10).map(p => ({ n: Math.floor(num(p.n)), s: num(p.s), cps: num(p.cps), t: num(p.t) })); }); s.clicPerf = r; } // classement du défi ×2
+    if ('clicNb' in s) s.clicNb = Math.floor(num(s.clicNb));
+    s.file = Array.isArray(s.file) ? s.file.filter(o => o && typeof o === 'object' && F.ORDRES.includes(o.type) && (o.r == null || (Number.isInteger(o.r) && o.r >= 0 && o.r < F.ROWS && Number.isInteger(o.c) && o.c >= 0 && o.c < F.COLS)) && (o.type !== 'installer' || (o.x && F.MACH[o.x.type]))).slice(0, F.FILE_MAX).map(o => ({ type: o.type, r: o.r == null ? null : o.r, c: o.r == null ? null : o.c, x: o.x && F.MACH[o.x.type] ? { type: o.x.type, rec: typeof o.x.rec === 'string' ? o.x.rec : null } : null, paid: o.paid && typeof o.paid === 'object' ? numMap(o.paid, k => F.RES[k]) : null })) : [];
     if (!Array.isArray(s.log)) s.log = []; else s.log = s.log.slice(-300).filter(l => l && typeof l === 'object').map(l => ({ t: num(l.t), m: String(l.m || '') }));
     if (s.profil && typeof s.profil === 'object') s.profil.pseudo = String(s.profil.pseudo || '').slice(0, 20);
     return s;

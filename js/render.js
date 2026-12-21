@@ -901,6 +901,7 @@
     });
     const m = S.mis;
     if (m && m.r != null && !descend(S)) s += muski(GX + m.c * CW + CW / 2 + (m.type === 'creuser' ? -12 : 0), GY + m.r * CW + CW - 6, 0.9, m.type);
+    (S.file || []).forEach((o, i) => { if (o.r == null || o.c === 0) return; const x = GX + o.c * CW + CW - 13, y = GY + o.r * CW + 13; s += `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="9" fill="#0b0d0c" stroke="#ffb547" stroke-width="1.4" stroke-dasharray="3 2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="11" fill="#ffb547">${i + 1}</text></g>`; });
     return s + `</svg>`;
   };
 

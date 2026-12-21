@@ -175,9 +175,9 @@
     }
 
     if (S.mis) {
-      S.mis.t += dt;
-      if (S.mis.t >= S.mis.dur) { const mi = S.mis; S.mis = null; F.finishMission(S, mi, ev); }
-    }
+      S.mis.t += dt * (S.mis.x2 ? 2 : 1); // défi de clics réussi : Muski travaille 2 fois plus vite
+      if (S.mis.t >= S.mis.dur) { const mi = S.mis; S.mis = null; F.finishMission(S, mi, ev); F.suivant(S, ev); }
+    } else if (S.file && S.file.length) F.suivant(S, ev);
   };
 
   /* Rattrapage hors ligne, plafonné. Renvoie la durée réellement simulée. */
@@ -193,6 +193,8 @@
      Les cases voisines du puits s'entendent depuis l'échelle : elles sont connues dès le début. */
   F.SOND_R = 2;
   F.isSurveyed = (S, c) => c.c <= 1 || !!c.sd;
+  // les cases voisines du puits sont « sondées » d'office : leurs veines se voient dès que l'étage est ouvert
+  F.ecouteEchelle = S => { for (const o of S.grid) if (o.c === 1 && o.v && !o.seen && F.etageOuvert(S, o.r)) o.seen = true; };
   F.markSurvey = (S, c) => { for (const o of S.grid) if (Math.abs(o.r - c.r) <= F.SOND_R && Math.abs(o.c - c.c) <= F.SOND_R) o.sd = true; };
   // filet de sécurité : sans foreuse ou sans fonderie, et sans de quoi en payer une, Muski trouve toujours de la ferraille
   F.scrapBlocked = S => (F.count(S, 'foreuse') === 0 || F.count(S, 'fonderie') === 0) && S.silos.ferraille < 30 && S.silos.lfer < 20 && S.epave <= 0;
@@ -224,36 +226,39 @@
     return '';
   };
 
-  F.startMission = function (S, type, cell, x) {
+  // prepaid : matériaux déjà pris quand l'ordre est entré dans la liste de Muski
+  F.startMission = function (S, type, cell, x, prepaid) {
     if (S.mis) return false;
     x = x || null;
+    const ok = cost => !cost || prepaid || F.has(S, cost);
+    const take = cost => { if (cost && !prepaid) F.pay(S, cost); return prepaid || cost; };
     if (type === 'installer') {
       const def = F.MACH[x.type];
       if (x.type === 'atelier' && !S.hangar) return false;
       if (F.machLocked(S, x.type)) return false;
       const cost = F.costOf(S, def);
-      if (!F.has(S, cost)) return false;
-      F.pay(S, cost); x.cost = cost;
+      if (!ok(cost)) return false;
+      x.cost = take(cost);
     }
     if (type === 'creuser' && cell && cell.c === 0) { // un étage du monte-charge : les matériaux sont pris au départ
       const cost = F.LIFT_UP[cell.r];
-      if (!F.canDig(S, cell) || (cost && !F.has(S, cost))) return false;
-      if (cost) { F.pay(S, cost); x = { cost }; }
+      if (!F.canDig(S, cell) || !ok(cost)) return false;
+      if (cost || prepaid) x = { cost: take(cost) };
     }
     if (type === 'autel') {
-      if (!S.tablette || S.epave > 0 || S.autel || !F.has(S, F.AUTEL_COST)) return false;
-      F.pay(S, F.AUTEL_COST); x = { cost: F.AUTEL_COST };
+      if (!S.tablette || S.epave > 0 || S.autel || !ok(F.AUTEL_COST)) return false;
+      x = { cost: take(F.AUTEL_COST) };
     }
     if (type === 'ameliorer') {
       const cost = cell && cell.m && F.lvCost(cell.m);
-      if (!cost || !F.has(S, cost)) return false;
-      F.pay(S, cost); x = { cost };
+      if (!cost || !ok(cost)) return false;
+      x = { cost: take(cost) };
     }
     if (type === 'fouille' && S.epave <= 0 && !F.scrapBlocked(S)) return false;
     if (type === 'degager' && (S.hangar || S.chantier.i < 1)) return false;
     if (type === 'quai') {
-      if (S.quai || !S.hangar || !F.has(S, F.QUAI_COST)) return false;
-      F.pay(S, F.QUAI_COST); x = { cost: F.QUAI_COST };
+      if (S.quai || !S.hangar || !ok(F.QUAI_COST)) return false;
+      x = { cost: take(F.QUAI_COST) };
     }
     S.mis = { type, r: cell ? cell.r : null, c: cell ? cell.c : null, t: 0, dur: F.misDur(type, cell) * F.misMul(S), x };
     return true;
@@ -262,6 +267,82 @@
     if (!S.mis) return;
     if (['installer', 'quai', 'ameliorer', 'autel', 'creuser'].includes(S.mis.type) && S.mis.x) F.refund(S, S.mis.x.cost);
     S.mis = null;
+  };
+
+  /* ---------- Liste d'ordres de Muski (21/12/2026) ----------
+     Pendant une mission, on peut lui donner jusqu'à 3 ordres de plus : il les enchaîne seul, même hors ligne.
+     Muski ne va pas plus vite ; il ne perd plus de temps entre deux missions. Les matériaux d'un ordre sont pris
+     tout de suite (réservés), et rendus si l'ordre est retiré ou devient impossible. */
+  F.FILE_MAX = 3;
+  F.ORDRES = ['fouille', 'creuser', 'sonder', 'installer', 'reparer', 'demonter', 'ameliorer', 'autel', 'degager', 'quai'];
+  const memeOrdre = (o, type, cell) => o.type === type && (cell ? o.r === cell.r && o.c === cell.c : o.r == null);
+  F.enFile = (S, type, cell) => type !== 'fouille' && ((S.mis && memeOrdre(S.mis, type, cell)) || (S.file || []).some(o => memeOrdre(o, type, cell)));
+  F.fileOuverte = S => !S.mis || (S.file || []).length < F.FILE_MAX;
+  // les cases que Muski va creuser (mission en cours et liste) comptent comme déjà creusées pour préparer la suite
+  F.prevues = S => [S.mis, ...(S.file || [])].filter(o => o && o.type === 'creuser' && o.r != null).map(o => F.cell(S, o.r, o.c)).filter(c => !c.dug);
+  F.avecPrevu = (S, fn) => { const pl = F.prevues(S); pl.forEach(c => { c.dug = true; }); try { return fn(); } finally { pl.forEach(c => { c.dug = false; }); } };
+  F.peutOrdre = (S, type, cell, x) => {
+    switch (type) {
+      case 'creuser': return !!cell && F.canDig(S, cell);
+      case 'sonder': return !!cell && cell.dug && cell.c > 0;
+      case 'installer': return !!cell && !!x && !!F.MACH[x.type] && cell.dug && cell.c > 0 && !cell.m && !(S.file || []).some(o => o.type === 'installer' && o.r === cell.r && o.c === cell.c) && !(S.mis && S.mis.type === 'installer' && S.mis.r === cell.r && S.mis.c === cell.c) && !F.machLocked(S, x.type) && (x.type !== 'atelier' || S.hangar);
+      case 'reparer': case 'demonter': return !!(cell && cell.m);
+      case 'ameliorer': return !!(cell && cell.m && F.lvCost(cell.m));
+      case 'fouille': return S.epave > 0 || F.scrapBlocked(S);
+      case 'degager': return !S.hangar && S.chantier.i >= 1;
+      case 'autel': return !!S.tablette && S.epave <= 0 && !S.autel;
+      case 'quai': return !S.quai && S.hangar;
+    }
+    return false;
+  };
+  F.ordreCout = (S, type, cell, x) => type === 'installer' ? F.costOf(S, F.MACH[x.type]) : type === 'ameliorer' ? F.lvCost(cell.m) : type === 'autel' ? F.AUTEL_COST : type === 'quai' ? F.QUAI_COST : type === 'creuser' && cell.c === 0 ? F.LIFT_UP[cell.r] || null : null;
+  // Donner un ordre : tout de suite si Muski est libre, sinon dans sa liste. Renvoie false, true (commencé) ou 'file'.
+  F.order = (S, type, cell, x) => {
+    cell = cell || null; x = x || null;
+    if (!S.mis) return F.peutOrdre(S, type, cell, x) && F.startMission(S, type, cell, x);
+    S.file = S.file || [];
+    if (S.file.length >= F.FILE_MAX || F.enFile(S, type, cell)) return false;
+    if (!F.avecPrevu(S, () => F.peutOrdre(S, type, cell, x))) return false;
+    // une machine posée sur une case encore pleine attend que la case soit creusée : son coût est réservé aussi
+    const cost = F.ordreCout(S, type, cell, x);
+    if (cost && !F.has(S, cost)) return false;
+    if (cost) F.pay(S, cost);
+    S.file.push({ type, r: cell ? cell.r : null, c: cell ? cell.c : null, x: x ? { type: x.type, rec: x.rec || null } : null, paid: cost || null });
+    return 'file';
+  };
+  F.retirerOrdre = (S, i) => { const o = (S.file || [])[i]; if (!o) return null; S.file.splice(i, 1); if (o.paid) F.refund(S, o.paid); return o; };
+  F.ordreLabel = o => F.misLabel(o).replace(/^./, ch => ch.toLowerCase());
+  /* Défi de clics (21/12/2026, revu deux fois le même soir) : un seul défi par mission, tout au hasard et CACHÉ.
+     Durée tirée entre 1 et 20 s (secondes entières), rythme demandé tiré entre 5 et 13 clics par seconde (de « normal » à
+     « impossible » à la souris). Le joueur ne voit qu'une barre qui se remplit à chaque clic : ni le nombre de clics,
+     ni le temps, ni la difficulté. Tout est révélé à la fin. Réussi : la mission va 2 fois plus vite jusqu'au bout.
+     Raté : le défi est perdu pour cette mission (rien d'autre). Le tirage est gardé dans la mission. */
+  F.CLIC_CPS = [5, 13];
+  F.CLIC_DUREES = 20; // 1 à 20 s, en secondes entières : 20 défis différents, chacun avec son classement
+  F.CLIC_NIV = [ // seulement pour nommer le défi une fois fini
+    { max: 6.5, n: 'Normal', c: 'good' },
+    { max: 8.5, n: 'Difficile', c: 'warn' },
+    { max: 10.5, n: 'Très difficile', c: 'bad' },
+    { max: 99, n: 'Impossible', c: 'bad' }
+  ];
+  F.clicNiv = cps => F.CLIC_NIV.find(v => cps <= v.max);
+  F.CLIC_MARGE = 5; // secondes en plus du défi (décompte 3 2 1 compris) pour que Muski n'ait pas fini avant
+  F.tirerDefi = mi => {
+    if (mi.cd) return mi.cd;
+    const s = 1 + Math.floor(Math.random() * F.CLIC_DUREES), cps = F.CLIC_CPS[0] + Math.random() ** 2 * (F.CLIC_CPS[1] - F.CLIC_CPS[0]); // au carré : plus souvent faisable, parfois impossible
+    mi.cd = { s, n: Math.max(3, Math.ceil(cps * s)) };
+    return mi.cd;
+  };
+  // le défi est tiré dès la mission ; il n'est proposé que s'il reste le temps du décompte, du défi et une marge
+  F.clicPossible = S => !!S.mis && !S.mis.x2 && !S.mis.essais && S.mis.dur - S.mis.t >= F.tirerDefi(S.mis).s + F.CLIC_MARGE;
+  // Muski passe à l'ordre suivant ; un ordre devenu impossible est retiré (matériaux rendus) et on prévient
+  F.suivant = (S, ev) => {
+    while (!S.mis && S.file && S.file.length) {
+      const o = S.file.shift(), cell = o.r != null ? F.cell(S, o.r, o.c) : null;
+      const go = F.peutOrdre(S, o.type, cell, o.x) && F.startMission(S, o.type, cell, o.x ? { ...o.x } : null, o.paid || null);
+      if (!go) { if (o.paid) F.refund(S, o.paid); ev && ev('file', { msg: `Je saute un ordre de ma liste : ${F.ordreLabel(o)}, ce n’est plus possible.${o.paid ? ' Matériaux rendus.' : ''}` }); }
+      else ev && ev('file', { go: o });
+    }
   };
 
   F.finishMission = function (S, mi, ev) {
@@ -291,6 +372,7 @@
       case 'creuser': {
         c.dug = true;
         if (c.v) c.seen = true;
+        if (c.c === 0) F.ecouteEchelle(S); // nouvel étage : ses cases voisines du puits s'entendent
         if (c.redig || (c.v && F.VEIN[c.v].pal)) { delete c.redig; c.pop = Date.now(); } // veine de palier découverte : éclat
         msg = c.c === 0 ? (F.LAYERS[c.r].say || `Étage ${c.r + 1} ouvert : le monte-charge descend à ${F.LAYERS[c.r].d} m et remonte ${Math.round(F.liftRate(S) * 60)} objets par minute.`) : c.v ? (F.palFound && F.palFound(S, c.v)) || `Galerie creusée. Il y a ${F.VEIN[c.v].n.toLowerCase()} ici !` : 'Galerie creusée. Rien de spécial, mais de la place.';
         // débris de l'Aube dans la roche : une galerie sur deux rend un peu de ferraille
@@ -495,7 +577,7 @@
   };
 
   F.upgradeSilos = S => { const c = F.SILO_UP[S.siloLv]; if (!c || !F.has(S, c)) return false; F.pay(S, c); S.siloLv++; return true; };
-  F.upgradeLift = S => { const r = F.liftNext(S); return r > 0 && F.startMission(S, 'creuser', F.cell(S, r, 0)); }; // étage suivant (Muski y travaille)
+  F.upgradeLift = S => { const r = F.liftNext(S); return r > 0 && F.order(S, 'creuser', F.cell(S, r, 0)); }; // étage suivant (Muski y travaille)
 
   /* ---------- L'Arche (J8) ---------- */
   // Transfère l'hydrogène du silo dans les cuves de l'Arche. Renvoie la quantité versée.

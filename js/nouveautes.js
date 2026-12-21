@@ -5,6 +5,8 @@
   const UI = F.UI, esc = F.esc;
   F.NEWS = [
     { d: '2026-12-21', t: 'Le Trait de Muski : un troisième monde, Ocre. Dix niveaux avec du vent, du sable mou et de vieilles cuves à pousser.' },
+    { d: '2026-12-21', t: 'Muski a une liste d’ordres : pendant qu’il travaille, donne-lui jusqu’à 3 missions de plus. Il les enchaîne tout seul, même quand tu n’es pas là.' },
+    { d: '2026-12-21', t: 'Défi ×2 : pendant une mission, relève le défi de clics : 3, 2, 1… remplis la barre avant la fin du temps (1 à 20 secondes). Un seul essai : réussi, Muski travaille 2 fois plus vite jusqu’au bout. Et bats tes records, un classement par durée.' },
     { d: '2026-12-17', t: 'Sortie de la V1 ! Pour l’occasion, tout le monde repart d’une partie neuve.' },
     { d: '2026-12-17', t: 'Nouveau dessin en 3D. Si ton ordinateur rame, le jeu te propose la 2D.' },
     { d: '2026-12-17', t: 'Voyages plus courts : de 20 à 40 minutes selon la planète. Les navettes rapportent plus à chaque passage.' },
