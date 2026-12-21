@@ -38,6 +38,18 @@
       nom: 'La Boussole des Dunes', nomPos: { x: 760, y: 440 },
       pts: [[300, 270], [445, 235], [480, 80], [515, 235], [660, 270], [515, 305], [480, 460], [445, 305], [480, 270], [480, 175]],
       extra: [[7, 0]], cercles: [[8, 120]]
+    },
+    {
+      // un volcan : flanc gauche, cratère, flanc droit, puis la lave qui monte du sol et jaillit
+      nom: 'Le Volcan des Braises', nomPos: { x: 770, y: 200 },
+      pts: [[300, 440], [370, 330], [430, 225], [480, 250], [530, 225], [590, 330], [660, 440], [480, 440], [480, 340], [480, 110]],
+      extra: [[7, 0]], cercles: [[9, 34], [9, 58]]
+    },
+    {
+      // un flocon : les six pointes, un triangle de cristal, puis le coeur
+      nom: 'Le Flocon de Givre', nomPos: { x: 790, y: 440 },
+      pts: [[480, 90], [636, 180], [636, 360], [480, 450], [324, 360], [324, 180], [402, 225], [558, 225], [480, 360], [480, 270]],
+      extra: [[5, 0], [0, 9], [1, 7], [7, 9], [2, 9], [3, 8], [4, 9], [6, 9], [8, 6]], cercles: [[9, 30]]
     }
   ];
   const data = i => (window.TRAIT_MONDES || [])[i];
@@ -114,6 +126,15 @@
     craque: () => { for (let i = 0; i < 4; i++) noise(0.05, 700 + Math.random() * 500, 0.05, i * 0.05); },
     effondre: () => { noise(0.3, 420, 0.09); noise(0.28, 900, 0.04, 0.06); },
     vent: () => { noise(0.3, 520, 0.03); noise(0.3, 700, 0.035, 0.14); noise(0.3, 560, 0.025, 0.3); },
+    brule: () => { noise(0.3, 3200, 0.05); noise(0.28, 1500, 0.05, 0.08); tone(220, 0.4, 'sawtooth', 60, 0.03); },
+    chauffe: () => { noise(0.25, 2600, 0.03); tone(700, 0.2, 'sine', 900, 0.02); },
+    fondu: () => { noise(0.3, 1100, 0.04); tone(420, 0.35, 'sine', 120, 0.04); },
+    geyser: () => { noise(0.3, 900, 0.05); noise(0.3, 1500, 0.045, 0.12); noise(0.3, 1100, 0.035, 0.28); tone(90, 0.4, 'sine', 180, 0.05); },
+    neige: () => { noise(0.16, 1400, 0.08); noise(0.12, 500, 0.07); },
+    decroche: () => { tone(1900, 0.08, 'triangle', 900, 0.05); noise(0.12, 4200, 0.05); },
+    brise: () => { noise(0.18, 5200, 0.06); [2400, 3100, 1850].forEach((f, i) => tone(f, 0.16, 'sine', f * 0.8, 0.03, i * 0.04)); },
+    plouf: () => { noise(0.3, 700, 0.09); noise(0.3, 1600, 0.04, 0.07); tone(320, 0.22, 'sine', 90, 0.05); },
+    cendre: () => { tone(150, 0.2, 'triangle', 60, 0.08); noise(0.15, 600, 0.06); },
     refus: () => tone(160, 0.08, 'square', null, 0.025)
   };
 
@@ -129,7 +150,7 @@
   if (BEAU) {
     document.documentElement.classList.add('beau');
     cv.width = W * K; cv.height = H * K; ctx.scale(K, K);
-    Promise.all(['r-garock-loin', 'r-opaline-loin', 'r-ocre-loin', 'colosse', 'garock', 'opaline', 'roc'].map(n => { const i = new Image(); i.src = '../../art/' + n + '.webp'; return i.decode().then(() => { ART[n] = i; }).catch(() => {}); }))
+    Promise.all(['r-garock-loin', 'r-opaline-loin', 'r-ocre-loin', 'r-brasier-loin', 'r-givre-loin', 'colosse', 'garock', 'opaline', 'roc'].map(n => { const i = new Image(); i.src = '../../art/' + n + '.webp'; return i.decode().then(() => { ART[n] = i; }).catch(() => {}); }))
       .then(() => { for (const k in FONDS_CARTE) delete FONDS_CARTE[k]; if (jeu) jeu.fond = fondNiveau(jeu.n, jeu.L, mondeOf(jeu.n)); });
   }
   const feuille = () => { const c = document.createElement('canvas'); c.width = W * K; c.height = H * K; const g = c.getContext('2d'); if (K !== 1) g.scale(K, K); return [c, g]; };
@@ -138,7 +159,7 @@
     const astre = (n, x, y, r, a) => { if (!ART[n]) return; g.globalAlpha = a; g.drawImage(ART[n], x - r * 1.12, y - r * 1.12, r * 2.24, r * 2.24); };
     g.save();
     if (i === 1) astre('garock', W * 0.8, H * 0.24, 92, fort * 1.2); else if (i === 2) { astre('colosse', W * 0.2, H * 0.2, 70, fort * 1.2); astre('garock', W * 0.86, H * 0.14, 20, fort * 1.2); } else { astre('colosse', W * 0.84, H * 0.2, 62, fort * 1.2); astre('opaline', W * 0.16, H * 0.15, 17, fort * 1.2); }
-    const r = ART[['r-garock-loin', 'r-opaline-loin', 'r-ocre-loin'][i] || 'r-garock-loin']; if (r) { g.globalAlpha = fort; g.drawImage(r, 0, 0, 1350, 300, -60, H * 0.5, 1215, 270); }
+    const r = ART[['r-garock-loin', 'r-opaline-loin', 'r-ocre-loin', 'r-brasier-loin', 'r-givre-loin'][i] || 'r-garock-loin']; if (r) { g.globalAlpha = fort; g.drawImage(r, 0, 0, 1350, 300, -60, H * 0.5, 1215, 270); }
     g.restore();
     const v = g.createRadialGradient(W / 2, H * 0.46, H * 0.4, W / 2, H / 2, W * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,8,8,.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
@@ -264,11 +285,37 @@
       }
       trembler(g, p, true, '#e9f7ff', 3, R, 2);
     }
+    // glace (Givre) : Muski y glisse. Bleu glacier, un liseré de neige et des reflets en biais
+    for (const p of L.glace || []) {
+      const ys = p.map(q => q[1]), xs = p.map(q => q[0]), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs), q = g.createLinearGradient(0, y0, 0, y1);
+      q.addColorStop(0, 'rgba(150,222,255,.78)'); q.addColorStop(1, 'rgba(38,98,158,.62)');
+      g.save(); g.fillStyle = q; chemin(g, p); g.fill(); g.clip(); g.lineCap = 'round';
+      for (let x = x0 - 60; x < x1 + 60; x += 58) {
+        const y = y0 + 14 + R() * Math.max(10, y1 - y0 - 40), l = 14 + R() * 22;
+        g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, y + l); g.lineTo(x + l * 0.7, y); g.stroke();
+        g.lineWidth = 1.4; g.beginPath(); g.moveTo(x + 10, y + l); g.lineTo(x + 10 + l * 0.45, y + l * 0.35); g.stroke();
+      }
+      g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 11; g.lineJoin = 'round'; chemin(g, p); g.stroke();
+      g.restore();
+      trembler(g, p, true, '#dcf5ff', 3, R, 2);
+    }
     // sable mou (Ocre) : freine Muski. Jaune pâle, en pointillé de grains, sans hachures : ce n'est pas de la roche
     for (const p of L.sable || []) {
       g.fillStyle = 'rgba(247,221,150,0.30)'; chemin(g, p); g.fill();
       grains(g, p, R, 0.055);
       trembler(g, p, true, '#ffe9ae', 2, R, 1, 2);
+    }
+    // plaque de soufre (Brasier) : accélère Muski. Jaune citron vif, avec des chevrons (rien à voir avec le sable pâle d'Ocre)
+    for (const p of L.soufre || []) {
+      g.fillStyle = 'rgba(232,240,60,0.55)'; chemin(g, p); g.fill();
+      trembler(g, p, true, '#f4ff6a', 3, R, 2);
+      const m = p.length / 2, haut = p.slice(0, m), bas = p.slice(m).reverse();     // aller par le haut, retour par le bas
+      const sp = subdivise(haut, false, 26);
+      for (let k = 1; k < sp.length - 1; k++) {
+        const [x, y] = sp[k], a = Math.atan2(sp[k + 1][1] - sp[k - 1][1], sp[k + 1][0] - sp[k - 1][0]), e = (bas[0][1] - haut[0][1]) / 2;
+        g.save(); g.translate(x, y + e); g.rotate(a); g.strokeStyle = '#4a4a08'; g.lineWidth = 2.4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(-3, -4); g.lineTo(3, 0); g.lineTo(-3, 4); g.stroke(); g.restore();
+      }
     }
     return c;
   }
@@ -352,10 +399,10 @@
     $('bilan').classList.add('cache');
     $('surtitre').textContent = 'NIVEAU ' + n + (n % 10 === 0 ? ' · ÉPREUVE' : '') + ' · ' + M.nom.toUpperCase();
     $('titre').textContent = L.nom;
-    msg(L.indice);
     hudKey = '';
     if (!sansBanniere) banniere(n, L.nom);
     refresh();
+    msg(L.indice);   // après refresh : les boutons d'encre changent la place qui reste
   }
 
   function banniere(n, nom) {
@@ -366,7 +413,10 @@
     SND.ecrit();
   }
 
-  function msg(t) { $('msg').textContent = t; }
+  function msg(t) {   // dans une petite fenêtre, une longue consigne se resserre au lieu d'être coupée
+    const m = $('msg'); m.textContent = t; m.style.fontSize = '';
+    for (let f = 12; f >= 9 && m.scrollHeight > m.clientHeight + 1; f -= 0.5) m.style.fontSize = f + 'px';
+  }
   const starHtml = (a, b, c) => [a, b, c].map(v => `<span class="${v ? 'on' : 'off'}">★</span>`).join('');
   function refresh() {
     if (!jeu) return;
@@ -391,7 +441,7 @@
     const P = jeu.P, plusieurs = P.encres.length > 1;
     $('encres').classList.toggle('cache', !plusieurs);
     if (!plusieurs) return;
-    for (const b of document.querySelectorAll('#encres button')) b.classList.toggle('actif', b.dataset.e === P.encre);
+    for (const b of document.querySelectorAll('#encres button')) { b.classList.toggle('actif', b.dataset.e === P.encre); b.classList.toggle('cache', !P.encres.includes(b.dataset.e)); }
     const r = P.ressortsRestants();
     $('nbRessort').textContent = r === Infinity ? '×1,5' : '×1,5 · ' + Math.max(0, r) + ' restant' + (r > 1 ? 's' : '');
   }
@@ -404,8 +454,8 @@
     const P = jeu.P, L = jeu.L, nb = (L.balises || []).length;
     for (const e of P.events) {
       switch (e.type) {
-        case 'lacher': jeu.bloque = false; jeu.trail.length = 0; SND.lacher(); msg(L.inkAvant === 0 ? 'Muski tombe… dessine vite !' : 'Muski tombe… Tu peux encore dessiner pour le rattraper.'); break;
-        case 'retour': jeu.bloque = false; jeu.trail.length = 0; msg('Muski est de retour dans la trappe. Tes traits sont gardés : corrige-les, puis lâche-le.'); break;
+        case 'lacher': jeu.bloque = false; jeu.cause = null; jeu.trail.length = 0; SND.lacher(); msg(L.inkAvant === 0 ? 'Muski tombe… dessine vite !' : 'Muski tombe… Tu peux encore dessiner pour le rattraper.'); break;
+        case 'retour': jeu.bloque = false; jeu.trail.length = 0; msg((jeu.cause || 'Muski est de retour dans la trappe.') + ' Tes traits sont gardés : corrige-les, puis lâche-le.'); break;
         case 'choc': {
           const v = e.data, m = P.muski;
           SND.choc(v);
@@ -424,7 +474,7 @@
         }
         case 'fermee': SND.fermee(); msg('La balise de l\'Aube est éteinte : allume d\'abord toutes les petites balises, pendant le même lâcher.'); break;
         case 'perdu': {
-          SND.perdu(); msg('Muski est tombé… il revient.');
+          SND.perdu(); msg(jeu.cause || 'Muski est tombé… il revient.');
           const j = jeu;   // relance automatique, les traits restent
           setTimeout(() => { if (jeu === j && j.P.phase === 'lost') { j.P.retry(); handleEvents(); refresh(); } }, 900);
           break;
@@ -435,11 +485,22 @@
           msg(P.phase === 'draw' && L.inkAvant === 0 ? 'Ici, la craie ne marche qu\'une fois Muski lâché (Espace).' : 'Plus de craie ! Gomme un trait (avant le lâcher) ou recommence.');
           break;
         case 'plusRessort': SND.refus(); msg('Plus de trait ressort permis sur ce niveau : utilise la craie blanche (touche 1).'); break;
-        case 'clang': SND.clang(e.data); jeu.shake = Math.max(jeu.shake, Math.min(5, e.data / 120)); poussiere(P.muski.x + 14, P.muski.y, 8, '#ffd9a0', 90); break;
-        case 'cale': SND.cale(); jeu.shake = Math.max(jeu.shake, 5); poussiere((e.data.x0 + e.data.x1) / 2, e.data.y, 24, '#ffe3a8', 130); msg('La cuve bouche le trou : Muski peut passer !'); break;
-        case 'craque': { SND.craque(); const q = centre(L.effondre[e.data]); poussiere(q[0], q[1], 10, '#ffe3a8', 60); break; }
-        case 'effondre': { SND.effondre(); const q = L.effondre[e.data], a = q[0], b = q[1]; for (let k = 0; k <= 10; k++) poussiere(a[0] + (b[0] - a[0]) * k / 10, a[1] + 8, 5, '#ffe3a8', 90); break; }
-        case 'rayon': msg('Le rayon de l\'Œil a renvoyé Muski… passe quand il est éteint.'); break;
+        case 'clang': if (L.glace) SND.neige(); else SND.clang(e.data); jeu.shake = Math.max(jeu.shake, Math.min(5, e.data / 120)); poussiere(P.muski.x + 14, P.muski.y, 8, L.glace ? '#ffffff' : '#ffd9a0', 90); break;
+        case 'cale': SND.cale(); jeu.shake = Math.max(jeu.shake, 5); poussiere((e.data.x0 + e.data.x1) / 2, e.data.y, 24, L.glace ? '#ffffff' : '#ffe3a8', 130); msg((L.glace ? 'La boule de neige' : 'La cuve') + ' bouche le trou : Muski peut passer !'); break;
+        case 'craque': { SND.craque(); const q = centre(L.effondre[e.data]); poussiere(q[0], q[1], 10, L.fine ? '#e6f8ff' : '#ffe3a8', 60); break; }
+        case 'effondre': { SND.effondre(); const q = L.effondre[e.data], a = q[0], b = q[1]; for (let k = 0; k <= 10; k++) poussiere(a[0] + (b[0] - a[0]) * k / 10, a[1] + 8, 5, L.fine ? '#e6f8ff' : '#ffe3a8', 90); break; }
+        case 'rayon': jeu.cause = 'Le rayon de l\'Œil a renvoyé Muski : passe quand il est éteint.'; break;
+        case 'brule': SND.brule(); jeu.cause = 'Muski a touché la lave !'; poussiere(P.muski.x, P.muski.y + 8, 30, '#ff8a3d', 170); poussiere(P.muski.x, P.muski.y, 14, '#ffd166', 120); break;
+        case 'cendre': SND.cendre(); jeu.cause = 'Une pierre brûlante a frappé Muski : un trait au-dessus de lui les arrête.'; jeu.shake = Math.max(jeu.shake, 6); poussiere(e.data.x, e.data.y, 18, '#c9b8b0', 130); break;
+        case 'decroche': { SND.decroche(); const c = L.stalactites[e.data]; poussiere(c.x, c.y - c.l, 8, '#e6f8ff', 60); break; }
+        case 'stalactite': SND.brise(); jeu.cause = 'Une stalactite est tombée sur Muski : passe plus vite dessous.'; jeu.shake = Math.max(jeu.shake, 6); poussiere(e.data.x, e.data.y, 22, '#e6f8ff', 150); break;
+        case 'brise': SND.brise(); poussiere(e.data.x, e.data.y, 18, '#e6f8ff', 130); break;
+        case 'chauffe': SND.chauffe(); msg('La craie de la zone chaude se met à fondre !'); break;
+        case 'fondu': {
+          SND.fondu();
+          for (const s of P.strokes) if (s.encre !== 'refractaire') s.pts.forEach((q, i) => { if (i % 4 === 0 && P.zoneChaude(q.x, q.y) === e.data) poussiere(q.x, q.y, 2, '#ff9a55', 40); });
+          break;
+        }
         case 'gagne': win(e.data); break;
       }
     }
@@ -555,7 +616,7 @@
       const now = performance.now();
       if (now - jeu.lastChalk > 45) { SND.craie(); jeu.lastChalk = now; }
     }
-    if (jeu.cur.blocked && !jeu.cur.warned) { jeu.cur.warned = true; SND.refus(); if (jeu.cur.why === 'obstacle') msg('Le trait s\'arrête : on ne dessine ni dans la roche, ni sur la rouille (zone violette), ni sur Muski.'); }
+    if (jeu.cur.blocked && !jeu.cur.warned) { jeu.cur.warned = true; SND.refus(); if (jeu.cur.why === 'obstacle') msg('Le trait s\'arrête : on ne dessine ni dans la roche, ni sur la rouille (zone violette)' + (jeu.L.lave || jeu.L.montee ? ', ni dans la lave' : '') + ', ni sur Muski.'); }
   });
   const endStroke = () => { if (!jeu || !jeu.cur) return; jeu.P.end(jeu.cur); jeu.cur = null; refresh(); };
   cv.addEventListener('pointerup', endStroke);
@@ -587,8 +648,8 @@
       return;
     }
     if (e.code === 'Space') { e.preventDefault(); ac(); release(); }
-    else if (k === '1' || k === '&') choisirEncre('normale');
-    else if (k === '2' || k === 'é') choisirEncre('ressort');
+    else if (k === '1' || k === '&') choisirEncre(jeu.P.encres[0]);
+    else if (k === '2' || k === 'é') choisirEncre(jeu.P.encres[1]);
     else if (k === 'm') retry();
     else if (k === 'z') undo();
     else if (k === 'r') resetLevel();
@@ -685,9 +746,42 @@
       ctx.strokeStyle = craie(col); ctx.lineWidth = PH.inkR * 2; ctx.stroke();
       ctx.globalAlpha = 0.55; ctx.strokeStyle = craie('#ffffff'); ctx.lineWidth = PH.inkR * 0.9; ctx.stroke(); ctx.globalAlpha = 1;
     };
-    const COUL = { normale: '#eef3ff', ressort: '#ff8fcf' };
-    for (const s of P.strokes) { trace(s.pts, COUL[s.encre] || COUL.normale); if (s.encre === 'ressort') ressortMarques(s.pts); }
-    if (jeu.cur && jeu.cur.pts.length > 1) trace(jeu.cur.pts, jeu.cur.blocked ? '#ff9a8a' : jeu.cur.encre === 'ressort' ? '#ffb3de' : '#ffffff');
+    const COUL = { normale: '#eef3ff', ressort: '#ff8fcf', refractaire: '#8fa6b4', glace: '#6cc6ff' };
+    for (const s of P.strokes) {
+      if (jeu.L.chaud && s.encre !== 'refractaire') { traitChaud(s, trace, COUL); continue; } trace(s.pts, COUL[s.encre] || COUL.normale); if (s.encre === 'ressort') ressortMarques(s.pts); if (s.encre === 'refractaire') refractaireMarques(s.pts); if (s.encre === 'glace') glaceMarques(s.pts); }
+    if (jeu.cur && jeu.cur.pts.length > 1) trace(jeu.cur.pts, jeu.cur.blocked ? '#ff9a8a' : jeu.cur.encre === 'ressort' ? '#ffb3de' : jeu.cur.encre === 'refractaire' ? '#b4c8d4' : jeu.cur.encre === 'glace' ? '#a6deff' : '#ffffff');
+  }
+  // Brasier : la craie en zone chaude. Elle rougit pendant qu'elle fond, puis disparaît (elle revient au lâcher suivant)
+  function traitChaud(s, trace, COUL) {
+    const P = jeu.P, zone = p => P.zoneChaude(p.x, p.y);
+    for (let i = 0; i < s.pts.length - 1;) {
+      const k = zone(s.pts[i]); let j = i + 1;
+      while (j < s.pts.length - 1 && zone(s.pts[j]) === k) j++;
+      const bout = s.pts.slice(i, j + 1); i = j;
+      if (k >= 0 && P.chFondu[k]) continue;
+      const c = COUL[s.encre] || COUL.normale;
+      trace(bout, c);
+      if (k < 0 || P.chT[k] == null) continue;
+      const u = Math.min(1, (P.t - P.chT[k]) / jeu.L.chaud[k].fonte);
+      ctx.save(); ctx.globalAlpha = 0.25 + 0.7 * u; ctx.strokeStyle = u > 0.6 ? '#ff5a24' : '#ff9a45'; ctx.lineWidth = PH.inkR * 2 * (1 - 0.35 * u); ctx.shadowColor = '#ff6a2a'; ctx.shadowBlur = 12 * u;
+      ctx.beginPath(); bout.forEach((p, q) => (q ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.lineWidth = 3;                                            // des gouttes qui s'allongent
+      for (let q = 3; q < bout.length; q += 7) { ctx.beginPath(); ctx.moveTo(bout[q].x, bout[q].y); ctx.lineTo(bout[q].x, bout[q].y + 4 + u * (8 + q % 5 * 3)); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
+  // craie réfractaire : deux lignes sombres et des joints, comme une rangée de briques
+  function refractaireMarques(pts) {
+    ctx.strokeStyle = 'rgba(28,38,46,.85)'; ctx.lineWidth = 1.8;
+    for (let i = 2; i < pts.length - 1; i += 3) {
+      const a = pts[i - 1], b = pts[i + 1], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, nx = -(b.y - a.y) / d * 4.5, ny = (b.x - a.x) / d * 4.5, p = pts[i];
+      ctx.beginPath(); ctx.moveTo(p.x - nx, p.y - ny); ctx.lineTo(p.x + nx, p.y + ny); ctx.stroke();
+    }
+  }
+  // craie de glace : des petits éclats de givre en biais
+  function glaceMarques(pts) {
+    ctx.strokeStyle = 'rgba(240,252,255,.95)'; ctx.lineWidth = 1.6;
+    for (let i = 2; i < pts.length - 1; i += 3) { const p = pts[i], k = i % 2 ? 1 : -1; ctx.beginPath(); ctx.moveTo(p.x - 3, p.y + 4 * k); ctx.lineTo(p.x + 3, p.y - 4 * k); ctx.stroke(); }
   }
   // petites spires sur un trait ressort, pour le reconnaître même sans la couleur
   function ressortMarques(pts) {
@@ -805,13 +899,14 @@
     for (const w of jeu.vents) {
       const v = w.v, z = v.zone, X = v.k ? v.vx : v.ax, Y = v.k ? v.vy : v.ay, n = Math.hypot(X, Y) || 1;
       const f = TraitMoteur.facteurVent(v, t), bientot = v.mode && v.mode !== 'fixe' && !(v.mode === 'rafales' && f) && TraitMoteur.facteurVent(v, t + 0.5) !== f;
-      if (P.phase === 'run' && w.avant !== null && f !== w.avant && f) SND.vent();
+      if (P.phase === 'run' && w.avant !== null && f !== w.avant && f) (v.geyser ? SND.geyser : SND.vent)();
       w.avant = P.phase === 'run' ? f : null;
       w.k += (f - w.k) * Math.min(1, dt * 9);
       const force = Math.abs(w.k), ux = X / n * Math.sign(w.k || 1), uy = Y / n * Math.sign(w.k || 1);
       ctx.save(); ctx.beginPath(); ctx.rect(z[0], z[1], z[2] - z[0], z[3] - z[1]); ctx.clip();
-      ctx.fillStyle = `rgba(255,226,160,${0.02 + 0.05 * force})`; ctx.fillRect(z[0], z[1], z[2] - z[0], z[3] - z[1]);
-      ctx.strokeStyle = '#ffe9bd'; ctx.lineCap = 'round'; ctx.lineWidth = 1.8;
+      ctx.fillStyle = `rgba(${v.geyser ? '200,240,255' : '255,226,160'},${0.02 + (v.geyser ? 0.12 : 0.05) * force})`; ctx.fillRect(z[0], z[1], z[2] - z[0], z[3] - z[1]);
+      if (v.geyser) bouillon(z, now, force, bientot);
+      ctx.strokeStyle = v.geyser ? '#d9f4ff' : '#ffe9bd'; ctx.lineCap = 'round'; ctx.lineWidth = 1.8;
       for (const q of w.grains) {
         const d = (330 * force + (bientot ? 25 : 4)) * q.v * dt;
         q.x += ux * d; q.y += uy * d;
@@ -827,30 +922,110 @@
       const ax = (z[0] + z[2]) / 2, ay = Math.max(z[1], 0) + 34;
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(Y, X) + (f < 0 ? Math.PI : 0));
       ctx.globalAlpha = bientot ? 0.45 + 0.45 * Math.sin(now / 50) : f ? 0.9 : 0.28;
-      ctx.strokeStyle = craie('#ffe9bd'); ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = craie(v.geyser ? '#d9f4ff' : '#ffe9bd'); ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(20, 0); ctx.moveTo(9, -9); ctx.lineTo(21, 0); ctx.lineTo(9, 9); ctx.stroke(); ctx.restore();
     }
   }
+  // Le pied d'un geyser : il bouillonne quand il va jaillir, puis crache son écume
+  function bouillon(z, now, force, bientot) {
+    const w = z[2] - z[0], k = Math.max(force, bientot ? 0.7 : 0.18);
+    for (let i = 0; i < 16; i++) {
+      const u = (now / 700 + i * 0.37) % 1, x = z[0] + w * ((i * 0.618) % 1), h = 14 + 70 * k * u;
+      ctx.fillStyle = `rgba(225,247,255,${(1 - u) * 0.75 * k})`; ctx.beginPath(); ctx.arc(x + Math.sin(now / 200 + i) * 4, z[3] - 34 - h, 3 + 7 * k * (1 - u), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // ----- Brasier : la lave, les zones chaudes, la pluie de cendres -----
+  function surfaceLave(x0, x1, y, bas, now, alpha) {
+    const v = x => y + Math.sin(x / 26 + now / 420) * 2.2 + Math.sin(x / 11 - now / 300) * 1.2;
+    ctx.save(); ctx.globalAlpha = alpha;
+    const q = ctx.createLinearGradient(0, y, 0, Math.max(bas, y + 40)); q.addColorStop(0, '#ff9a3c'); q.addColorStop(0.22, '#f0531f'); q.addColorStop(1, '#8e1d0c');
+    ctx.fillStyle = q; ctx.beginPath(); ctx.moveTo(x0, bas); for (let x = x0; x < x1; x += 8) ctx.lineTo(x, v(x)); ctx.lineTo(x1, v(x1)); ctx.lineTo(x1, bas); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = craie('#ffe08a'); ctx.lineWidth = 3.5; ctx.shadowColor = '#ff7a2a'; ctx.shadowBlur = BEAU ? 14 : 0;
+    ctx.beginPath(); for (let x = x0; x < x1; x += 8) (x === x0 ? ctx.moveTo(x, v(x)) : ctx.lineTo(x, v(x))); ctx.lineTo(x1, v(x1)); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(255,215,120,.8)';                                              // des bulles qui crèvent
+    for (let i = 0; i < (x1 - x0) / 55; i++) { const u = (now / 1600 + i * 0.41) % 1, x = x0 + 10 + ((i * 97 + Math.floor(now / 1600 + i * 0.41) * 53) % Math.max(1, x1 - x0 - 20)); if (y + 22 < H) { ctx.globalAlpha = 1 - u; ctx.beginPath(); ctx.arc(x, y + 18 * (1 - u) + 2, 1.5 + 3 * u, 0, Math.PI * 2); ctx.fill(); } }
+    ctx.restore();
+  }
+  function dessinLave(now) {
+    for (const p of jeu.L.lave) { const xs = p.map(q => q[0]), ys = p.map(q => q[1]); surfaceLave(Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys), now, 0.95); }
+  }
+  // La lave qui monte : elle recouvre les traits ; une ligne pointillée montre jusqu'où elle ira
+  function dessinMontee(now) {
+    const { L, P } = jeu, M = L.montee, y = TraitMoteur.hauteurLave(M, P.phase === 'draw' ? 0 : P.t);
+    ctx.save(); ctx.globalAlpha = 0.5; ctx.setLineDash([10, 12]); ctx.strokeStyle = craie('#ff9a55'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(20, M.y1); ctx.lineTo(W - 20, M.y1); ctx.stroke(); ctx.setLineDash([]);
+    if (P.phase === 'draw') for (const x of [W * 0.32, W * 0.7]) {                       // des flèches : elle va monter
+      const d = (now / 30) % 24; ctx.globalAlpha = 0.75; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x - 9, y - 14 - d); ctx.lineTo(x, y - 24 - d); ctx.lineTo(x + 9, y - 14 - d); ctx.stroke();
+    }
+    ctx.restore();
+    surfaceLave(0, W, y, H, now, 0.82);
+    trembleRoches(y);
+  }
+  // la roche dépasse devant la lave : on redessine son contour, pour qu'elle reste lisible
+  function trembleRoches(y) {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, y, W, H - y); ctx.clip(); ctx.globalAlpha = 0.55; ctx.strokeStyle = craie('#e9b3a2'); ctx.lineWidth = 2.5;
+    for (const p of jeu.L.terrain) { chemin(ctx, p); ctx.stroke(); }
+    ctx.restore();
+  }
+  // Zone chaude : un voile rouge et l'air qui ondule ; elle s'embrase quand la craie se met à fondre
+  function dessinChaud(now) {
+    const P = jeu.P;
+    jeu.L.chaud.forEach(({ zone: z }, i) => {
+      const vif = P.chT[i] != null && !P.chFondu[i] ? 1 : 0;
+      ctx.save(); ctx.fillStyle = `rgba(255,92,36,${0.09 + 0.09 * vif + 0.02 * Math.sin(now / 400)})`; ctx.fillRect(z[0], z[1], z[2] - z[0], z[3] - z[1]);
+      ctx.beginPath(); ctx.rect(z[0], z[1], z[2] - z[0], z[3] - z[1]); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,170,110,.22)'; ctx.lineWidth = 2;
+      for (let x = z[0] + 22; x < z[2]; x += 44) { ctx.beginPath(); for (let y = z[1]; y <= z[3]; y += 14) { const q = x + Math.sin(y / 28 + now / 260 + x) * 5; y === z[1] ? ctx.moveTo(q, y) : ctx.lineTo(q, y); } ctx.stroke(); }
+      ctx.setLineDash([12, 8]); ctx.strokeStyle = craie('#ff9a55'); ctx.lineWidth = 3; ctx.strokeRect(z[0] + 1, z[1] - 4, z[2] - z[0] - 2, z[3] - z[1] + 8);
+      ctx.restore();
+    });
+  }
+  function dessinPluie(now) {
+    const { L, P } = jeu, t = P.phase === 'draw' ? now / 1000 : P.t, xs = L.pluie.map(c => c.x), x0 = Math.min(...xs) - 40, x1 = Math.max(...xs) + 40, y0 = L.pluie[0].y0;
+    ctx.save();
+    L.pluie.forEach((c, i) => {
+      ctx.setLineDash([3, 12]); ctx.strokeStyle = 'rgba(255,190,150,.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(c.x, c.y0); ctx.lineTo(c.x, Math.min(H, P.stops[i] + c.r)); ctx.stroke(); ctx.setLineDash([]);
+      for (const y of TraitMoteur.pierres(c, t, P.stops[i])) {
+        ctx.strokeStyle = 'rgba(255,140,70,.45)'; ctx.lineWidth = c.r; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(c.x, y - 6); ctx.lineTo(c.x, y - 26); ctx.stroke();
+        ctx.fillStyle = '#5b4640'; ctx.beginPath(); ctx.arc(c.x, y, c.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = craie('#ffb48a'); ctx.lineWidth = 2.2; ctx.stroke();
+        if (P.stops[i] - y < 9 && Math.random() < 0.5) poussiere(c.x, P.stops[i] + c.r, 3, '#d8b8a8', 70);
+      }
+    });
+    for (let x = x0; x <= x1; x += 26) { ctx.fillStyle = '#4a3c3a'; ctx.beginPath(); ctx.arc(x + Math.sin(now / 900 + x) * 3, y0 - 18 + Math.sin(x * 1.7) * 8, 20 + 7 * Math.sin(x * 0.9), 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = 'rgba(214,170,150,.16)'; ctx.beginPath(); ctx.arc(x + Math.sin(now / 900 + x) * 3 - 4, y0 - 25 + Math.sin(x * 1.7) * 8, 13, 0, Math.PI * 2); ctx.fill(); }   // le nuage de cendres
+    ctx.restore();
+  }
+
   function dessinDalles() {
     const { L, P } = jeu;
     (L.effondre || []).forEach((p, i) => {
       if (P.effParti[i]) return;
       const cede = P.effT[i] != null, R = rnd(900 + i);
       ctx.save(); if (cede) ctx.translate((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3);
-      ctx.fillStyle = 'rgba(247,221,150,0.38)'; chemin(ctx, p); ctx.fill(); grains(ctx, p, R, 0.05);
-      ctx.strokeStyle = craie('#ffe9ae'); ctx.lineWidth = 2.2; ctx.setLineDash([14, 5]); chemin(ctx, p); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = L.fine ? 'rgba(170,228,255,0.5)' : 'rgba(247,221,150,0.38)'; chemin(ctx, p); ctx.fill(); if (!L.fine) grains(ctx, p, R, 0.05);
+      ctx.strokeStyle = craie(L.fine ? '#e6f8ff' : '#ffe9ae'); ctx.lineWidth = 2.2; ctx.setLineDash([14, 5]); chemin(ctx, p); ctx.stroke(); ctx.setLineDash([]);
       // des fissures : on voit que cette dalle ne tiendra pas
       const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-      ctx.strokeStyle = cede ? '#1e1208' : '#2e1c0c'; ctx.lineWidth = cede ? 3.4 : 2.4;
+      ctx.strokeStyle = L.fine ? (cede ? '#ffffff' : '#1d4a6b') : cede ? '#1e1208' : '#2e1c0c'; ctx.lineWidth = cede ? 3.4 : 2.4;
       for (let x = x0 + 18; x < x1 - 10; x += 30 + R() * 10) { ctx.beginPath(); ctx.moveTo(x, y0 + 1); ctx.lineTo(x + 5 - R() * 10, (y0 + y1) / 2); ctx.lineTo(x + 6 - R() * 12, y1 - 1); ctx.stroke(); }
       ctx.restore();
     });
   }
   // Une épave : une vieille cuve de métal rouillé, cerclée et rivetée ; elle tourne quand elle roule
   function dessinEpaves() {
+    const neige = !!jeu.L.glace;                                                      // Givre : une boule de neige
     for (const e of jeu.P.epaves) {
       const r = e.r;
       ctx.save(); ctx.translate(e.x, e.y);
+      if (neige) {
+        const q = ctx.createRadialGradient(-r * 0.4, -r * 0.45, r * 0.1, 0, 0, r); q.addColorStop(0, '#ffffff'); q.addColorStop(0.6, '#d3e8f6'); q.addColorStop(1, '#7fa6c4');
+        ctx.fillStyle = q; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+        ctx.rotate(e.a); ctx.strokeStyle = craie('#ffffff'); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r - 1, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(70,115,155,.55)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+        for (let k = 0; k < 5; k++) { const a = k * 1.26, d = r * (0.3 + 0.13 * (k % 4)); ctx.beginPath(); ctx.arc(0, 0, d, a, a + 0.7); ctx.stroke(); }
+        ctx.restore(); continue;
+      }
       if (BEAU) { const q = ctx.createRadialGradient(-r * 0.4, -r * 0.45, r * 0.1, 0, 0, r); q.addColorStop(0, '#d9b18a'); q.addColorStop(0.5, '#96694a'); q.addColorStop(1, '#3f2a1e'); ctx.fillStyle = q; } else ctx.fillStyle = '#7d5a42';
       ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
       ctx.rotate(e.a);
@@ -861,9 +1036,48 @@
       ctx.restore();
     }
     for (const s of jeu.P.ponts) {                                                    // le trou bouché : un plancher de ferraille
-      ctx.strokeStyle = craie('#ffd9a8'); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s.ax, s.ay + 3); ctx.lineTo(s.bx, s.by + 3); ctx.stroke();
+      ctx.strokeStyle = craie(neige ? '#ffffff' : '#ffd9a8'); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s.ax, s.ay + 3); ctx.lineTo(s.bx, s.by + 3); ctx.stroke();
       ctx.lineWidth = 1.6; for (let x = s.ax + 10; x < s.bx - 6; x += 16) { ctx.beginPath(); ctx.moveTo(x, s.ay + 5); ctx.lineTo(x + 8, s.ay + 14); ctx.stroke(); }
     }
+  }
+
+  // ----- Givre : les stalactites, l'eau du dégel, la neige -----
+  function dessinStalactites(now) {
+    const { L, P } = jeu, draw = P.phase === 'draw';
+    L.stalactites.forEach((c, i) => {
+      if (!draw && P.stFini[i]) return;
+      const t = draw ? null : P.stT[i], y = t == null ? c.y : TraitMoteur.pointe(c, P.t - t), h = y - c.l, b = t == null ? 0 : (Math.random() - 0.5) * 1.5;
+      if (t == null) {                                                                // le couloir où elle tombera
+        ctx.strokeStyle = 'rgba(190,235,255,.28)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 9]); ctx.beginPath(); ctx.moveTo(c.x, c.y + 6); ctx.lineTo(c.x, P.stStops[i] || c.y + 80); ctx.stroke(); ctx.setLineDash([]);
+      }
+      const q = ctx.createLinearGradient(0, h, 0, y); q.addColorStop(0, '#5fa9d6'); q.addColorStop(1, '#f2fcff');
+      ctx.fillStyle = q; ctx.beginPath(); ctx.moveTo(c.x - 12 + b, h); ctx.lineTo(c.x - 6 + b, h + c.l * 0.45); ctx.lineTo(c.x + b, y); ctx.lineTo(c.x + 7 + b, h + c.l * 0.4); ctx.lineTo(c.x + 12 + b, h); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = craie('#ffffff'); ctx.lineWidth = 2; ctx.stroke();
+      ctx.globalAlpha = 0.5 + 0.4 * Math.sin(now / 400 + i * 2); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(c.x - 3, h + 8); ctx.lineTo(c.x - 1, h + c.l * 0.6); ctx.stroke(); ctx.globalAlpha = 1;
+    });
+  }
+  function dessinEau(now) {
+    const { L, P } = jeu, m = P.muski; let dans = false;
+    for (const e of L.eau) {
+      const [x0, y0, x1, y1] = e.zone, vague = x => y0 + Math.sin(x / 34 - now / 420) * 3 + Math.sin(x / 13 + now / 300) * 1.4;
+      if (m.x > x0 && m.x < x1 && m.y + m.r > y0 && m.y < y1) dans = true;
+      const q = ctx.createLinearGradient(0, y0, 0, y1); q.addColorStop(0, 'rgba(70,170,235,.55)'); q.addColorStop(1, 'rgba(16,60,120,.72)');
+      ctx.fillStyle = q; ctx.beginPath(); ctx.moveTo(x0, y1); for (let x = x0; x <= x1; x += 8) ctx.lineTo(x, vague(x)); ctx.lineTo(x1, y1); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = craie('#d6f3ff'); ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); for (let x = x0; x <= x1; x += 8) x === x0 ? ctx.moveTo(x, vague(x)) : ctx.lineTo(x, vague(x)); ctx.stroke();
+      const s = Math.sign(e.vx || 0);                                                 // le courant : des filets qui filent dans son sens
+      if (s) { ctx.strokeStyle = 'rgba(214,243,255,.6)'; ctx.lineWidth = 1.8;
+        for (let k = 0; k < 9; k++) {
+          const w = x1 - x0 - 50, u = ((k * 97 + now * Math.abs(e.vx) / 1000) % w + w) % w, x = s > 0 ? x0 + 15 + u : x1 - 15 - u, y = y0 + 22 + (k * 37) % Math.max(20, y1 - y0 - 34);
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 22 * s, y); ctx.moveTo(x + 16 * s, y - 4); ctx.lineTo(x + 22 * s, y); ctx.lineTo(x + 16 * s, y + 4); ctx.stroke();
+        } }
+    }
+    if (dans && !jeu.mouille && P.phase === 'run') { SND.plouf(); poussiere(m.x, m.y + 6, 22, '#cdefff', 150); }
+    jeu.mouille = dans;
+  }
+  function dessinNeige(now) {                                                         // quelques flocons, très légers
+    ctx.fillStyle = 'rgba(235,248,255,.5)'; ctx.beginPath();
+    for (let k = 0; k < 26; k++) { const v = 14 + k % 5 * 6, y = (k * 71 + now * v / 1000) % (H + 10) - 5, x = (k * 137 + Math.sin(now / 1300 + k) * 16 + W) % W, r = 1 + k % 3 * 0.6; ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); }
+    ctx.fill();
   }
 
   function dessinNiveau(now, dt) {
@@ -874,6 +1088,10 @@
     if (L.nuit) dessinNuit(now);
     if (L.rayon) dessinRayon(now);
     if (L.vents) dessinVents(now, dt);
+    if (L.chaud) dessinChaud(now);
+    if (L.lave) dessinLave(now);
+    if ((mondeOf(jeu.n) || {}).neige) dessinNeige(now);
+    if (L.stalactites) dessinStalactites(now);
     if (L.effondre) dessinDalles();
     if (L.epaves) dessinEpaves();
     dessinBalises(now);
@@ -881,7 +1099,10 @@
     dessinBut(now);
     dessinTrappe(L.drop, P.phase !== 'draw');
     dessinTraits();
+    if (L.pluie) dessinPluie(now);
+    if (L.montee) dessinMontee(now);
     dessinMuski(dt);
+    if (L.eau) dessinEau(now);
     dessinEclatVictoire(dt);
     dessinParticules();
     ctx.restore();

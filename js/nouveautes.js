@@ -4,6 +4,8 @@
 (function (F) {
   const UI = F.UI, esc = F.esc;
   F.NEWS = [
+    { d: '2026-12-21', t: 'Le Trait de Muski : un cinquième monde, Givre. Dix niveaux qui glissent, avec des stalactites, de l’eau et une craie de glace.' },
+    { d: '2026-12-21', t: 'Le Trait de Muski : un quatrième monde, Brasier. Dix niveaux avec de la lave, des geysers et une craie qui résiste à la chaleur.' },
     { d: '2026-12-21', t: 'Le Trait de Muski : un troisième monde, Ocre. Dix niveaux avec du vent, du sable mou et de vieilles cuves à pousser.' },
     { d: '2026-12-21', t: 'Muski a une liste d’ordres : pendant qu’il travaille, donne-lui jusqu’à 3 missions de plus. Il les enchaîne tout seul, même quand tu n’es pas là.' },
     { d: '2026-12-21', t: 'Défi ×2 : pendant une mission, relève le défi de clics : 3, 2, 1… remplis la barre avant la fin du temps (1 à 20 secondes). Un seul essai : réussi, Muski travaille 2 fois plus vite jusqu’au bout. Et bats tes records, un classement par durée.' },

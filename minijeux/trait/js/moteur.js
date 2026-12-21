@@ -29,6 +29,8 @@
     encre: { mu: 0.6, e: 0 },
     cristal: { mu: 0.15, e: 0.75 },   // décor d'Opaline : rebondit au lieu de freiner
     sable: { mu: 0.9, e: 0, frein: 3.2 }, // sable mou d'Ocre : Muski s'y enfonce, il perd vite sa vitesse
+    glace: { mu: 0, e: 0 },            // glace de Givre (décor et encre) : Muski glisse sans rouler, il garde toute sa vitesse
+    soufre: { mu: 0.9, e: 0, elan: 1500 }, // plaque de soufre de Brasier : elle pousse Muski dans le sens où il roule
     ressort: { mu: 0.3, e: 0.92 }     // encre ressort : plus Muski arrive vite, plus il repart haut. (Un élan minimum,
                                       // essayé après le test du monde 2, a été retiré : un petit ressort sous la trappe
                                       // devenait un canon qui finissait les niveaux en une seule droite.)
@@ -36,7 +38,9 @@
   // Les encres : matière et coût par point de trait (×1,5 pour le ressort)
   const ENCRES = {
     normale: { mat: 'encre', cout: 1 },
-    ressort: { mat: 'ressort', cout: 1.5 }
+    ressort: { mat: 'ressort', cout: 1.5 },
+    glace: { mat: 'glace', cout: 1 },        // Givre : Muski y glisse sans frottement
+    refractaire: { mat: 'encre', cout: 2 }   // Brasier : comme la craie, mais ne fond pas dans les zones chaudes
   };
 
   const cross = (ax, ay, bx, by) => ax * by - ay * bx;
@@ -129,6 +133,20 @@
     return false;
   }
 
+  // La lave qui monte (Brasier) : { y0, y1, v, delai } ; hauteur de la surface au temps t du lâcher
+  function hauteurLave(M, t) { return Math.max(M.y1, M.y0 - M.v * Math.max(0, t - (M.delai || 0))); }
+  // La pluie de cendres (Brasier) : des pierres tombent en colonnes, à rythme fixe depuis le lâcher.
+  // { x, y0, v, periode, t0, r } ; stop = hauteur où la première roche ou le premier trait l'arrête. Renvoie les hauteurs des pierres en vol.
+  function pierres(c, t, stop) {
+    const out = [];
+    for (let y = c.y0 + c.v * ((((t - (c.t0 || 0)) % c.periode) + c.periode) % c.periode); y < stop; y += c.v * c.periode) out.push(y);
+    return out;
+  }
+
+  // Une stalactite (Givre) : { x, y, l, zone, delai } ; y = la pointe, l = la longueur. Elle se décroche « delai » s après que
+  // Muski est passé à moins de « zone » px de son aplomb (et plus bas qu'elle). Hauteur de la pointe, dt s après ce passage :
+  function pointe(c, dt) { const u = Math.max(0, dt - (c.delai == null ? 0.12 : c.delai)); return c.y + 0.5 * 1100 * u * u; }
+
   // Un pas de physique pour Muski. Renvoie le plus gros choc (variation de vitesse, px/s).
   // ext : force en plus (vent d'Ocre), en px/s². m.touche : segments du sable qui s'effondre touchés à ce pas.
   function stepMuski(m, segs, g, ext) {
@@ -137,8 +155,9 @@
     m.vy += (g || PH.g) * dt;
     if (ext) { m.vx += ext.ax * dt; m.vy += ext.ay * dt; }
     const cs = [];
-    let frein = 0;
+    let frein = 0, elan = 0;
     if (m.touche) m.touche.length = 0;
+    if (m.chauds) m.chauds.length = 0;
     for (let i = 0; i < segs.length; i++) {
       const s = segs[i], rr = m.r + s.r;
       if (m.x + rr < (s.ax < s.bx ? s.ax : s.bx) || m.x - rr > (s.ax > s.bx ? s.ax : s.bx) ||
@@ -147,7 +166,9 @@
       const dx = m.x - q.x, dy = m.y - q.y, d = Math.hypot(dx, dy);
       if (d < rr + 1.5) {
         if (s.mat.frein && s.mat.frein > frein) frein = s.mat.frein;
+        if (s.mat.elan) elan = s.mat.elan;
         if (s.eff != null && m.touche) m.touche.push(s.eff);
+        if (s.ch != null && m.chauds) m.chauds.push(s.ch);
       }
       if (d < rr && d > 1e-6) {
         const nx = dx / d, ny = dy / d;
@@ -182,6 +203,7 @@
     }
     m.w *= 0.9995;
     if (frein) { const k = Math.exp(-frein * dt); m.vx *= k; m.vy *= k; m.w *= k; }
+    if (elan) { const v = Math.hypot(m.vx, m.vy); if (v > 30 && v < 1000) { const k = 1 + elan * dt / v; m.vx *= k; m.vy *= k; m.w *= k; } }
     m.x += m.vx * dt; m.y += m.vy * dt; m.a += m.w * dt;
     return impact;
   }
@@ -196,8 +218,10 @@
       for (const p of level.terrain) this.terrain.push(...polySegs(p, 'roche'));
       for (const p of level.cristal || []) this.terrain.push(...polySegs(p, 'cristal'));
       for (const p of level.sable || []) this.terrain.push(...polySegs(p, 'sable'));
+      for (const p of level.glace || []) this.terrain.push(...polySegs(p, 'glace'));
+      for (const p of level.soufre || []) this.terrain.push(...polySegs(p, 'soufre'));
       // sable qui s'effondre (Ocre) : une dalle disparaît peu après le passage de Muski
-      (level.effondre || []).forEach((p, i) => this.terrain.push(...polySegs(p, 'roche').map(s => Object.assign(s, { eff: i }))));
+      (level.effondre || []).forEach((p, i) => this.terrain.push(...polySegs(p, level.fine ? 'glace' : 'roche').map(s => Object.assign(s, { eff: i }))));   // fine : glace fine de Givre
       this.g = level.g || PH.g;               // gravité du niveau (Opaline : plus faible)
       this.encres = level.encres || ['normale'];
       this.encre = this.encres[0];            // encre choisie pour le prochain trait
@@ -219,7 +243,13 @@
     placeMuski() {
       const p = this.L.drop;
       this.muski = makeMuski(p.x, p.y);
-      this.muski.touche = [];
+      this.muski.touche = []; this.muski.chauds = [];
+      // Brasier : à chaque lâcher, la craie fondue revient (les traits restent) et la lave redescend
+      this.chT = (this.L.chaud || []).map(() => null);
+      this.chFondu = (this.L.chaud || []).map(() => false);
+      // Givre : à chaque lâcher, les stalactites sont raccrochées
+      this.stT = (this.L.stalactites || []).map(() => null);      // moment où Muski est passé dessous
+      this.stFini = (this.L.stalactites || []).map(() => false);  // brisée
       // Ocre : à chaque lâcher, les dalles de sable sont reconstruites et les épaves remises en place
       this.effT = (this.L.effondre || []).map(() => null);
       this.effParti = (this.L.effondre || []).map(() => false);
@@ -239,14 +269,36 @@
       const parti = this.effParti || [];
       const terrain = parti.some(Boolean) ? this.terrain.filter(s => s.eff == null || !parti[s.eff]) : this.terrain;
       this.segs = terrain.concat(this.ponts || [], ...this.strokes.map(s => s.segs));
+      if ((this.chFondu || []).some(Boolean)) this.segs = this.segs.filter(s => s.ch == null || !this.chFondu[s.ch]);
+      // pluie de cendres : où chaque colonne de pierres s'arrête (première roche ou premier trait dessous)
+      const arret = c => {
+        let y = PH.H + 40;
+        for (const s of this.segs) {
+          const a = Math.min(s.ax, s.bx), b = Math.max(s.ax, s.bx);
+          if (b < c.x - c.r * 0.7 || a > c.x + c.r * 0.7) continue;
+          const u = s.bx === s.ax ? 0 : Math.max(0, Math.min(1, (c.x - s.ax) / (s.bx - s.ax)));
+          const h = (s.bx === s.ax ? Math.min(s.ay, s.by) : s.ay + (s.by - s.ay) * u) - s.r - c.r;
+          if (h >= c.y0 && h < y) y = h;
+        }
+        return y;
+      };
+      this.stops = (this.L.pluie || []).map(arret);
+      this.stStops = (this.L.stalactites || []).map(c => arret({ x: c.x, y0: c.y, r: 4 }) + 4);
     }
 
     // Le vent qui souffle sur Muski maintenant (somme des zones où il se trouve)
     vent() {
       const L = this.L, m = this.muski;
-      if (!L.vents) return null;
+      if (!L.vents && !L.eau) return null;
       let ax = 0, ay = 0;
-      for (const v of L.vents) {
+      // eau du dégel : { zone, vx, k } ; elle porte Muski (il remonte et flotte) et le courant l'emmène
+      for (const e of L.eau || []) {
+        const z = e.zone;
+        if (m.x < z[0] || m.x > z[2] || m.y > z[3] + m.r) continue;
+        const f = Math.max(0, Math.min(1, (m.y + m.r - z[1]) / (2 * m.r)));
+        if (f) { const k = e.k || 1.6; ax += f * k * ((e.vx || 0) - m.vx); ay += f * (-this.g * 1.9 - k * m.vy); }
+      }
+      for (const v of L.vents || []) {
         const z = v.zone;
         if (m.x < z[0] || m.x > z[2] || m.y < z[1] || m.y > z[3]) continue;
         const f = facteurVent(v, this.t);
@@ -256,6 +308,13 @@
         else { ax += v.ax * f; ay += v.ay * f; }
       }
       return ax || ay ? { ax, ay } : null;
+    }
+
+    // Muski touche-t-il la lave ? (le bas de la boule, un peu à l'intérieur : effleurer la surface ne compte pas)
+    brule() {
+      const L = this.L, m = this.muski, y = m.y + m.r * 0.6;
+      if (L.montee && y > hauteurLave(L.montee, this.t)) return true;
+      return (L.lave || []).some(p => insidePoly(m.x, y, p) || insidePoly(m.x, m.y, p));
     }
 
     emit(type, data) { this.events.push({ type, data }); }
@@ -274,6 +333,12 @@
       for (const poly of L.cristal || []) if (insidePoly(x, y, poly)) return false;
       for (const poly of L.rouille || []) if (insidePoly(x, y, poly)) return false;
       for (const poly of L.sable || []) if (insidePoly(x, y, poly)) return false;
+      for (const poly of L.soufre || []) if (insidePoly(x, y, poly)) return false;
+      for (const poly of L.glace || []) if (insidePoly(x, y, poly)) return false;
+      for (const e of L.eau || []) if (x > e.zone[0] && x < e.zone[2] && y > e.zone[1] - r && y < e.zone[3]) return false;
+      for (const c of L.stalactites || []) if (Math.abs(x - c.x) < 16 && y < c.y + r && y > c.y - c.l) return false;
+      for (const poly of L.lave || []) if (insidePoly(x, y, poly)) return false;
+      if (L.montee && y > hauteurLave(L.montee, this.phase === 'run' ? this.t : 0) - r) return false;
       for (let i = 0; i < (L.effondre || []).length; i++) if (!this.effParti[i] && insidePoly(x, y, L.effondre[i])) return false;
       for (const s of this.terrain) { if (s.eff != null && this.effParti[s.eff]) continue; const q = closestOnSeg(x, y, s); if (Math.hypot(x - q.x, y - q.y) < r + 1) return false; }
       const m = this.muski;
@@ -321,13 +386,21 @@
       const segs = [];
       for (let i = 1; i < cur.pts.length; i++) {
         const a = cur.pts[i - 1], b = cur.pts[i];
-        segs.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, r: PH.inkR, mat: MAT[ENCRES[cur.encre].mat] });
+        const seg = { ax: a.x, ay: a.y, bx: b.x, by: b.y, r: PH.inkR, mat: MAT[ENCRES[cur.encre].mat] };
+        if (this.L.chaud && cur.encre !== 'refractaire') { const k = this.zoneChaude((a.x + b.x) / 2, (a.y + b.y) / 2); if (k >= 0) seg.ch = k; }
+        segs.push(seg);
       }
       const s = { pts: cur.pts, segs, ink: cur.ink, avant: cur.avant, encre: cur.encre };
       this.strokes.push(s);
       this.rebuild();
       if (cur.why === 'encre') this.emit('plusEncre');
       return s;
+    }
+
+    // La zone chaude (Brasier) où se trouve un point, ou -1. { zone: [x0, y0, x1, y1], fonte } :
+    // dès que Muski touche de la craie dans la zone, toute la craie de cette zone fond en « fonte » secondes.
+    zoneChaude(x, y) {
+      return (this.L.chaud || []).findIndex(({ zone: z }) => x >= z[0] && x <= z[2] && y >= z[1] && y <= z[3]);
     }
 
     // Trace d'un coup une ligne brisée (solutions de référence, tests)
@@ -406,6 +479,13 @@
         });
         if (change) this.rebuild();
       }
+      // zones chaudes : la craie touchée par Muski fond peu après
+      if (this.chT.length) {
+        for (const i of m.chauds) if (this.chT[i] == null) { this.chT[i] = this.t; this.emit('chauffe', i); }
+        let change = false;
+        this.chT.forEach((t0, i) => { if (t0 != null && !this.chFondu[i] && this.t - t0 >= L.chaud[i].fonte) { this.chFondu[i] = true; change = true; this.emit('fondu', i); } });
+        if (change) this.rebuild();
+      }
       this.t += PH.dt;
 
       if (L.eclat && !this.eclatPris && Math.hypot(m.x - L.eclat.x, m.y - L.eclat.y) < m.r + PH.eclatR) {
@@ -424,6 +504,25 @@
         this.result = { used, fini: true, eco: used <= L.seuil, eclat: this.eclatPris, unique: this.strokes.length === 1, drops: this.drops };
         this.emit('gagne', this.result);
         return;
+      }
+      if (this.brule()) { this.phase = 'lost'; this.emit('brule'); this.emit('perdu'); return; }
+      if (L.pluie) for (let i = 0; i < L.pluie.length; i++) {
+        const c = L.pluie[i];
+        if (Math.abs(m.x - c.x) > m.r + c.r) continue;
+        const y = pierres(c, this.t, this.stops[i]).find(q => Math.hypot(m.x - c.x, m.y - q) < m.r + c.r - 3);
+        if (y != null) { this.phase = 'lost'; this.emit('cendre', { x: c.x, y }); this.emit('perdu'); return; }
+      }
+      if (L.stalactites) for (let i = 0; i < L.stalactites.length; i++) {
+        const c = L.stalactites[i];
+        if (this.stFini[i]) continue;
+        if (this.stT[i] == null) {
+          if (Math.abs(m.x - c.x) > (c.zone || 40) || m.y < c.y) continue;
+          this.stT[i] = this.t; this.emit('decroche', i); continue;
+        }
+        const y = pointe(c, this.t - this.stT[i]);
+        const q = closestOnSeg(m.x, m.y, { ax: c.x, ay: y - c.l, bx: c.x, by: y });
+        if (Math.hypot(m.x - q.x, m.y - q.y) < m.r + 4) { this.phase = 'lost'; this.emit('stalactite', { x: c.x, y }); this.emit('perdu'); return; }
+        if (y >= this.stStops[i]) { this.stFini[i] = true; this.emit('brise', { x: c.x, y: this.stStops[i] }); }
       }
       if (L.rayon && toucheRayon(L.rayon, this.t, m)) { this.phase = 'lost'; this.emit('rayon'); this.emit('perdu'); return; }
       if (m.y > PH.H + 60 || m.x < -60 || m.x > PH.W + 60) { this.phase = 'lost'; this.emit('perdu'); return; }
@@ -474,5 +573,5 @@
     return out;
   }
 
-  window.TraitMoteur = { PH, MAT, ENCRES, Partie, rejouer, closestOnSeg, insidePoly, stepMuski, makeMuski, etatRayon, facteurVent, abrite };
+  window.TraitMoteur = { PH, MAT, ENCRES, Partie, rejouer, closestOnSeg, insidePoly, stepMuski, makeMuski, etatRayon, facteurVent, abrite, hauteurLave, pierres, pointe };
 })();
