@@ -147,6 +147,23 @@
   // Muski est passé à moins de « zone » px de son aplomb (et plus bas qu'elle). Hauteur de la pointe, dt s après ce passage :
   function pointe(c, dt) { const u = Math.max(0, dt - (c.delai == null ? 0.12 : c.delai)); return c.y + 0.5 * 1100 * u * u; }
 
+  // Un astre (Colosse) : { x, y, r, R, f, brulant, trou, orb } ; r = rayon du sol, R = rayon du halo, f = force (px/s²).
+  // Dans le halo, « le bas » est vers l'astre : il remplace la gravité du niveau (passage doux sur le dernier quart du halo).
+  // orb : { x, y, ray, per, ph } : l'astre tourne autour d'un point (per < 0 : dans l'autre sens). brulant, trou : le toucher est perdu.
+  function posAstre(a, t) {
+    if (!a.orb) return { x: a.x, y: a.y, vx: 0, vy: 0 };
+    const o = a.orb, w = 2 * Math.PI / o.per, u = (o.ph || 0) + w * t;
+    return { x: o.x + Math.cos(u) * o.ray, y: o.y + Math.sin(u) * o.ray, vx: -Math.sin(u) * o.ray * w, vy: Math.cos(u) * o.ray * w };
+  }
+  // L'angle du « bas » (Colosse) : { a, periode, delai } ; 0 = vers le bas, positif = vers la droite. Il penche jusqu'à « a » degrés, puis revient.
+  function angleBas(T, t) { return T.a * Math.PI / 180 * (0.5 - 0.5 * Math.cos(2 * Math.PI * Math.max(0, t - (T.delai || 0)) / T.periode)); }
+  // Un anneau de débris (Colosse) : { x, y, ray, r, per, n, vides: [k], ph } ; n places, celles de « vides » sont libres. Positions au temps t.
+  function debris(A, t) {
+    const out = [];
+    for (let k = 0; k < A.n; k++) { if ((A.vides || []).includes(k)) continue; const u = (A.ph || 0) + 2 * Math.PI * (t / A.per + k / A.n); out.push({ x: A.x + Math.cos(u) * A.ray, y: A.y + Math.sin(u) * A.ray }); }
+    return out;
+  }
+
   // Un pas de physique pour Muski. Renvoie le plus gros choc (variation de vitesse, px/s).
   // ext : force en plus (vent d'Ocre), en px/s². m.touche : segments du sable qui s'effondre touchés à ce pas.
   function stepMuski(m, segs, g, ext) {
@@ -175,20 +192,21 @@
         const rax = -nx * m.r, ray = -ny * m.r;
         const tx = -ny, ty = nx;
         const rn = cross(rax, ray, nx, ny), rt = cross(rax, ray, tx, ty);
-        const vn0 = (m.vx - m.w * ray) * nx + (m.vy + m.w * rax) * ny;
-        cs.push({ nx, ny, tx, ty, rax, ray, pen: rr - d, mu: s.mat.mu,
+        const sx = s.vx || 0, sy = s.vy || 0;                  // un astre qui bouge entraîne Muski
+        const vn0 = (m.vx - sx - m.w * ray) * nx + (m.vy - sy + m.w * rax) * ny;
+        cs.push({ sx, sy, nx, ny, tx, ty, rax, ray, pen: rr - d, mu: s.mat.mu,
           bounce: vn0 < -60 ? -s.mat.e * vn0 : 0,
           mN: 1 / (m.invM + rn * rn * m.invI), mT: 1 / (m.invM + rt * rt * m.invI), jn: 0, jt: 0 });
       }
     }
     for (let k = 0; k < PH.iter; k++) {
       for (const c of cs) {
-        let vx = m.vx - m.w * c.ray, vy = m.vy + m.w * c.rax;
+        let vx = m.vx - c.sx - m.w * c.ray, vy = m.vy - c.sy + m.w * c.rax;
         const vn = vx * c.nx + vy * c.ny;
         const nj = Math.max(0, c.jn + (c.bounce - vn) * c.mN);
         let dj = nj - c.jn; c.jn = nj;
         m.vx += dj * c.nx * m.invM; m.vy += dj * c.ny * m.invM; m.w += cross(c.rax, c.ray, dj * c.nx, dj * c.ny) * m.invI;
-        vx = m.vx - m.w * c.ray; vy = m.vy + m.w * c.rax;
+        vx = m.vx - c.sx - m.w * c.ray; vy = m.vy - c.sy + m.w * c.rax;
         const vt = vx * c.tx + vy * c.ty, maxF = c.mu * c.jn;
         let nt = c.jt - vt * c.mT; nt = nt < -maxF ? -maxF : nt > maxF ? maxF : nt;
         dj = nt - c.jt; c.jt = nt;
@@ -222,6 +240,9 @@
       for (const p of level.soufre || []) this.terrain.push(...polySegs(p, 'soufre'));
       // sable qui s'effondre (Ocre) : une dalle disparaît peu après le passage de Muski
       (level.effondre || []).forEach((p, i) => this.terrain.push(...polySegs(p, level.fine ? 'glace' : 'roche').map(s => Object.assign(s, { eff: i }))));   // fine : glace fine de Givre
+      // astres (Colosse) : le sol d'un astre est un segment réduit à un point, avec son rayon comme épaisseur
+      (level.astres || []).forEach((a, i) => { if (a.trou) return; const p = posAstre(a, 0); this.terrain.push({ ax: p.x, ay: p.y, bx: p.x, by: p.y, r: a.r, mat: MAT.roche, as: i }); });
+      this.mobiles = this.terrain.filter(s => s.as != null && level.astres[s.as].orb);
       this.g = level.g || PH.g;               // gravité du niveau (Opaline : plus faible)
       this.encres = level.encres || ['normale'];
       this.encre = this.encres[0];            // encre choisie pour le prochain trait
@@ -255,6 +276,7 @@
       this.effParti = (this.L.effondre || []).map(() => false);
       this.epaves = (this.L.epaves || []).map(e => makeEpave(e));
       this.ponts = [];                // épaves calées dans un trou : leur flanc fait un pont plat
+      this.placeAstres(0);
       this.rebuild();
       // Balises à allumer et Éclat : ils ne comptent que pendant le lâcher qui finit le niveau ;
       // on repart de zéro à chaque lâcher
@@ -264,6 +286,8 @@
       this.phase = 'draw';            // draw | run | won | lost
       this.t = 0; this.stillT = 0; this.stuckSaid = false;
     }
+
+    placeAstres(t) { for (const s of this.mobiles) { const p = posAstre(this.L.astres[s.as], t); s.ax = s.bx = p.x; s.ay = s.by = p.y; s.vx = p.vx; s.vy = p.vy; } }
 
     rebuild() {
       const parti = this.effParti || [];
@@ -289,8 +313,19 @@
     // Le vent qui souffle sur Muski maintenant (somme des zones où il se trouve)
     vent() {
       const L = this.L, m = this.muski;
-      if (!L.vents && !L.eau) return null;
+      if (!L.vents && !L.eau && !L.astres && !L.tourne) return null;
       let ax = 0, ay = 0;
+      if (L.astres || L.tourne) {
+        let reste = 1;                                                                // ce qui reste de la gravité du niveau
+        for (const a of L.astres || []) {
+          const p = posAstre(a, this.t), dx = p.x - m.x, dy = p.y - m.y, d = Math.hypot(dx, dy);
+          if (d >= a.R || d < 1) continue;
+          const u = Math.min(1, (a.R - d) / (a.R * 0.25));
+          reste *= 1 - u; ax += dx / d * a.f * u; ay += dy / d * a.f * u;
+        }
+        const b = L.tourne ? angleBas(L.tourne, this.t) : 0;
+        ax += this.g * Math.sin(b) * reste; ay += this.g * Math.cos(b) * reste - this.g;
+      }
       // eau du dégel : { zone, vx, k } ; elle porte Muski (il remonte et flotte) et le courant l'emmène
       for (const e of L.eau || []) {
         const z = e.zone;
@@ -340,7 +375,12 @@
       for (const poly of L.lave || []) if (insidePoly(x, y, poly)) return false;
       if (L.montee && y > hauteurLave(L.montee, this.phase === 'run' ? this.t : 0) - r) return false;
       for (let i = 0; i < (L.effondre || []).length; i++) if (!this.effParti[i] && insidePoly(x, y, L.effondre[i])) return false;
-      for (const s of this.terrain) { if (s.eff != null && this.effParti[s.eff]) continue; const q = closestOnSeg(x, y, s); if (Math.hypot(x - q.x, y - q.y) < r + 1) return false; }
+      for (const a of L.astres || []) {
+        if (a.trou && Math.hypot(x - a.x, y - a.y) < a.r + r + 2) return false;
+        if (a.orb && Math.abs(Math.hypot(x - a.orb.x, y - a.orb.y) - a.orb.ray) < a.r + r + 2) return false;   // le chemin d'une lune
+      }
+      for (const A of L.debris || []) if (Math.abs(Math.hypot(x - A.x, y - A.y) - A.ray) < A.r + r + 2) return false;
+      for (const s of this.terrain) { if (s.eff != null && this.effParti[s.eff]) continue; const q = closestOnSeg(x, y, s); if (Math.hypot(x - q.x, y - q.y) < r + 1 + s.r) return false; }
       const m = this.muski;
       if (Math.hypot(x - m.x, y - m.y) < m.r + r + 2) return false;
       for (const e of this.epaves) if (Math.hypot(x - e.x, y - e.y) < e.r + r + 2) return false;
@@ -427,6 +467,7 @@
     release() {
       if (this.phase !== 'draw') return false;
       this.muski.frozen = false;
+      if (this.L.pousse) { this.muski.vx = this.L.pousse.vx; this.muski.vy = this.L.pousse.vy; }   // la trappe lance Muski
       for (const e of this.epaves) e.frozen = false;
       this.phase = 'run';
       this.drops++;
@@ -445,6 +486,7 @@
     tick() {
       if (this.phase !== 'run') return;
       const L = this.L, m = this.muski;
+      if (this.mobiles.length) this.placeAstres(this.t);
       const impact = stepMuski(m, this.segs, this.g, this.vent());
       if (impact > 160) this.emit('choc', impact);
       // épaves : elles roulent sur le décor et les traits ; Muski les pousse
@@ -524,6 +566,13 @@
         if (Math.hypot(m.x - q.x, m.y - q.y) < m.r + 4) { this.phase = 'lost'; this.emit('stalactite', { x: c.x, y }); this.emit('perdu'); return; }
         if (y >= this.stStops[i]) { this.stFini[i] = true; this.emit('brise', { x: c.x, y: this.stStops[i] }); }
       }
+      for (const a of L.astres || []) {
+        if (!a.trou && !a.brulant) continue;
+        const p = posAstre(a, this.t);
+        if (Math.hypot(m.x - p.x, m.y - p.y) < a.r + (a.trou ? 4 : m.r + 1.5)) { this.phase = 'lost'; this.emit(a.trou ? 'avale' : 'soleil', { x: p.x, y: p.y }); this.emit('perdu'); return; }
+      }
+      for (const A of L.debris || []) if (debris(A, this.t).some(q => Math.hypot(m.x - q.x, m.y - q.y) < m.r + A.r - 2)) { this.phase = 'lost'; this.emit('debris'); this.emit('perdu'); return; }
+      if (L.astres && this.t > 12 && !this.stuckSaid) { this.stuckSaid = true; this.emit('tourneRond'); }
       if (L.rayon && toucheRayon(L.rayon, this.t, m)) { this.phase = 'lost'; this.emit('rayon'); this.emit('perdu'); return; }
       if (m.y > PH.H + 60 || m.x < -60 || m.x > PH.W + 60) { this.phase = 'lost'; this.emit('perdu'); return; }
       const v = Math.hypot(m.vx, m.vy);
@@ -573,5 +622,5 @@
     return out;
   }
 
-  window.TraitMoteur = { PH, MAT, ENCRES, Partie, rejouer, closestOnSeg, insidePoly, stepMuski, makeMuski, etatRayon, facteurVent, abrite, hauteurLave, pierres, pointe };
+  window.TraitMoteur = { PH, MAT, ENCRES, Partie, rejouer, closestOnSeg, insidePoly, stepMuski, makeMuski, etatRayon, facteurVent, abrite, hauteurLave, pierres, pointe, posAstre, angleBas, debris };
 })();
