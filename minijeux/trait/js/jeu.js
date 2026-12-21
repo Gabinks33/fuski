@@ -32,6 +32,12 @@
       nom: 'L\'Œil d\'Opaline', nomPos: { x: 480, y: 470 },
       pts: [[300, 270], [380, 205], [480, 180], [580, 205], [660, 270], [580, 335], [480, 360], [380, 335], [430, 290], [480, 270]],
       extra: [[7, 0]], cercles: [[9, 36]]
+    },
+    {
+      // une rose des vents : quatre pointes, puis l'aiguille au centre
+      nom: 'La Boussole des Dunes', nomPos: { x: 760, y: 440 },
+      pts: [[300, 270], [445, 235], [480, 80], [515, 235], [660, 270], [515, 305], [480, 460], [445, 305], [480, 270], [480, 175]],
+      extra: [[7, 0]], cercles: [[8, 120]]
     }
   ];
   const data = i => (window.TRAIT_MONDES || [])[i];
@@ -103,6 +109,11 @@
     gagne: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', null, 0.05, i * 0.09)),
     etoile: i => { tone(880 * (1 + i * 0.26), 0.18, 'sine', null, 0.06); tone(1760 * (1 + i * 0.26), 0.12, 'sine', null, 0.025, 0.04); },
     perdu: () => tone(330, 0.5, 'sine', 110, 0.05),
+    clang: v => { const k = Math.min(1, v / 500); tone(310, 0.35, 'triangle', 290, 0.03 + 0.04 * k); tone(847, 0.22, 'sine', 820, 0.02 + 0.02 * k); noise(0.08, 1200, 0.03 * k); },
+    cale: () => { tone(140, 0.3, 'triangle', 70, 0.08); noise(0.25, 500, 0.05); },
+    craque: () => { for (let i = 0; i < 4; i++) noise(0.05, 700 + Math.random() * 500, 0.05, i * 0.05); },
+    effondre: () => { noise(0.3, 420, 0.09); noise(0.28, 900, 0.04, 0.06); },
+    vent: () => { noise(0.3, 520, 0.03); noise(0.3, 700, 0.035, 0.14); noise(0.3, 560, 0.025, 0.3); },
     refus: () => tone(160, 0.08, 'square', null, 0.025)
   };
 
@@ -118,7 +129,7 @@
   if (BEAU) {
     document.documentElement.classList.add('beau');
     cv.width = W * K; cv.height = H * K; ctx.scale(K, K);
-    Promise.all(['r-garock-loin', 'r-opaline-loin', 'colosse', 'garock', 'opaline', 'roc'].map(n => { const i = new Image(); i.src = '../../art/' + n + '.webp'; return i.decode().then(() => { ART[n] = i; }).catch(() => {}); }))
+    Promise.all(['r-garock-loin', 'r-opaline-loin', 'r-ocre-loin', 'colosse', 'garock', 'opaline', 'roc'].map(n => { const i = new Image(); i.src = '../../art/' + n + '.webp'; return i.decode().then(() => { ART[n] = i; }).catch(() => {}); }))
       .then(() => { for (const k in FONDS_CARTE) delete FONDS_CARTE[k]; if (jeu) jeu.fond = fondNiveau(jeu.n, jeu.L, mondeOf(jeu.n)); });
   }
   const feuille = () => { const c = document.createElement('canvas'); c.width = W * K; c.height = H * K; const g = c.getContext('2d'); if (K !== 1) g.scale(K, K); return [c, g]; };
@@ -126,8 +137,8 @@
     if (!BEAU) return;
     const astre = (n, x, y, r, a) => { if (!ART[n]) return; g.globalAlpha = a; g.drawImage(ART[n], x - r * 1.12, y - r * 1.12, r * 2.24, r * 2.24); };
     g.save();
-    if (i === 1) astre('garock', W * 0.8, H * 0.24, 92, fort * 1.2); else { astre('colosse', W * 0.84, H * 0.2, 62, fort * 1.2); astre('opaline', W * 0.16, H * 0.15, 17, fort * 1.2); }
-    const r = ART[i === 1 ? 'r-opaline-loin' : 'r-garock-loin']; if (r) { g.globalAlpha = fort; g.drawImage(r, 0, 0, 1350, 300, -60, H * 0.5, 1215, 270); }
+    if (i === 1) astre('garock', W * 0.8, H * 0.24, 92, fort * 1.2); else if (i === 2) { astre('colosse', W * 0.2, H * 0.2, 70, fort * 1.2); astre('garock', W * 0.86, H * 0.14, 20, fort * 1.2); } else { astre('colosse', W * 0.84, H * 0.2, 62, fort * 1.2); astre('opaline', W * 0.16, H * 0.15, 17, fort * 1.2); }
+    const r = ART[['r-garock-loin', 'r-opaline-loin', 'r-ocre-loin'][i] || 'r-garock-loin']; if (r) { g.globalAlpha = fort; g.drawImage(r, 0, 0, 1350, 300, -60, H * 0.5, 1215, 270); }
     g.restore();
     const v = g.createRadialGradient(W / 2, H * 0.46, H * 0.4, W / 2, H / 2, W * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,8,8,.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
@@ -253,7 +264,20 @@
       }
       trembler(g, p, true, '#e9f7ff', 3, R, 2);
     }
+    // sable mou (Ocre) : freine Muski. Jaune pâle, en pointillé de grains, sans hachures : ce n'est pas de la roche
+    for (const p of L.sable || []) {
+      g.fillStyle = 'rgba(247,221,150,0.30)'; chemin(g, p); g.fill();
+      grains(g, p, R, 0.055);
+      trembler(g, p, true, '#ffe9ae', 2, R, 1, 2);
+    }
     return c;
+  }
+
+  function grains(g, p, R, dens) {
+    const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+    g.save(); chemin(g, p); g.clip();
+    for (let i = 0; i < w * h * dens; i++) { g.fillStyle = `rgba(255,238,190,${0.25 + R() * 0.6})`; const t = 1 + R() * 1.6; g.fillRect(x0 + R() * w, y0 + R() * h, t, t); }
+    g.restore();
   }
 
   // Le fond de la carte d'un monde : l'ardoise et un ciel d'étoiles à la craie
@@ -321,7 +345,7 @@
     const M = mondeOf(n);
     jeu = {
       n, L, M, P: new Partie(L), cur: null, bloque: false, recAff: null,
-      fond: fondNiveau(n, L, M), trail: [], shake: 0, squash: 0, chocT: 0, burst: null, acc: 0, lastChalk: 0
+      fond: fondNiveau(n, L, M), trail: [], shake: 0, squash: 0, chocT: 0, burst: null, acc: 0, lastChalk: 0, vents: creeVents(L)
     };
     particules.length = 0;
     mode('niveau');
@@ -411,6 +435,10 @@
           msg(P.phase === 'draw' && L.inkAvant === 0 ? 'Ici, la craie ne marche qu\'une fois Muski lâché (Espace).' : 'Plus de craie ! Gomme un trait (avant le lâcher) ou recommence.');
           break;
         case 'plusRessort': SND.refus(); msg('Plus de trait ressort permis sur ce niveau : utilise la craie blanche (touche 1).'); break;
+        case 'clang': SND.clang(e.data); jeu.shake = Math.max(jeu.shake, Math.min(5, e.data / 120)); poussiere(P.muski.x + 14, P.muski.y, 8, '#ffd9a0', 90); break;
+        case 'cale': SND.cale(); jeu.shake = Math.max(jeu.shake, 5); poussiere((e.data.x0 + e.data.x1) / 2, e.data.y, 24, '#ffe3a8', 130); msg('La cuve bouche le trou : Muski peut passer !'); break;
+        case 'craque': { SND.craque(); const q = centre(L.effondre[e.data]); poussiere(q[0], q[1], 10, '#ffe3a8', 60); break; }
+        case 'effondre': { SND.effondre(); const q = L.effondre[e.data], a = q[0], b = q[1]; for (let k = 0; k <= 10; k++) poussiere(a[0] + (b[0] - a[0]) * k / 10, a[1] + 8, 5, '#ffe3a8', 90); break; }
         case 'rayon': msg('Le rayon de l\'Œil a renvoyé Muski… passe quand il est éteint.'); break;
         case 'gagne': win(e.data); break;
       }
@@ -762,6 +790,82 @@
     ctx.restore();
   }
 
+  // ----- Ocre : le vent, les dalles de sable, les épaves -----
+  const centre = p => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
+  // Des filets de sable en suspension, par zone de vent
+  function creeVents(L) {
+    return (L.vents || []).map((v, k) => {
+      const R = rnd(500 + k), z = v.zone, n = Math.round(Math.min(70, (z[2] - z[0]) * (z[3] - z[1]) / 3000));
+      return { v, k: v.mode === 'rafales' ? 0 : 1, avant: null, grains: Array.from({ length: n }, () => ({ x: z[0] + R() * (z[2] - z[0]), y: z[1] + R() * (z[3] - z[1]), v: 0.7 + R() * 0.6, l: 16 + R() * 26 })) };
+    });
+  }
+  // Pendant le lâcher, le vent suit le temps du moteur ; avant, il tourne en boucle pour qu'on voie son rythme (comme l'Œil)
+  function dessinVents(now, dt) {
+    const P = jeu.P, t = P.phase === 'draw' ? now / 1000 : P.t;
+    for (const w of jeu.vents) {
+      const v = w.v, z = v.zone, X = v.k ? v.vx : v.ax, Y = v.k ? v.vy : v.ay, n = Math.hypot(X, Y) || 1;
+      const f = TraitMoteur.facteurVent(v, t), bientot = v.mode && v.mode !== 'fixe' && !(v.mode === 'rafales' && f) && TraitMoteur.facteurVent(v, t + 0.5) !== f;
+      if (P.phase === 'run' && w.avant !== null && f !== w.avant && f) SND.vent();
+      w.avant = P.phase === 'run' ? f : null;
+      w.k += (f - w.k) * Math.min(1, dt * 9);
+      const force = Math.abs(w.k), ux = X / n * Math.sign(w.k || 1), uy = Y / n * Math.sign(w.k || 1);
+      ctx.save(); ctx.beginPath(); ctx.rect(z[0], z[1], z[2] - z[0], z[3] - z[1]); ctx.clip();
+      ctx.fillStyle = `rgba(255,226,160,${0.02 + 0.05 * force})`; ctx.fillRect(z[0], z[1], z[2] - z[0], z[3] - z[1]);
+      ctx.strokeStyle = '#ffe9bd'; ctx.lineCap = 'round'; ctx.lineWidth = 1.8;
+      for (const q of w.grains) {
+        const d = (330 * force + (bientot ? 25 : 4)) * q.v * dt;
+        q.x += ux * d; q.y += uy * d;
+        if (bientot && v.mode === 'rafales') q.y -= 40 * dt * q.v;                    // le sable se lève juste avant la rafale
+        if (q.x > z[2] + 20) q.x = z[0] - 10; if (q.x < z[0] - 20) q.x = z[2] + 10;
+        if (q.y > z[3] + 20) q.y = z[1] - 10; if (q.y < z[1] - 20) q.y = z[3] + 10;
+        if (v.abri && TraitMoteur.abrite(q, v, P.segs)) continue;                     // à l'abri d'un trait ou de la roche : pas de vent
+        ctx.globalAlpha = 0.16 + 0.42 * force + (bientot ? 0.25 : 0);
+        ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - ux * (2 + q.l * force), q.y - uy * (2 + q.l * force)); ctx.stroke();
+      }
+      ctx.restore();
+      // la flèche du sens, à la craie, en haut de la zone ; elle clignote quand le vent va changer
+      const ax = (z[0] + z[2]) / 2, ay = Math.max(z[1], 0) + 34;
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(Y, X) + (f < 0 ? Math.PI : 0));
+      ctx.globalAlpha = bientot ? 0.45 + 0.45 * Math.sin(now / 50) : f ? 0.9 : 0.28;
+      ctx.strokeStyle = craie('#ffe9bd'); ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(20, 0); ctx.moveTo(9, -9); ctx.lineTo(21, 0); ctx.lineTo(9, 9); ctx.stroke(); ctx.restore();
+    }
+  }
+  function dessinDalles() {
+    const { L, P } = jeu;
+    (L.effondre || []).forEach((p, i) => {
+      if (P.effParti[i]) return;
+      const cede = P.effT[i] != null, R = rnd(900 + i);
+      ctx.save(); if (cede) ctx.translate((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3);
+      ctx.fillStyle = 'rgba(247,221,150,0.38)'; chemin(ctx, p); ctx.fill(); grains(ctx, p, R, 0.05);
+      ctx.strokeStyle = craie('#ffe9ae'); ctx.lineWidth = 2.2; ctx.setLineDash([14, 5]); chemin(ctx, p); ctx.stroke(); ctx.setLineDash([]);
+      // des fissures : on voit que cette dalle ne tiendra pas
+      const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      ctx.strokeStyle = cede ? '#1e1208' : '#2e1c0c'; ctx.lineWidth = cede ? 3.4 : 2.4;
+      for (let x = x0 + 18; x < x1 - 10; x += 30 + R() * 10) { ctx.beginPath(); ctx.moveTo(x, y0 + 1); ctx.lineTo(x + 5 - R() * 10, (y0 + y1) / 2); ctx.lineTo(x + 6 - R() * 12, y1 - 1); ctx.stroke(); }
+      ctx.restore();
+    });
+  }
+  // Une épave : une vieille cuve de métal rouillé, cerclée et rivetée ; elle tourne quand elle roule
+  function dessinEpaves() {
+    for (const e of jeu.P.epaves) {
+      const r = e.r;
+      ctx.save(); ctx.translate(e.x, e.y);
+      if (BEAU) { const q = ctx.createRadialGradient(-r * 0.4, -r * 0.45, r * 0.1, 0, 0, r); q.addColorStop(0, '#d9b18a'); q.addColorStop(0.5, '#96694a'); q.addColorStop(1, '#3f2a1e'); ctx.fillStyle = q; } else ctx.fillStyle = '#7d5a42';
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.rotate(e.a);
+      ctx.strokeStyle = craie('#ffd9a8'); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r - 1, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(0, 0, r * 0.66, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-r * 0.66, 0); ctx.lineTo(r * 0.66, 0); ctx.moveTo(0, -r * 0.66); ctx.lineTo(0, r * 0.66); ctx.stroke();
+      ctx.fillStyle = '#ffe3bd'; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.4; ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.83, Math.sin(a) * r * 0.83, 2, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    for (const s of jeu.P.ponts) {                                                    // le trou bouché : un plancher de ferraille
+      ctx.strokeStyle = craie('#ffd9a8'); ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s.ax, s.ay + 3); ctx.lineTo(s.bx, s.by + 3); ctx.stroke();
+      ctx.lineWidth = 1.6; for (let x = s.ax + 10; x < s.bx - 6; x += 16) { ctx.beginPath(); ctx.moveTo(x, s.ay + 5); ctx.lineTo(x + 8, s.ay + 14); ctx.stroke(); }
+    }
+  }
+
   function dessinNiveau(now, dt) {
     const { L, P } = jeu;
     ctx.save();
@@ -769,6 +873,9 @@
     ctx.drawImage(jeu.fond, 0, 0, W, H);
     if (L.nuit) dessinNuit(now);
     if (L.rayon) dessinRayon(now);
+    if (L.vents) dessinVents(now, dt);
+    if (L.effondre) dessinDalles();
+    if (L.epaves) dessinEpaves();
     dessinBalises(now);
     dessinEclat(now);
     dessinBut(now);

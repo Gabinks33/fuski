@@ -28,6 +28,7 @@
     roche: { mu: 0.6, e: 0 },
     encre: { mu: 0.6, e: 0 },
     cristal: { mu: 0.15, e: 0.75 },   // décor d'Opaline : rebondit au lieu de freiner
+    sable: { mu: 0.9, e: 0, frein: 3.2 }, // sable mou d'Ocre : Muski s'y enfonce, il perd vite sa vitesse
     ressort: { mu: 0.3, e: 0.92 }     // encre ressort : plus Muski arrive vite, plus il repart haut. (Un élan minimum,
                                       // essayé après le test du monde 2, a été retiré : un petit ressort sous la trappe
                                       // devenait un canon qui finissait les niveaux en une seule droite.)
@@ -71,18 +72,83 @@
     return { x, y, a: 0, vx: 0, vy: 0, w: 0, r, invM: 1 / m, invI: 1 / (0.5 * m * r * r), frozen: true };
   }
 
+  // Une épave d'Ocre : un vieux réservoir rond, creux (plus léger que plein), que Muski peut pousser.
+  // { x, y, r, dens } ; dens = densité par rapport à Muski (0,25 par défaut : un réservoir vide).
+  function makeEpave(e) {
+    const b = makeMuski(e.x, e.y), k = e.dens || 0.25, m = Math.PI * e.r * e.r * k;
+    b.r = e.r; b.invM = 1 / m; b.invI = 1 / (0.5 * m * e.r * e.r);
+    return b;
+  }
+
+  // Choc entre deux disques (Muski et une épave, ou deux épaves). Renvoie la force du choc (px/s).
+  function collDisques(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), rr = a.r + b.r;
+    if (d >= rr || d < 1e-6) return 0;
+    const nx = dx / d, ny = dy / d, im = a.invM + b.invM;
+    const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+    let choc = 0;
+    if (vn < 0) {
+      const j = -(1 + (vn < -60 ? 0.15 : 0)) * vn / im;
+      a.vx -= j * nx * a.invM; a.vy -= j * ny * a.invM;
+      b.vx += j * nx * b.invM; b.vy += j * ny * b.invM;
+      choc = -vn;
+    }
+    const k = Math.max(0, rr - d - PH.slop) * 0.8 / im;
+    a.x -= nx * k * a.invM; a.y -= ny * k * a.invM;
+    b.x += nx * k * b.invM; b.y += ny * k * b.invM;
+    return choc;
+  }
+
+  // Le vent d'Ocre. { zone: [x0, y0, x1, y1], ax, ay, mode, periode, part, abri }
+  //   mode « fixe » : souffle tout le temps ; « tourne » : change de sens toutes les « periode » secondes ;
+  //   « rafales » : souffle seulement pendant la dernière part « part » de chaque période (le sable se lève juste avant).
+  //   Le temps est celui du lâcher : le trajet choisi règle le moment du passage (comme le rayon de l'Œil).
+  //   abri : la roche et la craie arrêtent ce vent (une voûte dessinée protège Muski).
+  //   Courant d'air (soufflerie) : { vx, vy, k } au lieu de { ax, ay } : Muski tend vers la vitesse (vx, vy) du courant,
+  //   avec la force k ; il monte sans s'emballer.
+  function facteurVent(v, t) {
+    if (v.mode === 'tourne') return Math.floor(t / v.periode) % 2 ? -1 : 1;
+    if (v.mode === 'rafales') { const ph = ((t % v.periode) + v.periode) % v.periode / v.periode; return ph >= 1 - v.part ? 1 : 0; }
+    return 1;
+  }
+  // Muski est-il à l'abri ? On regarde d'où vient le vent, jusqu'au bord de la zone : un trait ou de la roche coupe le vent.
+  function abrite(m, v, segs) {
+    const wx = v.k ? v.vx : v.ax, wy = v.k ? v.vy : v.ay;
+    const n = Math.hypot(wx, wy) || 1, ux = -wx / n, uy = -wy / n, z = v.zone;
+    let L = 600;
+    if (ux > 0) L = Math.min(L, (z[2] - m.x) / ux); else if (ux < 0) L = Math.min(L, (z[0] - m.x) / ux);
+    if (uy > 0) L = Math.min(L, (z[3] - m.y) / uy); else if (uy < 0) L = Math.min(L, (z[1] - m.y) / uy);
+    const bx = m.x + ux * L, by = m.y + uy * L;
+    const x0 = Math.min(m.x, bx) - 6, x1 = Math.max(m.x, bx) + 6, y0 = Math.min(m.y, by) - 6, y1 = Math.max(m.y, by) + 6;
+    for (const s of segs) {
+      if (Math.max(s.ax, s.bx) < x0 || Math.min(s.ax, s.bx) > x1 || Math.max(s.ay, s.by) < y0 || Math.min(s.ay, s.by) > y1) continue;
+      const d1 = cross(bx - m.x, by - m.y, s.ax - m.x, s.ay - m.y), d2 = cross(bx - m.x, by - m.y, s.bx - m.x, s.by - m.y);
+      const d3 = cross(s.bx - s.ax, s.by - s.ay, m.x - s.ax, m.y - s.ay), d4 = cross(s.bx - s.ax, s.by - s.ay, bx - s.ax, by - s.ay);
+      if ((d1 > 0) !== (d2 > 0) && (d3 > 0) !== (d4 > 0)) return true;
+    }
+    return false;
+  }
+
   // Un pas de physique pour Muski. Renvoie le plus gros choc (variation de vitesse, px/s).
-  function stepMuski(m, segs, g) {
+  // ext : force en plus (vent d'Ocre), en px/s². m.touche : segments du sable qui s'effondre touchés à ce pas.
+  function stepMuski(m, segs, g, ext) {
     if (m.frozen) return 0;
     const dt = PH.dt;
     m.vy += (g || PH.g) * dt;
+    if (ext) { m.vx += ext.ax * dt; m.vy += ext.ay * dt; }
     const cs = [];
+    let frein = 0;
+    if (m.touche) m.touche.length = 0;
     for (let i = 0; i < segs.length; i++) {
       const s = segs[i], rr = m.r + s.r;
       if (m.x + rr < (s.ax < s.bx ? s.ax : s.bx) || m.x - rr > (s.ax > s.bx ? s.ax : s.bx) ||
           m.y + rr < (s.ay < s.by ? s.ay : s.by) || m.y - rr > (s.ay > s.by ? s.ay : s.by)) continue;
       const q = closestOnSeg(m.x, m.y, s);
       const dx = m.x - q.x, dy = m.y - q.y, d = Math.hypot(dx, dy);
+      if (d < rr + 1.5) {
+        if (s.mat.frein && s.mat.frein > frein) frein = s.mat.frein;
+        if (s.eff != null && m.touche) m.touche.push(s.eff);
+      }
       if (d < rr && d > 1e-6) {
         const nx = dx / d, ny = dy / d;
         const rax = -nx * m.r, ray = -ny * m.r;
@@ -115,6 +181,7 @@
       impact = Math.max(impact, c.jn * m.invM);
     }
     m.w *= 0.9995;
+    if (frein) { const k = Math.exp(-frein * dt); m.vx *= k; m.vy *= k; m.w *= k; }
     m.x += m.vx * dt; m.y += m.vy * dt; m.a += m.w * dt;
     return impact;
   }
@@ -128,6 +195,9 @@
       this.terrain = [];
       for (const p of level.terrain) this.terrain.push(...polySegs(p, 'roche'));
       for (const p of level.cristal || []) this.terrain.push(...polySegs(p, 'cristal'));
+      for (const p of level.sable || []) this.terrain.push(...polySegs(p, 'sable'));
+      // sable qui s'effondre (Ocre) : une dalle disparaît peu après le passage de Muski
+      (level.effondre || []).forEach((p, i) => this.terrain.push(...polySegs(p, 'roche').map(s => Object.assign(s, { eff: i }))));
       this.g = level.g || PH.g;               // gravité du niveau (Opaline : plus faible)
       this.encres = level.encres || ['normale'];
       this.encre = this.encres[0];            // encre choisie pour le prochain trait
@@ -149,6 +219,13 @@
     placeMuski() {
       const p = this.L.drop;
       this.muski = makeMuski(p.x, p.y);
+      this.muski.touche = [];
+      // Ocre : à chaque lâcher, les dalles de sable sont reconstruites et les épaves remises en place
+      this.effT = (this.L.effondre || []).map(() => null);
+      this.effParti = (this.L.effondre || []).map(() => false);
+      this.epaves = (this.L.epaves || []).map(e => makeEpave(e));
+      this.ponts = [];                // épaves calées dans un trou : leur flanc fait un pont plat
+      this.rebuild();
       // Balises à allumer et Éclat : ils ne comptent que pendant le lâcher qui finit le niveau ;
       // on repart de zéro à chaque lâcher
       this.eclatPris = false;
@@ -159,7 +236,26 @@
     }
 
     rebuild() {
-      this.segs = this.terrain.concat(...this.strokes.map(s => s.segs));
+      const parti = this.effParti || [];
+      const terrain = parti.some(Boolean) ? this.terrain.filter(s => s.eff == null || !parti[s.eff]) : this.terrain;
+      this.segs = terrain.concat(this.ponts || [], ...this.strokes.map(s => s.segs));
+    }
+
+    // Le vent qui souffle sur Muski maintenant (somme des zones où il se trouve)
+    vent() {
+      const L = this.L, m = this.muski;
+      if (!L.vents) return null;
+      let ax = 0, ay = 0;
+      for (const v of L.vents) {
+        const z = v.zone;
+        if (m.x < z[0] || m.x > z[2] || m.y < z[1] || m.y > z[3]) continue;
+        const f = facteurVent(v, this.t);
+        if (!f) continue;
+        if (v.abri && abrite(m, v, this.segs)) continue;
+        if (v.k) { ax += v.k * (v.vx * f - m.vx); ay += v.k * (v.vy * f - m.vy); }   // courant d'air : Muski tend vers sa vitesse
+        else { ax += v.ax * f; ay += v.ay * f; }
+      }
+      return ax || ay ? { ax, ay } : null;
     }
 
     emit(type, data) { this.events.push({ type, data }); }
@@ -177,9 +273,12 @@
       for (const poly of L.terrain) if (insidePoly(x, y, poly)) return false;
       for (const poly of L.cristal || []) if (insidePoly(x, y, poly)) return false;
       for (const poly of L.rouille || []) if (insidePoly(x, y, poly)) return false;
-      for (const s of this.terrain) { const q = closestOnSeg(x, y, s); if (Math.hypot(x - q.x, y - q.y) < r + 1) return false; }
+      for (const poly of L.sable || []) if (insidePoly(x, y, poly)) return false;
+      for (let i = 0; i < (L.effondre || []).length; i++) if (!this.effParti[i] && insidePoly(x, y, L.effondre[i])) return false;
+      for (const s of this.terrain) { if (s.eff != null && this.effParti[s.eff]) continue; const q = closestOnSeg(x, y, s); if (Math.hypot(x - q.x, y - q.y) < r + 1) return false; }
       const m = this.muski;
       if (Math.hypot(x - m.x, y - m.y) < m.r + r + 2) return false;
+      for (const e of this.epaves) if (Math.hypot(x - e.x, y - e.y) < e.r + r + 2) return false;
       return true;
     }
 
@@ -255,6 +354,7 @@
     release() {
       if (this.phase !== 'draw') return false;
       this.muski.frozen = false;
+      for (const e of this.epaves) e.frozen = false;
       this.phase = 'run';
       this.drops++;
       this.t = 0; this.stillT = 0; this.stuckSaid = false;
@@ -272,8 +372,40 @@
     tick() {
       if (this.phase !== 'run') return;
       const L = this.L, m = this.muski;
-      const impact = stepMuski(m, this.segs, this.g);
+      const impact = stepMuski(m, this.segs, this.g, this.vent());
       if (impact > 160) this.emit('choc', impact);
+      // épaves : elles roulent sur le décor et les traits ; Muski les pousse
+      if (this.epaves.length) {
+        for (const e of this.epaves) stepMuski(e, this.segs, this.g);
+        for (let i = 0; i < this.epaves.length; i++) {
+          const e = this.epaves[i];
+          if (e.cale) continue;
+          const v = collDisques(m, e);
+          if (v > 160) this.emit('clang', v);
+          for (let j = i + 1; j < this.epaves.length; j++) collDisques(e, this.epaves[j]);
+        }
+        // une épave tombée au fond d'un trou s'y cale : son flanc devient un pont plat au ras du sol
+        // (trous : [{ x0, x1, y }], y = hauteur du sol). On attend que Muski ne soit pas dans le trou.
+        for (const e of this.epaves) {
+          if (e.cale) continue;
+          for (const h of L.trous || []) {
+            if (e.x < h.x0 || e.x > h.x1 || e.y < h.y + e.r - 8 || Math.hypot(e.vx, e.vy) > 90) continue;
+            if (m.x > h.x0 && m.x < h.x1 && m.y > h.y - m.r + 4) continue;   // Muski déjà dans le trou
+            e.cale = true; e.frozen = true; e.vx = e.vy = e.w = 0;
+            this.ponts.push({ ax: h.x0, ay: h.y, bx: h.x1, by: h.y, r: 0, mat: MAT.roche });
+            this.rebuild(); this.emit('cale', h);
+          }
+        }
+      }
+      // sable qui s'effondre : la dalle touchée part après un court délai
+      if (this.effT.length) {
+        for (const i of m.touche) if (this.effT[i] == null) { this.effT[i] = this.t; this.emit('craque', i); }
+        let change = false;
+        this.effT.forEach((t0, i) => {
+          if (t0 != null && !this.effParti[i] && this.t - t0 >= (this.L.effondreDelai || 0.45)) { this.effParti[i] = true; change = true; this.emit('effondre', i); }
+        });
+        if (change) this.rebuild();
+      }
       this.t += PH.dt;
 
       if (L.eclat && !this.eclatPris && Math.hypot(m.x - L.eclat.x, m.y - L.eclat.y) < m.r + PH.eclatR) {
@@ -342,5 +474,5 @@
     return out;
   }
 
-  window.TraitMoteur = { PH, MAT, ENCRES, Partie, rejouer, closestOnSeg, insidePoly, stepMuski, makeMuski, etatRayon };
+  window.TraitMoteur = { PH, MAT, ENCRES, Partie, rejouer, closestOnSeg, insidePoly, stepMuski, makeMuski, etatRayon, facteurVent, abrite };
 })();

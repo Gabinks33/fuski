@@ -4,6 +4,7 @@
 (function (F) {
   const UI = F.UI, esc = F.esc;
   F.NEWS = [
+    { d: '2026-12-21', t: 'Le Trait de Muski : un troisième monde, Ocre. Dix niveaux avec du vent, du sable mou et de vieilles cuves à pousser.' },
     { d: '2026-12-17', t: 'Sortie de la V1 ! Pour l’occasion, tout le monde repart d’une partie neuve.' },
     { d: '2026-12-17', t: 'Nouveau dessin en 3D. Si ton ordinateur rame, le jeu te propose la 2D.' },
     { d: '2026-12-17', t: 'Voyages plus courts : de 20 à 40 minutes selon la planète. Les navettes rapportent plus à chaque passage.' },
