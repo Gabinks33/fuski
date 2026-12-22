@@ -638,4 +638,15 @@ window.F.IDLE_SAY = {
   ];
   F.OBJ_HINT = 'Muski fouille quand tu n’es pas là.'; // indice des objets d’absence
   F.VITRINE = F.OBJETS.concat(F.TROUV);
+  // Hors collection : elle ne compte pas dans les 22, pour ne pas éloigner Muski doré de ceux qui ne jouent pas au Trait.
+  F.CRAIE = { id: 'craie', n: 'Craie de l’Aube', d: 'Un tout petit morceau. Il a tracé cent chemins, et il en reste.', h: 'Au bout du Trait de Muski, une fois ses cent niveaux finis.', say: 'Cent niveaux ! Regarde ce que j’ai trouvé derrière l’ardoise : une craie de l’Aube. Quelqu’un dessinait ici, bien avant nous.' };
+  F.VITRINE_TOUT = F.VITRINE.concat(F.CRAIE);
+  // les 100 niveaux du Trait de Muski sont-ils finis ? (relu au départ, au retour du mini-jeu et après un import)
+  F.traitRelire = () => { let n = 0, e3 = 0, r101 = false; try { const o = JSON.parse(localStorage.getItem('fuski-trait-v1')), v = (o && o.niv) || {}; for (let i = 1; i <= 100; i++) if (v[i] && v[i].fini) { n++; if (v[i].eco && v[i].eclat) e3++; } r101 = !!(v[101] && v[101].fini); } catch (e) { /* pas de partie */ } F.traitFini = n === 100; F.routeCraie = !!r101; F.routeMax = F.routeCraie && e3 === 100; };
+  /* La route de craie, gagnée au bout du Trait (niveau secret 101) : navettes 15 % plus rapides, en vol comme au départ, pour toujours.
+     Avec les 3 étoiles aux 100 niveaux (F.routeMax) : 25 %, et l'ami de craie change de couleur, vole et glisse sur la route. */
+  F.navVite = () => (F.routeMax ? 0.75 : F.routeCraie ? 0.85 : 1);
+  F.navT = C => C.navT * F.navVite();
+  F.navEvery = C => C.navEvery * F.navVite();
+  F.traitRelire();
 })(window.F);

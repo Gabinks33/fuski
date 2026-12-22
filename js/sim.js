@@ -158,10 +158,10 @@
       O.stock = Math.min(C.stockCap, O.stock + rate * dt * lent);
       if (S.quai) {
         O.navT += dt;
-        if (O.navT >= C.navEvery && O.stock >= 1) {
+        if (O.navT >= F.navEvery(C) && O.stock >= 1) {
           O.navT = 0;
           const n = Math.floor(Math.min(C.navLoad * (F.tk(S, 'navettes') ? 1.5 : 1), O.stock));
-          O.stock -= n; O.nav.push({ left: C.navT, n });
+          O.stock -= n; O.nav.push({ left: F.navT(C), n });
         }
       }
       for (const nv of O.nav) nv.left -= dt;

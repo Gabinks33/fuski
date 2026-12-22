@@ -372,7 +372,7 @@
       return h;
     }
     h += `<dl class="kv">${O.mk ? `<dt>Conquis en</dt><dd>${F.MK(O.mk)}</dd>` : ''}<dt>${C.skim ? "Écopes" : "Extracteurs"}</dt><dd>${O.ext.length} / ${C.extMax}${O.ext.length ? ` (${O.ext.map(e => '×' + fr(e.q, 1)).join(' ')})` : ''}</dd><dt>Production</dt><dd>${fr(rate, 1)} ${esc(R.n.toLowerCase())} /min</dd>
-      <dt>Stock sur place</dt><dd id="pn-ostock">${fr(O.stock)} / ${fr(C.stockCap)}</dd><dt>Navettes</dt><dd id="pn-onav">${navTxt(S, w.id)}</dd><dt>Une navette</dt><dd>${fr(C.navLoad * (F.tk(S, 'navettes') ? 1.5 : 1))} toutes les ${F.fmtDur(C.navEvery / F.SPEED_SHOWN)}</dd></dl>`;
+      <dt>Stock sur place</dt><dd id="pn-ostock">${fr(O.stock)} / ${fr(C.stockCap)}</dd><dt>Navettes</dt><dd id="pn-onav">${navTxt(S, w.id)}</dd><dt>Une navette</dt><dd>${fr(C.navLoad * (F.tk(S, 'navettes') ? 1.5 : 1))} toutes les ${F.fmtDur(F.navEvery(C) / F.SPEED_SHOWN)}</dd></dl>`;
     if (!S.quai) h += `<p class="note warn">Sans quai d'arrivée, la ${esc(R.n.toLowerCase())} s'entasse là-haut. Construis le quai au-dessus des silos (surface).</p>`.replace('la titane', 'le titane').replace('la soufre', 'le soufre').replace('la hydrogène', 'l’hydrogène');
     if (O.ext.length < C.extMax) h += `<p class="note">${C.skim ? 'Chaque nouvelle fusée avec une écope ajoute une écope. Plus le rase-mottes est propre, plus elle rend (×1,5 pour un rase-mottes parfait).' : 'Chaque nouvelle fusée avec un kit extracteur ajoute un extracteur. Plus la pose est douce, plus il rend (×1,5 pour une pose parfaite).'}</p>`;
     return h;
@@ -381,7 +381,7 @@
     const O = S.worlds[id], C = F.CONQ[id];
     if (!S.quai) return 'pas de quai';
     if (O.nav.length) return `${O.nav.length} en vol · arrivée dans ${F.mmss(O.nav[0].left / F.SPEED_SHOWN)}`;
-    return O.stock >= 1 ? `départ dans ${F.mmss((C.navEvery - O.navT) / F.SPEED_SHOWN)}` : 'en attente de chargement';
+    return O.stock >= 1 ? `départ dans ${F.mmss((F.navEvery(C) - O.navT) / F.SPEED_SHOWN)}` : 'en attente de chargement';
   };
   function paneQuai(S) {
     const got = F.CONQ_IDS.filter(id => S.worlds[id].landed);
@@ -604,8 +604,9 @@
   UI.vitrineHTML = S => {
     const V = S.vitrine || {}, n = F.VITRINE.filter(o => V[o.id]).length;
     const mix = []; for (let i = 0; i < Math.max(F.TROUV.length, F.OBJETS.length); i++) { if (F.TROUV[i]) mix.push(F.TROUV[i]); if (F.OBJETS[i]) mix.push(F.OBJETS[i]); }
+    mix.push(F.CRAIE);
     const card = o => { const k = V[o.id] || 0; return `<div class="vo${k ? '' : ' off'}"><svg viewBox="-12 -12 24 24" aria-hidden="true">${k ? F.OBJ_ICON[o.id] : '<text x="0" y="5" text-anchor="middle" font-size="14" fill="#4d6158" font-family="Chakra Petch, sans-serif">?</text>'}</svg><div><b>${k ? esc(o.n) : '???'}</b>${k > 1 ? ` <small>×${k}</small>` : ''}<p>${k ? esc(o.d) : esc(o.h || F.OBJ_HINT)}</p></div></div>`; };
-    return `<h2>Vitrine de Muski</h2><p class="note">${n} sur ${F.VITRINE.length}.</p><div class="vitrine">${mix.map(card).join('')}</div>`
+    return `<h2>Vitrine de Muski</h2><p class="note">${n} sur ${F.VITRINE.length}${V.craie ? ', et la craie de l’Aube' : ''}.</p><div class="vitrine">${mix.map(card).join('')}</div>`
       + `<div class="acts"><button class="btn" type="button" data-act="m-close">Fermer</button></div>`;
   };
   UI.modal = (html, cls) => { const m = $('modal'); if (m.hidden) F.Sfx.play('open'); UI.modalKind = cls || ''; m.innerHTML = `<div class="mcard${cls ? ' ' + cls : ''}" role="dialog" aria-modal="true">${html}</div>`; m.hidden = false; const b = m.querySelector('button'); if (b) b.focus(); };
@@ -613,7 +614,7 @@
   UI.objCard = (S, o, fx) => {
     const n = F.VITRINE.filter(x => (S.vitrine || {})[x.id]).length, first = (S.vitrine || {})[o.id] === 1;
     return `<div class="obj-pop"><svg class="obj-big" viewBox="-16 -16 32 32" aria-hidden="true"><circle r="15" fill="#2a2420" stroke="#ffb547" stroke-width=".8"/><g class="obj-spin">${F.OBJ_ICON[o.id] || ''}</g></svg>
-      <div><div class="sub">${first ? `Nouveau dans la vitrine · ${n} / ${F.VITRINE.length}` : 'Encore un pour la vitrine'}</div><b>${esc(o.n)}</b><p>« ${esc(o.say)} »</p>${fx ? `<p class="good">${esc(fx)}</p>` : ''}</div></div>`;
+      <div><div class="sub">${first ? `Nouveau dans la vitrine${o === F.CRAIE ? '' : ` · ${n} / ${F.VITRINE.length}`}` : 'Encore un pour la vitrine'}</div><b>${esc(o.n)}</b><p>« ${esc(o.say)} »</p>${fx ? `<p class="good">${esc(fx)}</p>` : ''}</div></div>`;
   };
   /* Détail au survol d'un débit de l'autel (data-prod = « machine:ressource ») */
   UI.prodTip = (S, id) => {
@@ -714,6 +715,7 @@
       F.autelL(S).forEach(t => act.push(`Autel : ${F.MACH[t].n.toLowerCase()} +5 %`));
       const geo = Math.round((F.geoBonus(S) - 1) * 100); if (geo) act.push(`Échangeurs géothermiques : toutes les machines +${geo} %`);
       if ((S.gen || 1) > 1) act.push(`Génération ${S.gen} : machines +${Math.round((F.genSpeed(S) - 1) * 100)} %`);
+      if (F.routeCraie) act.push(F.routeMax ? 'Route de craie, 300 étoiles : navettes 25 % plus rapides, pour toujours' : 'Route de craie : navettes 15 % plus rapides, pour toujours (25 % avec les 3 étoiles aux 100 niveaux du Trait)');
       const B = [
         ['Niveaux de machine', 'Niveau 1 : cadence ×1. Niveau 2 : ×1,5. Niveau 3 : ×2. La chaleur et l’usure suivent la cadence. Bouton « Améliorer » dans la fiche de la machine.'],
         ['Autel de Muski-1', 'Une bénédiction à la construction, puis une de plus par planète conquise. Chacune fait tourner une sorte de machine 5 % plus vite. On peut changer quand on veut.'],

@@ -177,9 +177,9 @@
   function giveTrouv(id) {
     S.vitrine = S.vitrine || {};
     if (S.vitrine[id]) return false;
-    const o = F.TROUV.find(x => x.id === id); if (!o) return false;
+    const o = id === 'craie' ? F.CRAIE : F.TROUV.find(x => x.id === id); if (!o) return false;
     S.vitrine[id] = 1;
-    F.Sfx.play('good'); UI.toast(`Nouvelle trouvaille pour la vitrine : ${o.n} (${F.VITRINE.filter(x => S.vitrine[x.id]).length} / ${F.VITRINE.length}).`);
+    F.Sfx.play('good'); UI.toast(`Nouvelle trouvaille pour la vitrine : ${o.n}${o === F.CRAIE ? '' : ` (${F.VITRINE.filter(x => S.vitrine[x.id]).length} / ${F.VITRINE.length})`}.`);
     F.log(S, `Vitrine : ${o.n}.`); dirty = true; F.save(S);
     popQ.push(o); flushPop();
     return true;
@@ -199,6 +199,8 @@
     { const n = F.autelMondes(S) - (S.benVu || 0); if (n > 0) { S.benVu = (S.benVu || 0) + n; F.Sfx.play('good'); F.log(S, `Nouvelle planète : ${n} bénédiction${n > 1 ? 's' : ''} de plus à l’autel.`); UI.benPop(S, n); F.save(S); return; } }
     if (!S.or && F.VITRINE.every(o => (S.vitrine || {})[o.id])) { S.or = 1; majOr(); F.Sfx.play('good'); F.log(S, 'Vitrine complète : Muski est devenu doré.'); UI.orPop(); F.save(S); return; }
     { const m = F.palTick && F.palTick(S); if (m) { F.log(S, m); UI.setSay(m); F.Sfx.play('good'); dirty = true; } }
+    if (F.routeCraie && !S.routeVue) { S.routeVue = 1; dirty = true; F.Sfx.play('good'); UI.toast(`Route de craie : tes navettes vont ${F.routeMax ? 25 : 15} % plus vite, pour toujours.`); if (F.routeMax) S.routeMaxVue = 1; UI.setSay('Regarde le ciel ! Et… qui c’est, celui-là ? Il me ressemble !'); F.log(S, 'La route de craie relie les mondes : navettes plus rapides. Un ami de craie se promène à la base.'); F.save(S); return; }
+    if (F.routeMax && !S.routeMaxVue) { S.routeMaxVue = 1; dirty = true; F.Sfx.play('good'); UI.toast('300 étoiles : tes navettes vont maintenant 25 % plus vite, pour toujours.'); UI.setSay('Il change de couleur ! Il vole ! Il… glisse sur la route ? Moi aussi, je veux !'); F.log(S, '300 étoiles au Trait de Muski : navettes 25 % plus rapides. L’ami de craie sait voler.'); F.save(S); return; }
     const V = S.vitrine || {}, cnt = S.cnt || {};
     const today = new Date().toISOString().slice(0, 10);
     S.jours = S.jours || []; if (!S.jours.includes(today)) { S.jours.push(today); if (S.jours.length > 30) S.jours = S.jours.slice(-30); }
@@ -213,7 +215,8 @@
       cassette: () => ['usine', 'nuit', 'atelier'].every(k => (S.radioHeard || {})[k]),
       bouchons: () => !!F.Sfx.prefs.mute,
       photo: () => !!(S.profil && S.profil.pseudo),
-      tasse: () => S.jours.length >= 7
+      tasse: () => S.jours.length >= 7,
+      craie: () => F.traitFini
     };
     for (const id in tests) if (!V[id] && tests[id]()) { giveTrouv(id); return; } // une à la fois
   }
@@ -305,6 +308,7 @@
     if (g.dataset.k === 'vitrine') return UI.modal(UI.vitrineHTML(S), 'vit');
     if (g.dataset.k === 'explore') return ouvrirConfins();
     if (g.dataset.k === 'trait') return ouvrirTrait();
+    if (g.dataset.k === 'ami') { F.Sfx.play('ok'); return UI.setSay(['Bip ? Biip ! … Il parle comme moi, mais à la craie.', 'Il ne mange rien, il ne casse rien. Il a peur de la pluie, c’est tout.', 'On fait la même taille. J’ai vérifié. Deux fois.', 'Il sort tout droit de l’ardoise. C’est toi qui as fini le trait !'][Math.floor(Math.random() * 4)]); }
     const d = g.dataset;
     UI.sel = { k: d.k, r: d.r != null ? +d.r : undefined, c: d.c != null ? +d.c : undefined, i: d.i, id: d.id };
     if (d.k === 'cell') UI.rec = 'fer';
@@ -396,7 +400,7 @@
   function ouvrirTrait() {
     if (!F.Trait || F.modePleinEcran() || !$('modal').hidden) return;
     UI.sel = null; UI.drawPane(S); F.save(S);
-    F.Trait.ouvrir({ onFin: () => { dirty = true; UI.setSay(['Une craie, une trappe, et hop.', 'J’ai encore de la craie sur les mains.', 'Dessiner, c’est presque aussi bien que creuser.'][Math.floor(Math.random() * 3)]); } });
+    F.Trait.ouvrir({ onFin: () => { F.traitRelire(); dirty = true; UI.setSay(['Une craie, une trappe, et hop.', 'J’ai encore de la craie sur les mains.', 'Dessiner, c’est presque aussi bien que creuser.'][Math.floor(Math.random() * 3)]); } });
   }
   F.ouvrirTrait = ouvrirTrait;
 

@@ -74,6 +74,11 @@ canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: 
 #banniere.anim { animation: banniere 2.1s ease forwards; }
 @keyframes banniere { 0% { opacity: 0; transform: scale(.92) rotate(-2deg); } 14% { opacity: 1; transform: scale(1) rotate(-1deg); } 72% { opacity: 1; } 100% { opacity: 0; transform: scale(1.03) rotate(-1deg); } }
 
+/* Cinématique de fin : le pupitre s'efface */
+#bPasser { position: absolute; right: 14px; bottom: 12px; z-index: 3; opacity: .8; }
+#cadre.film .barre > * { visibility: hidden; }
+#cadre.film canvas { cursor: default; }
+
 /* ----- Bilan : une fiche du jeu, avec son tampon ----- */
 #bilan { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(3, 5, 5, .6); padding: 16px; z-index: 3; }
 .fiche { background: var(--t1); border: 1px solid var(--ln2); border-radius: 10px; padding: 20px 22px; width: min(460px, 100%); box-shadow: 0 20px 50px rgba(0, 0, 0, .5); animation: tin .25s ease-out; }
@@ -133,8 +138,12 @@ canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: 
 #encres .bt.blanc { background: #eef3ff; }
 #encres .bt.rose { background: #ff8fcf; }
 #encres .bt.glace { background: linear-gradient(180deg, #e6f8ff, #6cc6ff); }
+#encres .bt.aimant { background: linear-gradient(180deg, #d8402f 0 24%, #ffd23f 24% 76%, #d8402f 76%); }
+#encres .bt.lourde { background: repeating-linear-gradient(0deg, #c98a4e 0 5px, #4a2a0e 5px 7px); }
 #encres .bt.acier { background: repeating-linear-gradient(0deg, #8fa6b4 0 5px, #2c3a44 5px 7px); }
 #encres button.cache { display: none; }
+/* quatre craies : dans une petite fenêtre, seul le nom de la craie choisie reste écrit */
+@media (max-width: 1300px) { #encres.quatre button { padding: 0 9px; } #encres.quatre button:not(.actif) span { display: none; } }
 
 /* Carte : changer de monde */
 .nav { display: flex; align-items: center; gap: 10px; }
@@ -168,3 +177,6 @@ html.beau #points button { border-radius: 50%; border-color: #55736a; }
 /* Bulles d'aide (js/jeu.js, fin) : celles de la base de Fuski */
 #bulle { position: fixed; z-index: 60; pointer-events: none; max-width: 280px; background: rgba(15, 21, 19, .96); border: 1px solid var(--ln2); border-left: 3px solid var(--am); border-radius: 6px; padding: 6px 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); font: 600 12.5px/1.35 var(--titre); letter-spacing: .3px; color: var(--ink); }
 #bulle[hidden] { display: none; }
+/* niveau secret 101 : ni étoiles ni économie, on finit seulement le trait */
+.secret #etoilesNiveau, .secret #eclatInd, .secret #batonSeuil { display: none; }
+#bilanMot.muski { border-left-color: var(--am); background: rgba(255, 181, 71, .08); font-style: italic; }

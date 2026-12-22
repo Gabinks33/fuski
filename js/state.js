@@ -97,6 +97,8 @@
     N.gen = L.gen; N.legacy = L;
     // ce qui appartient au joueur reste : le pseudo et la vitrine. Muski doré n'est qu'un dessin, il ne change rien d'autre.
     if (S.or) N.or = 1;
+    if (S.routeVue) N.routeVue = 1;
+    if (S.routeMaxVue) N.routeMaxVue = 1;
     if (S.profil) N.profil = { ...S.profil };
     if (S.vitrine) N.vitrine = { ...S.vitrine };
     N.parts.tonnerre = 1; // pièce rare de départ, gardée par l'Arche
@@ -194,7 +196,7 @@
     if (s.autel) { const l = Array.isArray(s.autel.l) ? s.autel.l : [s.autel.b]; s.autel = { l: [...new Set(l.filter(t => F.MACH[t] && !F.MACH[t].always))] }; }
     if (s.tech) { if (s.tech.cur != null && !F.TECH[s.tech.cur]) s.tech.cur = null; s.tech.done = numMap(s.tech.done, k => F.TECH[k]); s.tech.t = num(s.tech.t); }
     if (s.defis && Array.isArray(s.defis.list)) s.defis.list = s.defis.list.filter(id => F.DEFI[id]);
-    if (s.vitrine) s.vitrine = numMap(s.vitrine, k => F.VITRINE.some(o => o.id === k));
+    if (s.vitrine) s.vitrine = numMap(s.vitrine, k => F.VITRINE_TOUT.some(o => o.id === k));
     if (s.worlds && typeof s.worlds === 'object') {
       const w = {};
       F.CONQ_IDS.forEach(id => { const o = s.worlds[id] || {}; w[id] = { ...o, ext: Array.isArray(o.ext) ? o.ext.filter(e => e == null || typeof e !== 'string').map(e => (e && typeof e === 'object' ? numMap(e) : num(e))) : [], stock: num(o.stock), navT: num(o.navT), landed: num(o.landed), nav: Array.isArray(o.nav) ? o.nav.map(x => (x && typeof x === 'object' ? numMap(x) : num(x))) : [] }; });

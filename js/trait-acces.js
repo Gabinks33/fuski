@@ -45,6 +45,6 @@
   };
 
   // Échap ramène à la base, sauf si le mini-jeu a une fiche ouverte qui l'utilise (il n'en a pas aujourd'hui)
-  function echap(e) { if (e.key === 'Escape' && T.on) { e.preventDefault(); T.fermer(); } }
+  function echap(e) { if (e.key === 'Escape' && T.on && !e.defaultPrevented) { e.preventDefault(); T.fermer(); } }
   addEventListener('keydown', echap);
 })();

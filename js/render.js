@@ -383,6 +383,45 @@
       + mono(7, G - 112, 'LE TRAIT', { a: 'middle', s: 8.5, c: '#ffb547' }) + mono(7, G - 102, 'DE MUSKI', { a: 'middle', s: 8.5, c: '#ffb547' });
   }
 
+  /* Gagnés au bout du Trait de Muski (F.routeCraie) : la route de craie dans le ciel, avec une navette qui y file,
+     et l'ami de craie qui se promène devant le hangar (clic : il répond). Même dessin que dans minijeux/trait/js/fin.js. */
+  const craieLigne = (d, w) => `<g fill="none" stroke-linecap="round" pointer-events="none"><path d="${d}" stroke="#ffc766" stroke-opacity=".12" stroke-width="${w * 3.4}"/><path d="${d}" stroke="#ffe2a0" stroke-opacity=".62" stroke-width="${w}" stroke-dasharray="17 1.5 9 1 26 2"/></g>`;
+  const phase = s => `animation-delay:-${(Date.now() / 1000 % s).toFixed(2)}s`;   // redessiner la scène ne fait pas sauter l'animation
+  function routeSVG(G) {
+    const d = `M6 ${G - 124}C30 ${G - 330} 190 ${G - 350} 380 ${G - 330}S720 ${G - 420} 1060 ${G - 640}`;
+    return craieLigne(d, 3) + `<g class="route-nav" style="offset-path:path('${d}');${phase(24)}" pointer-events="none"><path d="M-34 0H-8" stroke="#ffe2a0" stroke-opacity=".5" stroke-width="2.500" stroke-linecap="round"/><path d="M9 0L2 -4.500H-6V4.500H2z" fill="#e8efec"/><rect x="-6" y="-4.500" width="3" height="9" fill="#ffb547"/></g>`;
+  }
+  /* 300 étoiles : un seul chemin (marche, vol au-dessus du hangar, marche, envol, glissade sur toute la route, retour).
+     Les images clés sont calculées une fois d'après les vraies longueurs. Rend la durée du tour, en secondes. */
+  let volT = 0;
+  function amiVol(G) {
+    if (volT) return volT;
+    const y = G + 3, SEG = [ // [morceau de chemin, secondes, pause après, sorte]
+      [`M132 ${y}H345`, 13, 2, 'marche'], [`C430 ${y - 70} 400 ${y - 190} 270 ${y - 185}S70 ${y - 120} 132 ${y}`, 8, 2, 'vol'], [`H345`, 13, 1, 'marche'],
+      [`C520 ${y - 180} 760 ${G - 760} 1060 ${G - 640}`, 7, 0, 'vol'], [`C720 ${G - 420} 570 ${G - 310} 380 ${G - 330}C190 ${G - 350} 30 ${G - 330} 6 ${G - 124}`, 11, 0, 'glisse'], [`C20 ${G - 190} 120 ${G - 190} 132 ${y}`, 3, 4, 'vol']];
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'), T = SEG.reduce((a, s) => a + s[1] + s[2], 0), D = SEG.map((s, i) => { p.setAttribute('d', SEG.slice(0, i + 1).map(q => q[0]).join('')); return p.getTotalLength(); }), L = D[D.length - 1];
+    let t = 0, a = 0; const dist = [], rot = [], feu = [], pc = x => (100 * x / T).toFixed(2) + '%';
+    SEG.forEach(([, d, pause, sorte], i) => {
+      const vol = sorte === 'vol';
+      dist.push(`${pc(t)}{offset-distance:${(100 * a / L).toFixed(2)}%;animation-timing-function:${sorte === 'glisse' ? 'ease-in' : vol ? 'ease-in-out' : 'linear'}}`, `${pc(t + d)}{offset-distance:${(100 * D[i] / L).toFixed(2)}%}`);
+      feu.push(`${pc(t + 0.01)}{opacity:${vol ? 1 : 0}}`, `${pc(t + d - 0.05)}{opacity:${vol ? 1 : 0}}`, `${pc(t + d)}{opacity:0}`);
+      if (vol) rot.push(`${pc(t)}{transform:rotate(0deg)}`, `${pc(t + d * 0.5)}{transform:rotate(${i === 1 ? -14 : 12}deg)}`, `${pc(t + d - 0.3)}{transform:rotate(0deg)}`);
+      else if (sorte === 'glisse') for (let k = 0; k <= 10; k++) { // penché comme la pente (la glissade accélère : même départ doux que ease-in)
+        const u = k / 10, e = Math.pow(u, 1.7), l = a + (D[i] - a) * e, A = p.getPointAtLength(Math.max(a, l - 4)), B = p.getPointAtLength(Math.min(D[i], l + 4)); rot.push(`${pc(t + 0.1 + (d - 0.2) * u)}{transform:rotate(${Math.max(-68, Math.min(20, Math.atan2(A.y - B.y, A.x - B.x) * 57.3)).toFixed(0)}deg)}`); }
+      a = D[i]; t += d + pause;
+    });
+    const st = document.createElement('style'); st.textContent = `.ami-max{offset-path:path('${SEG.map(q => q[0]).join('')}');offset-rotate:0deg;animation:amiD ${T}s linear infinite}.ami-max .ami-r{animation:amiR ${T}s linear infinite}.ami-max .ami-f{opacity:0;animation:amiF ${T}s linear infinite}@keyframes amiD{${dist.join('')}100%{offset-distance:100%}}@keyframes amiR{${rot.join('')}100%{transform:rotate(0deg)}}@keyframes amiF{${feu.join('')}100%{opacity:0}}@media (prefers-reduced-motion:reduce){.ami-max,.ami-max .ami-r,.ami-max .ami-f{animation:none}.ami-max{transform:none;offset-distance:3%}}`;
+    document.head.append(st);
+    // une couleur au hasard toutes les 3 à 7 s, jamais deux fois la même (pas de violet : c'est la rouille)
+    const COL = ['#f4f7f2', '#ffd24a', '#ff8a5b', '#ff7fae', '#5cc8f0', '#46e0a0', '#a8e05a', '#ff5d5d']; let c = 0;
+    const teinte = () => { c = (c + 1 + Math.floor(Math.random() * (COL.length - 1))) % COL.length; document.documentElement.style.setProperty('--ami', COL[c]); setTimeout(teinte, 3000 + Math.random() * 4000); }; teinte();
+    return (volT = T);
+  }
+  function amiSVG(G) {
+    const max = F.routeMax && amiVol(G);
+    return `${max ? `<g><g class="ami-x ami-max" style="${phase(max)}"><g class="ami-r" style="${phase(max)}"><path class="ami-f" style="${phase(max)}" d="M-7 1l2.500 9l2.500 -9zM2 1l2.500 9l2.500 -9z" fill="#ffb547"/>` : `<g transform="translate(0 ${G + 3})"><g class="ami-x" style="${phase(40)}"><g>`}<g class="hit ami" data-k="ami" data-tip="L’ami de craie" tabindex="0" role="button" aria-label="L’ami de craie : lui dire bonjour"><rect x="-17" y="-38" width="34" height="40" fill="transparent"/><g class="ami-b"><g fill="none" class="ami-c" stroke="#f4f7f2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M-8 -26h16q6 0 6 6v10q0 6 -6 6h-16q-6 0 -6 -6v-10q0 -6 6 -6z" fill="#1c2925" fill-opacity=".45"/><path d="M-6 -21h12q4 0 4 4.500q0 4.500 -4 4.500h-12q-4 0 -4 -4.500q0 -4.500 4 -4.500zM0 -26v-5M-2 -33a2 2 0 1 1 4 0a2 2 0 1 1 -4 0M-8 -4v4h5v-4M3 -4v4h5v-4"/></g><circle cx="-4" cy="-16.500" r="1.7" fill="#ffe2a0"/><circle cx="4" cy="-16.500" r="1.7" fill="#ffe2a0"/></g></g></g></g></g>`;
+  }
+
   /* Petits dessins des objets de Muski (centrés sur 0,0, environ 20 unités). Servent à la vitrine du décor et à sa fiche. */
   F.OBJ_ICON = {
     cle: '<path d="M-8 6l10 -10" stroke="#ffcf5c" stroke-width="3" stroke-linecap="round"/><path d="M2 -4a5 5 0 1 1 5 -3l-3 -1l-1 3z" fill="#ffcf5c"/>',
@@ -408,7 +447,8 @@
     cassette: '<rect x="-9" y="-6" width="18" height="12" rx="1.5" fill="#3a3d52"/><rect x="-6" y="-4" width="12" height="4" fill="#e8dcc0"/><circle cx="-4" cy="3" r="1.8" fill="#9fb3aa"/><circle cx="4" cy="3" r="1.8" fill="#9fb3aa"/>',
     bouchons: '<path d="M-7 -2a3 3 0 0 1 6 0v6h-6z" fill="#ffb547"/><path d="M1 -4a3 3 0 0 1 6 0v6h-6z" fill="#ff8a5b"/>',
     photo: '<rect x="-8" y="-8" width="16" height="16" fill="#e8e8e8"/><rect x="-6" y="-6" width="12" height="9" fill="#1c4a48"/><rect x="-3" y="-4" width="6" height="5" rx="1" fill="#dbe7e1"/><circle cx="-1.2" cy="-2" r=".7" fill="#05070b"/><circle cx="1.2" cy="-2" r=".7" fill="#05070b"/>',
-    tasse: '<path d="M-6 -6h10v10q0 3 -3 3h-4q-3 0 -3 -3z" fill="#f2ede0"/><path d="M4 -3a3 3 0 0 1 0 6" fill="none" stroke="#f2ede0" stroke-width="1.6"/><path d="M-4 -1h6" stroke="#ff5d5d" stroke-width="1.2"/>'
+    tasse: '<path d="M-6 -6h10v10q0 3 -3 3h-4q-3 0 -3 -3z" fill="#f2ede0"/><path d="M4 -3a3 3 0 0 1 0 6" fill="none" stroke="#f2ede0" stroke-width="1.6"/><path d="M-4 -1h6" stroke="#ff5d5d" stroke-width="1.2"/>',
+    craie: '<path d="M-9 7q5 -5 9 -1t9 -2" fill="none" stroke="#ffd98a" stroke-width="1.6" stroke-linecap="round"/><path d="M-3 1l8 -10l4 3l-8 10l-4 1z" fill="#fff1d0"/><path d="M1 -4l4 3" stroke="#ffb547" stroke-width="2"/>'
   });
   /* Vitrine. Avant le hangar : une caisse à trésors à gauche du monte-charge. Ensuite : une armoire vitrée
      contre la façade du hangar, à gauche de la porte, avec chaque trouvaille en miniature (22 places). */
@@ -429,6 +469,7 @@
       if (i % cols === 0) v += `<path d="M${x + 3} ${cy + 4.3}h50" stroke="#2c4248" stroke-width=".8"/>`;
       v += V[o.id] ? `<g transform="translate(${cx} ${cy}) scale(.3)">${F.OBJ_ICON[o.id]}</g>` : `<circle cx="${cx}" cy="${cy + 1}" r=".9" fill="#2c4248"/>`;
     });
+    if (V.craie) v += `<g transform="translate(${x + 46} ${y + 53}) scale(.3)">${F.OBJ_ICON.craie}</g>`; // hors collection : dernière place, en bas à droite
     v += `<path d="M${x + 6} ${y + 6}l6 0M${x + 7} ${y + 8}l4 34" stroke="#dbe7e1" stroke-opacity=".1" stroke-width="2"/><rect x="${x + 2}" y="${y + 58}" width="52" height="4" fill="#2f433b"/>`;
     return v + '</g>' + mono(x + 28, y - 11, `VITRINE ${n}/${L.length}`, { a: 'middle', s: 7.5, c: '#7fc4ff' });
   }
@@ -527,6 +568,8 @@
       const O = S.worlds[id], act = (S.mission && S.mission.dest === id) || O.nav.length;
       s += `<path d="${F.orbPath(id)}" fill="none" stroke="${F.CONQ[id].land.mark}" stroke-opacity="${act ? '.35' : O.landed ? '.15' : '.06'}" stroke-dasharray="4 6" pointer-events="none"/>`;
     }
+    // la route de craie (bout du Trait de Muski) : les trajets vers les mondes conquis, repassés à la craie
+    if (F.routeCraie) F.CONQ_IDS.forEach(id => { if (S.worlds[id].landed) s += craieLigne(F.orbPath(id), 2); });
     // J8 : l'Arche, en orbite basse de Colosse ; silhouette dès le début (signal inconnu), puis le vaisseau qui s'allume module par module
     if (!S.fin) {
       const ax = 902, ay = 94, live = F.archeOpen(S); // retours de test 6 : au-dessus de Colosse (Givre décalée à gauche)
@@ -592,6 +635,7 @@
     if (!F.beau) [[120, 300, 180], [520, 380, 240], [300, 450, 160], [700, 250, 200]].forEach(([x, y, w]) => { s += `<path d="M${x} ${y}h${w}" stroke="#7fd1c7" stroke-opacity=".12" stroke-width="3" stroke-linecap="round"/>`; });
     s += F.ambSky();
     s += mono(24, 30, 'CIEL · 2 KM', { c: '#5cc8f0', ls: 2 });
+    if (F.routeCraie) s += routeSVG(G);
     s += F.wingsSurfaceBack(G, H, rnd);
     // collines lointaines
     if (!F.beau) s += `<path d="M0 ${G}L0 ${G - 40}Q120 ${G - 90} 240 ${G - 50}T520 ${G - 60}T780 ${G - 45}T1000 ${G - 70}V${G}z" fill="#163633"/>`;
@@ -715,6 +759,7 @@
       <text x="976" y="${G - 80}" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="7.5" fill="#ffb547">EXPLORER</text>
       <text x="976" y="${G - 69}" text-anchor="middle" font-family="Chakra Petch, sans-serif" font-weight="700" font-size="6.5" fill="#ffb547">DE CE CÔTÉ ▶</text></g></g>`;
     s += probeSVG();
+    if (F.routeCraie) s += amiSVG(G);
     // Muski à la surface
     const m = S.mis;
     if (!m) s += muski(284, G - 1, 0.9, S.intro ? F.idleMode() : '');
@@ -1003,7 +1048,7 @@
     for (const id of F.CONQ_IDS) {
       const O = S.worlds[id], C = F.CONQ[id];
       for (const nv of O.nav) if (!best || nv.left < best.t) best = { t: nv.left, n: nv.n, id, fly: true };
-      if (!O.nav.length && O.ext.length && O.stock >= 1) { const t = C.navEvery - O.navT + C.navT; if (!best || t < best.t) best = { t, id, fly: false }; }
+      if (!O.nav.length && O.ext.length && O.stock >= 1) { const t = F.navEvery(C) - O.navT + F.navT(C); if (!best || t < best.t) best = { t, id, fly: false }; }
     }
     return best;
   };
@@ -1024,7 +1069,7 @@
       }
       for (const id of F.CONQ_IDS) {
         const C = F.CONQ[id];
-        for (const nv of S.worlds[id].nav) { const [x, y] = bez(id, Math.max(0, Math.min(1, nv.left / C.navT))); s += F.beau ? `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="8" fill="${C.land.mark}" opacity=".18"/><path d="M-5.5 2.500l3 -5h5l3 5z" fill="${F.B.g('v', C.land.mark)}" stroke="#05070b" stroke-width=".6"/><rect x="-4" y="2.500" width="8" height="2" rx=".8" fill="${F.B.g('v', '#c3d2ca')}"/><circle cy="-.2" r="1.200" fill="#dff6ff"/></g>` : `<rect x="${(x - 3).toFixed(1)}" y="${(y - 3).toFixed(1)}" width="6" height="6" rx="1" fill="${C.land.mark}" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }
+        for (const nv of S.worlds[id].nav) { const [x, y] = bez(id, Math.max(0, Math.min(1, nv.left / F.navT(C)))); s += F.beau ? `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="8" fill="${C.land.mark}" opacity=".18"/><path d="M-5.5 2.500l3 -5h5l3 5z" fill="${F.B.g('v', C.land.mark)}" stroke="#05070b" stroke-width=".6"/><rect x="-4" y="2.500" width="8" height="2" rx=".8" fill="${F.B.g('v', '#c3d2ca')}"/><circle cy="-.2" r="1.200" fill="#dff6ff"/></g>` : `<rect x="${(x - 3).toFixed(1)}" y="${(y - 3).toFixed(1)}" width="6" height="6" rx="1" fill="${C.land.mark}" transform="rotate(45 ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }
       }
       if (od._s !== s) { od._s = s; od.innerHTML = s; }
     }

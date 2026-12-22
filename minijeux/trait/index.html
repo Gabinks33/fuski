@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fuski · Le trait de Muski</title>
-<link rel="stylesheet" href="../../fonts.css?v=905b54f9"><!-- polices hébergées avec le jeu (avant : Google Fonts) -->
-<link rel="stylesheet" href="style.css?v=905b54f9">
+<link rel="stylesheet" href="../../fonts.css?v=ec009902"><!-- polices hébergées avec le jeu (avant : Google Fonts) -->
+<link rel="stylesheet" href="style.css?v=ec009902">
 </head>
 <body>
 <!-- Le pupitre est dans la DA de Fuski (« Terminal Aube ») ; seul l'écran du milieu est une ardoise à la craie. -->
@@ -29,14 +29,17 @@
   <div class="ecran">
     <canvas id="c" width="960" height="540"></canvas>
     <div id="banniere" class="craie" aria-live="polite"><div class="n"></div><div class="nom"></div></div>
+    <button id="bPasser" class="btn g cache" title="Passer (Espace)">Passer</button>
     <div id="bilan" class="cache" role="dialog" aria-label="Bilan du niveau">
       <div class="fiche">
         <small id="bilanTitre" class="lbl"></small>
         <div class="stamp good">ARRIVÉ</div>
         <ul id="bilanListe"></ul>
         <p id="bilanBadge" class="badge cache">Badge « Trait unique » : niveau fini en un seul trait.</p>
+        <p id="bilanMot" class="badge cache"></p>
         <div class="choix">
           <button id="bSuivant" class="btn">Niveau suivant</button>
+          <button id="bFin" class="btn g cache">Revoir la fin</button>
           <button id="bRejouer" class="btn g">Rejouer</button>
           <button id="bBilanNiveaux" class="btn g">Carte</button>
         </div>
@@ -52,11 +55,13 @@
       <span id="encreNb"></span>
     </div>
     <!-- Choix de l'encre (niveaux à plusieurs encres, à partir d'Opaline) -->
-    <div id="encres" class="seulNiveau cache" title="Choisir l'encre du prochain trait (touches 1 et 2)">
-      <button data-e="normale" class="actif"><i class="bt blanc"></i><span>Craie<small>1</small></span></button>
-      <button data-e="ressort"><i class="bt rose"></i><span>Ressort<small id="nbRessort">×1,5</small></span></button>
-      <button data-e="glace"><i class="bt glace"></i><span>Glace<small>2</small></span></button>
-      <button data-e="refractaire"><i class="bt acier"></i><span>Réfractaire<small>×2</small></span></button>
+    <div id="encres" class="seulNiveau cache" title="Choisir l'encre du prochain trait (touches 1 à 4)">
+      <button data-e="normale" title="Craie blanche" class="actif"><i class="bt blanc"></i><span>Craie<small>1</small></span></button>
+      <button data-e="ressort" title="Craie ressort : elle fait rebondir"><i class="bt rose"></i><span>Ressort<small id="nbRessort">×1,5</small></span></button>
+      <button data-e="glace" title="Craie de glace : elle glisse"><i class="bt glace"></i><span>Glace<small>2</small></span></button>
+      <button data-e="refractaire" title="Craie réfractaire : elle ne fond pas"><i class="bt acier"></i><span>Réfractaire<small>×2</small></span></button>
+      <button data-e="aimant" title="Craie aimantée : Muski y reste collé"><i class="bt aimant"></i><span>Aimantée<small>×1,5</small></span></button>
+      <button data-e="lourde" title="Craie lourde : elle tombe au lâcher"><i class="bt lourde"></i><span>Lourde<small>×1,5</small></span></button>
     </div>
     <div id="msg" class="seulNiveau"></div>
     <div class="actions seulNiveau">
@@ -84,13 +89,19 @@
   </div>
 
 </div>
-<script src="../../js/v1.js?v=905b54f9"></script>
-<script src="js/moteur.js?v=905b54f9"></script>
-<script src="js/niveaux/m1.js?v=905b54f9"></script>
-<script src="js/niveaux/m2.js?v=905b54f9"></script>
-<script src="js/niveaux/m3.js?v=905b54f9"></script>
-<script src="js/niveaux/m4.js?v=905b54f9"></script>
-<script src="js/niveaux/m5.js?v=905b54f9"></script>
-<script src="js/jeu.js?v=905b54f9"></script>
+<script src="../../js/v1.js?v=ec009902"></script>
+<script src="js/moteur.js?v=ec009902"></script>
+<script src="js/niveaux/m1.js?v=ec009902"></script>
+<script src="js/niveaux/m2.js?v=ec009902"></script>
+<script src="js/niveaux/m3.js?v=ec009902"></script>
+<script src="js/niveaux/m4.js?v=ec009902"></script>
+<script src="js/niveaux/m5.js?v=ec009902"></script>
+<script src="js/niveaux/m6.js?v=ec009902"></script>
+<script src="js/niveaux/m7.js?v=ec009902"></script>
+<script src="js/niveaux/m8.js?v=ec009902"></script>
+<script src="js/niveaux/m9.js?v=ec009902"></script>
+<script src="js/niveaux/m10.js?v=ec009902"></script>
+<script src="js/fin.js?v=ec009902"></script>
+<script src="js/jeu.js?v=ec009902"></script>
 </body>
 </html>

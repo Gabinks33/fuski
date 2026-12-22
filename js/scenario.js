@@ -38,6 +38,9 @@
     ['base', 'Base du début : fer, fonderie, presse'],
     ['autel', 'Tablette trouvée : construire l’autel'],
     ['vitrine', 'Vitrine presque pleine + fiche de découverte'],
+    ['craie', 'Craie de l’Aube (100 niveaux du Trait finis)'],
+    ['route', 'Route de craie et ami de craie (niveau 101 du Trait fini)'],
+    ['route-max', 'Route de craie avec les 300 étoiles (ami qui vole et glisse)'],
     ['fusee', 'Table d’assemblage avec Muski (tutoriel)'],
     ['paliers', 'Paliers de fusée (lot P0) : base, fusée prête pour Opaline'],
     ['palier2', 'Palier Mk II : Portique fini, chaîne de l’alliage à monter'],
@@ -151,10 +154,12 @@
       case 'benediction': S = base(3); S.vitrine = { fossile: 1, lampe: 1, cristal: 1 }; conquer(S, ['opaline']); S.autel = { l: ['foreuse'] }; break;
       case 'muski-or': S = base(2); S.vitrine = {}; F.VITRINE.forEach(o => { S.vitrine[o.id] = 1; }); break;
       case 'etages': S = base(1); S.silos.lfer = 200; S.silos.tole = 200; S.silos.fil = 100; break; // monte-charge : deux étages ouverts, de quoi descendre
+      case 'craie': S = base(2); S.vitrine = { fossile: 1, lampe: 1, cristal: 1 }; break;
       case 'vitrine': S = base(2); S.vitrine = {}; F.VITRINE.forEach(o => { S.vitrine[o.id] = 1; }); delete S.vitrine.oeuf; break;
       case 'fusee': S = base(2); S.stats.flights = 0; S.stats.orbits = 0; ['nacelle', 'etincelle', 'tonnerre', 'resS', 'resM', 'resL', 'pieds', 'parachute', 'ailerons', 'coiffe', 'decoupleur'].forEach(k => { S.parts[k] = 2; }); break;
       case 'vol': S = base(2); readyRocket(S, ROCK.vol); break;
       case 'station': S = base(2); readyRocket(S, ROCK.vol); break;
+      case 'route': case 'route-max': S = base(3); conquer(S, F.CONQ_IDS); S.quai = true; S.vitrine = { craie: 1 }; F.VITRINE.forEach(o => { S.vitrine[o.id] = 1; }); break;
       case 'rentree': S = base(2); S.zero = { stars: [3, 3, 3, 3, 3] }; readyRocket(S, ROCK.vol); break;
       case 'booster': S = base(2); readyRocket(S, ROCK.booster); break;
       case 'signal': S = base(3); conquer(S, ['opaline', 'ocre', 'givre', 'brasier']); S.vitrine = {}; F.VITRINE.forEach(o => { S.vitrine[o.id] = 1; }); break;
@@ -201,6 +206,9 @@
       case 'ocre-mk2': UI.goStop(2, true); setTimeout(() => UI.select(S, { k: 'rocket' }), 600); say('fusée Mk II pour Ocre. Rien n’est sauvegardé.'); break;
       case 'paliers': UI.goStop(2, true); setTimeout(() => UI.select(S, { k: 'rocket' }), 600); say('paliers de fusée (lot P0). Rien n’est sauvegardé.'); break;
       case 'autel': UI.sel = { k: 'epave' }; UI.goStop(2, true); UI.drawPane(S); say('l’épave est vide, l’autel peut être construit.'); break;
+      case 'craie': UI.goStop(2, true); setTimeout(() => F.giveTrouv('craie'), 600); break;
+      case 'route-max': F.routeMax = true; // puis comme « route »
+      case 'route': F.routeCraie = true; UI.goStop(2, true); break;
       case 'vitrine': UI.goStop(2, true); setTimeout(() => F.giveTrouv('oeuf'), 600); break;
       case 'fusee': UI.goStop(2, true); act('hangar'); setTimeout(() => act('hg-guide'), 200); break;
       case 'vol': case 'booster': UI.goStop(2, true); act('launch'); break;

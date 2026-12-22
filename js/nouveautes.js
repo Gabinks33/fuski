@@ -4,6 +4,9 @@
 (function (F) {
   const UI = F.UI, esc = F.esc;
   F.NEWS = [
+    { d: '2026-12-22', t: 'Le Trait de Muski est complet : 100 niveaux ! Cinq nouveaux mondes : Colosse et ses astres qui attirent, la station de Zéro, l’Arche, le Signal dans le noir, et le Brouillon qui mélange tout.' },
+    { d: '2026-12-22', t: 'Le Trait de Muski : deux nouvelles craies, l’aimantée et la lourde, et une étoile d’économie plus difficile à gagner. Celles que tu as déjà restent à toi.' },
+    { d: '2026-12-22', t: 'Le Trait de Muski cache un secret pour ceux qui trouvent tous les Éclats. Et un autre pour ceux qui gagnent toutes les étoiles…' },
     { d: '2026-12-21', t: 'Le Trait de Muski : un cinquième monde, Givre. Dix niveaux qui glissent, avec des stalactites, de l’eau et une craie de glace.' },
     { d: '2026-12-21', t: 'Le Trait de Muski : un quatrième monde, Brasier. Dix niveaux avec de la lave, des geysers et une craie qui résiste à la chaleur.' },
     { d: '2026-12-21', t: 'Le Trait de Muski : un troisième monde, Ocre. Dix niveaux avec du vent, du sable mou et de vieilles cuves à pousser.' },
@@ -75,13 +78,13 @@
     }
     if (plus.trait) {
       const A = lire(KT) || { niv: {} }, nb = obj(plus.trait.niv); A.niv = obj(A.niv);
-      for (let n = 1; n <= 100; n++) {
+      for (let n = 1; n <= 101; n++) {
         const b = nb[n]; if (!b || typeof b !== 'object') continue;
         const a = obj(A.niv[n]), r = { ...a };
         Object.keys(b).forEach(k => { if (!/^[a-z0-9]{1,12}$/i.test(k)) return; const v = b[k]; if (v === true || v === 1) r[k] = r[k] || v; else if (r[k] == null && num(v) != null) r[k] = v; });
         A.niv[n] = r;
       }
-      try { localStorage.setItem(KT, JSON.stringify(A)); } catch (e) { /* stockage plein */ }
+      try { localStorage.setItem(KT, JSON.stringify(A)); F.traitRelire(); } catch (e) { /* stockage plein */ }
     }
   };
   // demande au navigateur de ne pas effacer la partie quand il manque de place (sans fenêtre sur Chrome, Edge et Safari)

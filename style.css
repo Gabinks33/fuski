@@ -413,6 +413,17 @@ button.hsci:hover, button.hsci:focus-visible { border-color: var(--cy); }
 .mk-jug { animation: mkJug 1.5s linear infinite; } .mk-jug.d2 { animation-delay: -.5s; } .mk-jug.d3 { animation-delay: -1s; }
 @keyframes mkJug { 0% { transform: translate(-9px, 30px); } 25% { transform: translate(-5px, 0); } 50% { transform: translate(9px, 30px); } 75% { transform: translate(0, 34px); } 100% { transform: translate(-9px, 30px); } }
 @media (prefers-reduced-motion: reduce) { [class^="mk-"], [class*=" mk-"] { animation: none !important; } }
+/* route de craie et ami de craie (bout du Trait de Muski) */
+.route-nav { offset-rotate: auto; animation: routeNav 24s linear infinite; }
+@keyframes routeNav { 0% { offset-distance: 100%; opacity: 0; } 3% { opacity: 1; } 38% { offset-distance: 8%; opacity: 1; } 41%, 100% { offset-distance: 0%; opacity: 0; } }
+.route-nav > * { transform: scaleX(-1); }
+.ami-x { animation: amiX 40s linear infinite; }
+@keyframes amiX { 0%, 10% { transform: translateX(132px); } 42%, 58% { transform: translateX(345px); } 90%, 100% { transform: translateX(132px); } }
+/* la couleur au hasard (300 étoiles) : la variable vit sur la page, pour survivre aux redessins */
+.ami-max .ami-c { stroke: var(--ami, #f4f7f2); transition: stroke .8s; }
+.ami-b { animation: amiB .7s ease-in-out infinite; }
+@keyframes amiB { 50% { transform: translateY(-2.5px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .ami-x, .ami-b, .route-nav { animation: none; } .ami-x { transform: translateX(200px); } .route-nav { display: none; } }
 /* sondes spatiales */
 .probe-fly { animation-name: probeFly; animation-timing-function: linear; animation-fill-mode: both; }
 .probe-fly.rev { animation-name: probeFlyR; }
