@@ -4,6 +4,7 @@
 (function (F) {
   const UI = F.UI, esc = F.esc;
   F.NEWS = [
+    { d: '2026-12-22', t: 'Fuski arrive sur téléphone : ouvre muski.eu sur ton mobile pour jouer au Trait de Muski. 20 niveaux faits exprès, à dessiner au doigt.' },
     { d: '2026-12-22', t: 'Le Trait de Muski est complet : 100 niveaux ! Cinq nouveaux mondes : Colosse et ses astres qui attirent, la station de Zéro, l’Arche, le Signal dans le noir, et le Brouillon qui mélange tout.' },
     { d: '2026-12-22', t: 'Le Trait de Muski : deux nouvelles craies, l’aimantée et la lourde, et une étoile d’économie plus difficile à gagner. Celles que tu as déjà restent à toi.' },
     { d: '2026-12-22', t: 'Le Trait de Muski cache un secret pour ceux qui trouvent tous les Éclats. Et un autre pour ceux qui gagnent toutes les étoiles…' },

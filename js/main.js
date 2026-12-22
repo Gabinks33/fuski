@@ -3,8 +3,8 @@
   const $ = id => document.getElementById(id);
   const UI = F.UI, esc = F.esc, fr = F.fr;
   const qs = F.Q;
-  // téléphone ou tablette tactile : pas de partie, l'intro puis l'invitation à jouer sur PC (js/mobile.js)
-  if (F.MOBILE) { F.Mobile.start(); return; }
+  // téléphone ou tablette tactile : la page part vers la version mobile du Trait de Muski (js/mobile.js), la base ne démarre pas
+  if (F.MOBILE) return;
   F.SPEED = Math.max(1, Math.min(600, +qs.get('vitesse') || (F.RAPIDE ? 10 : 1))); // ?vitesse=60 pour tester ; ?rapide = ×10
   F.SPEED_SHOWN = F.SPEED;
   if (F.RAPIDE) { document.title = 'Fuski · mode rapide'; const b = document.createElement('div'); b.id = 'rapide-badge'; b.textContent = 'MODE RAPIDE · ×' + F.SPEED + ' · coûts ÷2'; b.title = 'Partie à part : le temps va ' + F.SPEED + ' fois plus vite et tout coûte deux fois moins. Ta vraie partie n’est pas touchée.'; document.body.appendChild(b); }

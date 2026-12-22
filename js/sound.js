@@ -11,7 +11,7 @@
 
   /* Le navigateur n'autorise le son qu'après un geste : on démarre au premier clic ou à la première touche. */
   function init() {
-    if (ac) { if (ac.state === 'suspended' && !Sfx.held) ac.resume(); return; }
+    if (ac) { if (ac.state !== 'running' && !Sfx.held) ac.resume(); return; } // « interrupted » : iPhone après un appel
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ac = new AC();
@@ -27,6 +27,7 @@
     if (Sfx.wantMusic) Sfx.music(Sfx.wantMusic);
   }
   ['pointerdown', 'keydown'].forEach(t => addEventListener(t, init, { capture: true, passive: true }));
+  Sfx.reveille = init; // version téléphone : le son n'est permis qu'au lever du doigt (minijeux/trait/js/telephone.js)
 
   function applyPrefs() {
     if (!ac) return;

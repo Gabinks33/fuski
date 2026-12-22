@@ -9,7 +9,9 @@
 (function () {
   const { PH, Partie } = TraitMoteur;
   const $ = id => document.getElementById(id);
-  const W = PH.W, H = PH.H;
+  let W = PH.W, H = PH.H;   // taille de l'ardoise ; les niveaux debout du téléphone la changent (taille)
+  const TEL = !!(window.F && window.F.MOBILE);   // version téléphone (telephone.js) ; toujours faux dans la base
+  let pause = false;                             // téléphone : menu ouvert ou écran debout, le niveau attend
   const POLICE = '"Segoe Print", "Bradley Hand", "Comic Sans MS", cursive';
 
   // Les dix mondes du concept ; seuls ceux qui ont des niveaux sont jouables.
@@ -84,12 +86,13 @@
   ];
   const data = i => (window.TRAIT_MONDES || [])[i];
   const idMonde = n => Math.min(9, Math.floor((n - 1) / 10));   // le niveau secret 101 vit sur la carte du monde 10
-  const levelOf = n => { const i = idMonde(n), m = data(i); return m && m.niveaux[n - 1 - i * 10]; };
-  const mondeOf = n => (n === 101 && data(9) ? Object.assign({}, data(9), { nom: 'L\'Aube', gresille: false, craie: ['#e9c48a', '#a98a5c'], teinte: 'rgba(255,190,110,0.09)' }) : data(idMonde(n)));
+  const debout = n => n > 200;                                      // 201 à 220 : les niveaux du téléphone tenu droit (niveaux/debout.js)
+  const levelOf = n => { if (debout(n)) return window.TRAIT_DEBOUT && window.TRAIT_DEBOUT.niveaux[n - 201]; const i = idMonde(n), m = data(i); return m && m.niveaux[n - 1 - i * 10]; };
+  const mondeOf = n => (debout(n) ? data(levelOf(n).monde) : n === 101 && data(9) ? Object.assign({}, data(9), { nom: 'L\'Aube', gresille: false, craie: ['#e9c48a', '#a98a5c'], teinte: 'rgba(255,190,110,0.09)' }) : data(idMonde(n)));
 
   // ----- Mode test et sauvegarde -----
   // en ligne, ?niveau et ?tout (tests) sont ignorés : seulement sur ton ordinateur
-  const LOCAL = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]', ''].includes(location.hostname);
+  const LOCAL = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]', ''].includes(location.hostname) || /^(192\.168|10)\.[\d.]+$/.test(location.hostname);   // 192.168… : ton téléphone sur ton Wi-Fi
   const Q = new URLSearchParams(LOCAL ? location.search : '');
   const TEST = Q.has('niveau') || Q.has('tout');
   const KEY = 'fuski-trait-v1';
@@ -105,7 +108,7 @@
   function persist() { if (!TEST && !ailleurs()) try { localStorage.setItem(KEY, JSON.stringify(SAVE)); } catch (e) { /* stockage plein ou refusé */ } }
   const rec = n => SAVE.niv[n] || {};
   const nbEclats = () => { let k = 0; for (let n = 1; n <= 100; n++) if (rec(n).eclat) k++; return k; };
-  const unlocked = n => Q.has('tout') || n === 1 || (n === 101 ? nbEclats() === 100 : !!rec(n - 1).fini) || (Q.has('niveau') && +Q.get('niveau') === n);
+  const unlocked = n => Q.has('tout') || n === 1 || n === 201 || (n === 101 ? nbEclats() === 100 : !!rec(n - 1).fini) || (Q.has('niveau') && +Q.get('niveau') === n);
   const nbEtoiles = () => { let k = 0; for (let n = 1; n <= 100; n++) k += starsOf(n); return k; };
   const starsOf = n => { const r = rec(n); return (r.fini ? 1 : 0) + (r.eco ? 1 : 0) + (r.eclat ? 1 : 0); };
 
@@ -118,6 +121,7 @@
   //  Sons (générés en direct, comme le reste de Fuski)
   // =====================================================================
   let AC = null, NOISE = null;
+  const muet = () => TEL && F.Sfx && F.Sfx.prefs.mute;   // le bouton Son du menu mobile
   function ac() {
     if (!AC) {
       try {
@@ -129,7 +133,7 @@
     return AC;
   }
   function tone(f, dur, type = 'sine', f2 = null, vol = 0.05, delay = 0) {
-    const a = ac(); if (!a) return;
+    const a = ac(); if (!a || muet()) return;
     const t0 = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t0);
     if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
@@ -137,7 +141,7 @@
     o.connect(g).connect(a.destination); o.start(t0); o.stop(t0 + dur + 0.02);
   }
   function noise(dur, freq, vol, delay = 0) {
-    const a = ac(); if (!a || !NOISE) return;
+    const a = ac(); if (!a || !NOISE || muet()) return;
     const t0 = a.currentTime + delay, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
     s.buffer = NOISE; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.5;
     g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -205,6 +209,9 @@
     Promise.all(['r-garock-loin', 'r-opaline-loin', 'r-ocre-loin', 'r-brasier-loin', 'r-givre-loin', 'colosse', 'garock', 'opaline', 'ocre', 'brasier', 'givre', 'roc'].map(n => { const i = new Image(); i.src = '../../art/' + n + '.webp'; return i.decode().then(() => { ART[n] = i; }).catch(() => {}); }))
       .then(() => { for (const k in FONDS_CARTE) delete FONDS_CARTE[k]; if (jeu) jeu.fond = fondNiveau(jeu.n, jeu.L, mondeOf(jeu.n)); });
   }
+  function taille(w, h) { // changer la taille efface l'ardoise et remet le pinceau à zéro
+    if (w === W && h === H) return; W = w; H = h; cv.width = W * K; cv.height = H * K; ctx.scale(K, K);
+  }
   const feuille = () => { const c = document.createElement('canvas'); c.width = W * K; c.height = H * K; const g = c.getContext('2d'); if (K !== 1) g.scale(K, K); return [c, g]; };
   function decorPeint(g, i, fort) { // le monde, comme un vieux dessin au pastel sur l'ardoise : pâle, pour laisser lire la craie
     if (!BEAU) return;
@@ -233,12 +240,12 @@
       g.fillStyle = '#dffaff'; g.beginPath(); g.arc(W * 0.78, H * 0.3, 9, 0, Math.PI * 2); g.fill();
     } else if (i === 9) { // le Brouillon : les mondes d'avant, mélangés et aux couleurs fausses
       g.filter = 'sepia(1) saturate(4) hue-rotate(-8deg)'; astre('garock', W * 0.8, H * 0.24, 86, fort * 1.5); g.filter = 'hue-rotate(150deg) saturate(2)'; astre('colosse', W * 0.16, H * 0.24, 58, fort * 1.5); g.filter = 'none';
-      if (ART['r-ocre-loin']) { g.filter = 'hue-rotate(110deg) saturate(1.6)'; g.globalAlpha = fort * 1.2; g.drawImage(ART['r-ocre-loin'], 0, 0, 1350, 300, -60, H * 0.5, 1215, 270); g.filter = 'none'; }
+      if (ART['r-ocre-loin']) { g.filter = 'hue-rotate(110deg) saturate(1.6)'; g.globalAlpha = fort * 1.2; g.drawImage(ART['r-ocre-loin'], 0, 0, 1350, 300, -60, H > W ? H - 270 : H * 0.5, 1215, 270); g.filter = 'none'; }
       const R = rnd(4242); g.lineWidth = 2; for (let k = 0; k < 7; k++) { g.globalAlpha = fort * 0.9; g.strokeStyle = ['#ffd94a', '#4fe0b0', '#ff8f5a'][k % 3]; let x = R() * W, y = R() * H * 0.6; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 9; q++) { x += 14; y += (q % 2 ? -1 : 1) * (12 + R() * 12); g.lineTo(x, y); } g.stroke(); }
     } else if (i === 1) astre('garock', W * 0.8, H * 0.24, 92, fort * 1.2); else if (i === 2) { astre('colosse', W * 0.2, H * 0.2, 70, fort * 1.2); astre('garock', W * 0.86, H * 0.14, 20, fort * 1.2); } else { astre('colosse', W * 0.84, H * 0.2, 62, fort * 1.2); astre('opaline', W * 0.16, H * 0.15, 17, fort * 1.2); }
-    const r = ART[['r-garock-loin', 'r-opaline-loin', 'r-ocre-loin', 'r-brasier-loin', 'r-givre-loin', '-', '-', '-', '-', '-'][i] || 'r-garock-loin']; if (r) { g.globalAlpha = fort; g.drawImage(r, 0, 0, 1350, 300, -60, H * 0.5, 1215, 270); }
+    const r = ART[['r-garock-loin', 'r-opaline-loin', 'r-ocre-loin', 'r-brasier-loin', 'r-givre-loin', '-', '-', '-', '-', '-'][i] || 'r-garock-loin']; if (r) { g.globalAlpha = fort; g.drawImage(r, 0, 0, 1350, 300, -60, H > W ? H - 270 : H * 0.5, 1215, 270); }
     g.restore();
-    const v = g.createRadialGradient(W / 2, H * 0.46, H * 0.4, W / 2, H / 2, W * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,8,8,.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    const v = g.createRadialGradient(W / 2, H * 0.46, Math.min(W, H) * 0.4, W / 2, H / 2, Math.max(W, H) * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(4,8,8,.5)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
   const ROCS = {};
   function remplitRoche(g, p, col) { // la roche du jeu, teintée à la couleur de la craie du monde
@@ -324,7 +331,7 @@
     const [c, g] = feuille(), R = rnd(n * 7919);
     const [cTrait, cHach] = M.craie || ['#f3b58a', '#d98a5c'];
     ardoise(g, R, M.teinte || 'rgba(200,119,74,0.12)');
-    decorPeint(g, Math.floor((n - 1) / 10), 0.2);
+    decorPeint(g, L.monde != null ? L.monde : Math.floor((n - 1) / 10), 0.2);
     // petites étoiles à la craie dans le haut
     for (let i = 0; i < 26; i++) {
       const x = R() * W, y = R() * H * 0.55, s = 1 + R() * 2.2;
@@ -434,14 +441,14 @@
     if (monde != null) carte.monde = monde;
     jeu = null; carte.survol = null;
     particules.length = 0;
-    mode('carte');
+    mode('carte'); taille(PH.W, PH.H); document.documentElement.classList.remove('debout');
     $('bilan').classList.add('cache');
     $('banniere').classList.remove('anim');
     let tot = 0; const ecl = nbEclats();
     for (let n = 1; n <= 100; n++) tot += starsOf(n);
     $('totalEtoiles').textContent = tot; $('totalEclats').textContent = ecl;
     const [nom, sous] = MONDES[carte.monde];
-    $('surtitre').textContent = 'MINI-JEU · LE TRAIT DE MUSKI · CARTE DU MONDE ' + (carte.monde + 1);
+    $('surtitre').textContent = (TEL ? 'MONDE ' : 'MINI-JEU · LE TRAIT DE MUSKI · CARTE DU MONDE ') + (carte.monde + 1) + (TEL ? ' / 10' : '');
     $('titre').textContent = nom + ' — ' + sous;
     const pts = $('points'); pts.innerHTML = '';
     MONDES.forEach(([nm], i) => {
@@ -459,14 +466,15 @@
     if (m && C) {
       const finis = m.niveaux.slice(0, 10).filter((_, i) => rec(carte.monde * 10 + i + 1).fini).length;
       note = finis === 10 ? 'Constellation révélée : ' + C.nom : 'Constellation à révéler : ' + finis + ' / 10 niveaux finis';
-      if (carte.monde === 9 && finis === 10) note = rec(101).fini ? (tot === 300 ? '300 étoiles, et le premier trait est fini. Il ne manque plus rien.' : 'La route de craie est ouverte. Avec les 300 étoiles, elle irait encore plus vite (' + tot + ' / 300).') : ecl === 100 ? 'Une vieille ardoise est apparue, à droite…' : C.nom + ' · avec les 100 Éclats, on verrait autre chose (' + ecl + ' / 100)';
+      if (carte.monde === 9 && finis === 10) note = rec(101).fini ? (TEL && tot < 300 ? 'Le premier trait est fini. Étoiles : ' + tot + ' / 300' : tot === 300 ? '300 étoiles, et le premier trait est fini. Il ne manque plus rien.' : 'La route de craie est ouverte. Avec les 300 étoiles, elle irait encore plus vite (' + tot + ' / 300).') : ecl === 100 ? 'Une vieille ardoise est apparue, à droite…' : C.nom + ' · avec les 100 Éclats, on verrait autre chose (' + ecl + ' / 100)';
     } else note = 'Ce monde arrive bientôt.';
     $('noteCarte').textContent = note + (TEST ? ' · mode test, rien n\'est sauvegardé' : '');
   }
 
   function startLevel(n, sansBanniere) {
     const L = levelOf(n); if (!L) return;
-    carte.monde = idMonde(n); $('cadre').classList.toggle('secret', n === 101);
+    if (!debout(n)) carte.monde = idMonde(n); $('cadre').classList.toggle('secret', n === 101);
+    taille(L.W || PH.W, L.H || PH.H); document.documentElement.classList.toggle('debout', debout(n));
     const M = mondeOf(n);
     jeu = {
       n, L, M, P: new Partie(L), cur: null, bloque: false, recAff: null,
@@ -475,7 +483,7 @@
     particules.length = 0; if (L.noir) prepareNoir(n);
     mode('niveau');
     $('bilan').classList.add('cache');
-    $('surtitre').textContent = (n === 101 ? 'NIVEAU SECRET' : 'NIVEAU ' + n) + (n % 10 === 0 ? ' · ÉPREUVE' : '') + ' · ' + M.nom.toUpperCase();
+    $('surtitre').textContent = (n === 101 ? 'NIVEAU SECRET' : debout(n) ? 'NIVEAU ' + (n - 200) + ' / 20' : 'NIVEAU ' + n) + (debout(n) ? '' : (n % 10 === 0 ? ' · ÉPREUVE' : '') + ' · ' + M.nom.toUpperCase());
     $('titre').textContent = L.nom;
     hudKey = '';
     if (!sansBanniere) banniere(n, L.nom);
@@ -485,16 +493,20 @@
 
   function banniere(n, nom) {
     const b = $('banniere');
-    b.querySelector('.n').textContent = n === 101 ? 'Niveau secret' : 'Niveau ' + n + (n % 10 === 0 ? ' · Épreuve' : '');
+    b.querySelector('.n').textContent = n === 101 ? 'Niveau secret' : debout(n) ? 'Niveau ' + (n - 200) : 'Niveau ' + n + (n % 10 === 0 ? ' · Épreuve' : '');
     b.querySelector('.nom').textContent = nom;
     b.classList.remove('anim'); void b.offsetWidth; b.classList.add('anim');
     SND.ecrit();
   }
 
+  // sur téléphone, pas de clavier : « (Espace) », « (Z) », « (touche 2, rose) »… disparaissent des textes
+  const sansTouches = t => t.replace(/ \((?:Espace|[ZRM]|touche \d)\)/g, '').replace(/\(touche \d, /g, '(');
   function msg(t) {   // dans une petite fenêtre, une longue consigne se resserre au lieu d'être coupée
+    if (TEL) { $('msg').textContent = sansTouches(t); if (TJ.surMsg) TJ.surMsg(); return; }
     $('msg').textContent = t; ajusteMsg();
   }
   function ajusteMsg() {
+    if (TEL) return;
     const m = $('msg'); m.style.fontSize = '';
     for (let f = 12; f >= 9 && m.scrollHeight > m.clientHeight + 1; f -= 0.5) m.style.fontSize = f + 'px';
   }
@@ -525,7 +537,7 @@
     if (!plusieurs) return;
     for (const b of document.querySelectorAll('#encres button')) { b.classList.toggle('actif', b.dataset.e === P.encre); b.classList.toggle('cache', !P.encres.includes(b.dataset.e)); }
     const r = P.ressortsRestants();
-    $('nbRessort').textContent = r === Infinity ? '×1,5' : '×1,5 · ' + Math.max(0, r) + ' restant' + (r > 1 ? 's' : '');
+    $('nbRessort').textContent = TEL && r !== Infinity ? Math.max(0, r) + ' restant' + (r > 1 ? 's' : '') : r === Infinity ? '×1,5' : '×1,5 · ' + Math.max(0, r) + ' restant' + (r > 1 ? 's' : '');
   }
   function retry() { if (jeu && jeu.P.phase === 'run' && jeu.P.retry()) refresh(); }
   function undo() { if (jeu && jeu.P.undo()) { msg('Trait gommé, encre rendue.'); refresh(); } }
@@ -608,6 +620,16 @@
     if (P.events.length) { P.events.length = 0; refresh(); }
   }
 
+  // Les mots du bilan sur téléphone : rien sur la base ni les navettes, et un rappel discret du PC à la fin de chaque monde
+  function motTel(n, old, et0, nbE) {
+    if (n === 220) return 'C\'était le dernier. Muski a quelque chose à te montrer…';
+    if (debout(n)) return n === 210 && !old.fini ? 'Déjà la moitié ! Au bout du niveau 20, une surprise.' : '';
+    if (et0 < 300 && nbEtoiles() === 300 && rec(101).fini) return '300 étoiles, et le premier trait est fini. Il ne manque plus rien. Bip !';
+    if (n === 101) return 'Bip… biip. Quelqu\'un l\'avait commencé. On l\'a fini. Bip.';
+    if (nbE < 100 && nbEclats() === 100) return 'Les 100 Éclats du Signal sont réunis. Une vieille ardoise est apparue sur la carte du monde 10…';
+    return n % 10 === 0 && !old.fini ? 'Monde fini ! Muski t\'attend aussi sur PC : muski.eu' : '';
+  }
+
   function win(res) {
     const n = jeu.n; if (n === 101) SND.memoire(); else SND.gagne();
     const nbE = nbEclats(), et0 = nbEtoiles(), old = rec(n), L = jeu.L;
@@ -623,11 +645,12 @@
       { on: res.eclat || !!old.eclat, nouveau: res.eclat && !old.eclat, txt: res.eclat ? 'L\'Éclat du Signal, trouvé' : 'L\'Éclat du Signal' + (old.eclat ? ' (déjà trouvé)' : ', pas trouvé cette fois') }
     ];
     $('bilanListe').innerHTML = items.map(it => `<li class="${it.on ? 'on' : 'off'}"><span class="gros">★</span>${it.txt}${it.nouveau ? '<span class="nouveau">nouveau</span>' : ''}</li>`).join('');
-    $('bilanTitre').textContent = (n === 101 ? 'NIVEAU SECRET' : 'NIVEAU ' + n) + ' · ' + L.nom.toUpperCase() + ' · BILAN';
+    $('bilanTitre').textContent = (n === 101 ? 'NIVEAU SECRET' : 'NIVEAU ' + (debout(n) ? n - 200 : n)) + ' · ' + L.nom.toUpperCase() + ' · BILAN';
     $('bilanBadge').classList.toggle('cache', !res.unique || n === 101);
-    const mot = et0 < 300 && nbEtoiles() === 300 && rec(101).fini ? '300 étoiles ! La route de craie accélère : tes navettes vont 25 % plus vite. Va voir ton ami de craie…' : n === 101 ? 'Bip… biip. Quelqu\'un l\'avait commencé. On l\'a fini. Bip.' : nbE < 100 && nbEclats() === 100 ? 'Les 100 Éclats du Signal sont réunis. Une vieille ardoise est apparue sur la carte du monde 10…' : n === 100 && !old.fini ? 'Un morceau de craie t\'attend dans la vitrine de Muski, à la base.' : '';
+    const mot = TEL ? motTel(n, old, et0, nbE) : et0 < 300 && nbEtoiles() === 300 && rec(101).fini ? '300 étoiles ! La route de craie accélère : tes navettes vont 25 % plus vite. Va voir ton ami de craie…' : n === 101 ? 'Bip… biip. Quelqu\'un l\'avait commencé. On l\'a fini. Bip.' : nbE < 100 && nbEclats() === 100 ? 'Les 100 Éclats du Signal sont réunis. Une vieille ardoise est apparue sur la carte du monde 10…' : n === 100 && !old.fini ? 'Un morceau de craie t\'attend dans la vitrine de Muski, à la base.' : '';
     $('bilanMot').textContent = mot; $('bilanMot').classList.toggle('cache', !mot); $('bilanMot').classList.toggle('muski', n === 101);
-    $('bSuivant').classList.toggle('cache', !(levelOf(n + 1) && unlocked(n + 1)));
+    $('bSuivant').classList.toggle('cache', n !== 220 && !(levelOf(n + 1) && unlocked(n + 1)));
+    $('bSuivant').textContent = n === 220 ? 'La suite ›' : 'Niveau suivant'; $('bBilanNiveaux').textContent = debout(n) ? 'Niveaux' : 'Carte';
     msg(n === 101 ? 'Le trait de l\'Aube est entier. Merci d\'avoir joué jusqu\'ici.' : (n === 100 ? 'La grande balise est allumée. Tu es arrivé au bout du trait ! ' : '') + 'Record de craie sur ce niveau : ' + neu.best + '.');
     $('bFin').classList.toggle('cache', n !== 101);
     const j = jeu, montre = () => {
@@ -717,24 +740,25 @@
   function niveauSous(p) {
     const C = CONSTELLATIONS[carte.monde]; if (!C || !data(carte.monde)) return null;
     if (carte.monde === 9 && unlocked(101) && Math.abs(p.x - ARDOISE[0]) < 36 && Math.abs(p.y - ARDOISE[1]) < 34) return 101;
-    let best = null, d0 = 30;
+    let best = null, d0 = TEL ? 48 : 30;   // un doigt vise moins bien qu'une souris
     C.pts.forEach(([x, y], i) => {
       const n = carte.monde * 10 + i + 1, d = Math.hypot(p.x - x, p.y - y);
       if (d < d0 && unlocked(n) && levelOf(n)) { d0 = d; best = n; }
     });
     return best;
   }
+  let doigt = null;                  // le doigt (ou la souris) qui dessine
   cv.addEventListener('pointerdown', e => {
     ac();
     if (!jeu) { const n = niveauSous(pos(e)); if (n) startLevel(n); return; }
-    if (jeu.P.phase === 'won') return;
-    const p = pos(e);
+    if (jeu.P.phase === 'won' || jeu.cur) return;   // un deuxième doigt posé pendant un trait ne compte pas
+    const p = pos(e); doigt = e.pointerId;
     jeu.cur = jeu.P.begin(p.x, p.y);
     if (jeu.cur) cv.setPointerCapture(e.pointerId); else if (!jeu.P.events.length) SND.refus();
   });
   cv.addEventListener('pointermove', e => {
     if (!jeu) { carte.survol = niveauSous(pos(e)); cv.classList.toggle('survol', !!carte.survol); return; }
-    if (!jeu.cur) return;
+    if (!jeu.cur || e.pointerId !== doigt) return;
     const before = jeu.cur.pts.length;
     jeu.P.extend(jeu.cur, pos(e));
     if (jeu.cur.pts.length > before) {
@@ -745,7 +769,7 @@
     }
     if (jeu.cur.blocked && !jeu.cur.warned) { jeu.cur.warned = true; SND.refus(); if (jeu.cur.why === 'obstacle') msg('Le trait s\'arrête : on ne dessine ni dans la roche, ni sur la rouille (zone violette)' + (jeu.L.lave || jeu.L.montee ? ', ni dans la lave' : '') + (jeu.L.pieces || jeu.L.tapis || jeu.L.portails || jeu.L.bascules ? ', ni sur les machines' : '') + ', ni sur Muski.'); }
   });
-  const endStroke = () => { if (!jeu || !jeu.cur) return; jeu.P.end(jeu.cur); jeu.cur = null; refresh(); };
+  const endStroke = e => { if (!jeu || !jeu.cur || e.pointerId !== doigt) return; jeu.P.end(jeu.cur); jeu.cur = null; refresh(); };
   cv.addEventListener('pointerup', endStroke);
   cv.addEventListener('pointercancel', endStroke);
   cv.addEventListener('pointerleave', () => { if (!jeu) { carte.survol = null; cv.classList.remove('survol'); } });
@@ -755,12 +779,12 @@
   $('bRetry').onclick = retry;
   $('bUndo').onclick = undo;
   $('bReset').onclick = resetLevel;
-  $('bNiveaux').onclick = () => showCarte();
-  $('bBilanNiveaux').onclick = () => showCarte();
+  const versNiveaux = () => { if (jeu && debout(jeu.n) && TJ.surListe) TJ.surListe(); else showCarte(); };
+  $('bNiveaux').onclick = $('bBilanNiveaux').onclick = versNiveaux;
   $('bRejouer').onclick = resetLevel;
   $('bPasser').onclick = finFilm;
   $('bFin').onclick = () => { if (jeu) { const b = () => $('bilan').classList.remove('cache'); lanceFilm(nbEtoiles() === 300 ? () => lanceFilm(b, true) : b); } };
-  $('bSuivant').onclick = () => { if (jeu && levelOf(jeu.n + 1)) startLevel(jeu.n + 1); };
+  $('bSuivant').onclick = () => { if (jeu && jeu.n === 220) { if (TJ.surFin) TJ.surFin(); } else if (jeu && levelOf(jeu.n + 1)) startLevel(jeu.n + 1); };
   $('bPrec').onclick = () => { if (carte.monde > 0) showCarte(carte.monde - 1); };
   $('bSuiv').onclick = () => { if (carte.monde < MONDES.length - 1) showCarte(carte.monde + 1); };
   function prochainNiveau() {
@@ -1669,6 +1693,7 @@
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (pause) { requestAnimationFrame(frame); return; }
     majParticules(dt);
     if (film) imageFilm(dt);
     else if (jeu) {
@@ -1679,14 +1704,20 @@
       handleEvents();
       if (jeu) { dessinNiveau(now, dt); updateHUD(); }
     } else dessinCarte(now);
+    if (TJ.surImage) TJ.surImage(cv, jeu);
     requestAnimationFrame(frame);
   }
 
   // ----- Démarrage -----
+  const TJ = window.TRAIT_JEU = {
+    get jeu() { return jeu; }, get film() { return film; }, get save() { return SAVE; }, carte, startLevel, showCarte,   // pour les tests
+    // pour la version téléphone (telephone.js)
+    get pause() { return pause; }, set pause(v) { pause = !!v; }, SND, son: ac, nbEtoiles, nbEclats, rec, unlocked, levelOf, direct: Q.has('niveau'), indice() { if (jeu) msg(jeu.L.indice); }, surMsg: null, surImage: null,
+    starsOf, debout, surListe: null, surFin: null, get larg() { return W; }
+  };
   if (Q.has('niveau') && levelOf(+Q.get('niveau'))) startLevel(+Q.get('niveau'));
   else showCarte(0);
   requestAnimationFrame(frame);
-  window.TRAIT_JEU = { get jeu() { return jeu; }, get film() { return film; }, get save() { return SAVE; }, carte, startLevel, showCarte };   // pour les tests
 })();
 
 /* Bulles d'aide aux couleurs de Fuski (demande de Gabin, 17/12/2026), à la place de la bulle blanche du navigateur. */

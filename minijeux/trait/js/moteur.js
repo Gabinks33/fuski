@@ -269,6 +269,7 @@
   class Partie {
     constructor(level) {
       this.L = level;
+      this.W = level.W || PH.W; this.H = level.H || PH.H;   // niveaux « téléphone droit » (niveaux/debout.js) : plus hauts que larges
       this.terrain = [];
       for (const p of level.terrain) this.terrain.push(...polySegs(p, 'roche'));
       for (const p of level.ancien || []) for (let i = 1; i < p.length; i++) this.terrain.push({ ax: p[i - 1][0], ay: p[i - 1][1], bx: p[i][0], by: p[i][1], r: PH.inkR, mat: MAT.encre });   // niveau secret : le vieux trait de l'Aube, déjà là
@@ -397,7 +398,7 @@
       if ((this.chFondu || []).some(Boolean)) this.segs = this.segs.filter(s => s.ch == null || !this.chFondu[s.ch]);
       // pluie de cendres : où chaque colonne de pierres s'arrête (première roche ou premier trait dessous)
       const arret = c => {
-        let y = PH.H + 40;
+        let y = this.H + 40;
         for (const s of this.segs) {
           const a = Math.min(s.ax, s.bx), b = Math.max(s.ax, s.bx);
           if (b < c.x - c.r * 0.7 || a > c.x + c.r * 0.7) continue;
@@ -474,7 +475,7 @@
 
     canPlace(x, y, reflet) {
       const r = PH.inkR, L = this.L;
-      if (x < r || x > PH.W - r || y < r || y > PH.H - r) return false;
+      if (x < r || x > this.W - r || y < r || y > this.H - r) return false;
       for (const poly of L.terrain) if (insidePoly(x, y, poly)) return false;
       for (const poly of L.cristal || []) if (insidePoly(x, y, poly)) return false;
       if (!reflet) for (const poly of L.rouille || []) if (insidePoly(x, y, poly)) return false;
@@ -771,7 +772,7 @@
       if (L.astres && this.t > 12 && !this.stuckSaid) { this.stuckSaid = true; this.emit('tourneRond'); }
       if (L.rayon && toucheRayon(L.rayon, this.t, m)) { this.perd('rayon'); return; }
       if ((L.inverses || L.portails) && m.y < -300) { this.perd('envole'); return; }
-      if (m.y > PH.H + 60 || m.x < -60 || m.x > PH.W + 60) { this.perd(); return; }
+      if (m.y > this.H + 60 || m.x < -60 || m.x > this.W + 60) { this.perd(); return; }
     }
   }
 

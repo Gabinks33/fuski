@@ -1006,30 +1006,6 @@ kbd { font: 600 11px 'JetBrains Mono', monospace; background: var(--t2); border:
 .tipw:hover::after, .tipw:focus-within::after { opacity: 1; transform: none; }
 .tipw:hover::before, .tipw:focus-within::before { opacity: 1; }
 
-/* ---------- Version téléphone (js/mobile.js) : intro, puis invitation à jouer sur PC ---------- */
-body.is-mobile { overflow: auto; }
-body.is-mobile > *:not(.mob):not(.mob-video):not(#cine) { display: none !important; }
-.mob { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 24px 18px; box-sizing: border-box;
-  background: radial-gradient(120% 70% at 50% 0%, rgba(255, 181, 71, .14), transparent 60%), var(--bg); color: var(--ink); }
-.mob-carte { width: 100%; max-width: 440px; display: grid; gap: 18px; text-align: center; animation: mobIn .6s ease-out; }
-@keyframes mobIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.mob h1 { margin: 0; font: 700 clamp(48px, 16vw, 76px)/1 'Chakra Petch', sans-serif; letter-spacing: .18em; color: var(--ink); text-shadow: 0 0 28px rgba(255, 181, 71, .35); }
-.mob-pitch { margin: 0; font: 16px/1.55 'IBM Plex Sans', sans-serif; color: var(--mut); }
-.mob-pc { display: grid; grid-template-columns: 56px 1fr; gap: 14px; align-items: center; text-align: left; padding: 14px 16px;
-  border: 1px solid var(--ln2); border-radius: 10px; background: var(--t1); }
-.mob-pc svg { width: 56px; fill: none; stroke: var(--am); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.mob-pc p { margin: 0; font: 15px/1.5 'IBM Plex Sans', sans-serif; }
-.mob-pc b { color: var(--am); }
-.mob-invite { margin: 0; font: 16px/1.5 'IBM Plex Sans', sans-serif; }
-.mob-invite b { font: 700 20px 'JetBrains Mono', monospace; color: var(--mi); }
-.mob-invite span { color: var(--mut); font-size: 14px; }
-.mob-btns { display: grid; gap: 10px; }
-.mob-btns .btn { font-size: 16px; min-height: 48px; padding: 12px 18px; }
-.mob-video { position: fixed; inset: 0; z-index: 60; background: #000; display: grid; place-items: center; }
-.mob-video video { width: 100%; max-height: 100%; background: #000; }
-.mob-x { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 1; width: 44px; height: 44px; border: 0; border-radius: 50%;
-  background: rgba(255, 255, 255, .14); color: #fff; font-size: 20px; cursor: pointer; }
-
 /* ---------- Retours du test V1 (12/2026) ---------- */
 /* Muski doré : vitrine complète. Le dessin de Muski (index.html) lit ces couleurs. */
 .mk-or { --mk-corps: #ffc83d; --mk-pied: #c8871c; --mk-eclat: #fff3c4; }
@@ -1121,3 +1097,7 @@ a.btn { display: inline-block; text-decoration: none; }
 /* Alerte « passer en 2D » (js/qualite.js) : en bas, par-dessus un vol ou les Confins, sans cacher les consignes du haut */
 #alerte-2d { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 45; width: min(720px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--am); border-radius: 8px; background: #12181a; color: var(--ink); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); cursor: default; }
 #alerte-2d p { flex: 1 1 320px; margin: 0; font-size: 14px; line-height: 1.45; }
+/* La cinématique seule (cine.html), sur téléphone : un « Passer » discret, sans les touches du clavier */
+body.cineSeule { background: #04060a; }
+html body.cineSeule .cn-skip { padding: 9px 13px; font-size: 13px; opacity: .75; }
+body.cineSeule .cn-skip small { display: none; }

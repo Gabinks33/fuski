@@ -1,0 +1,131 @@
+/* Le trait de Muski · version téléphone (js/telephone.js). Tout est sous « html.tel » : rien ne change sur PC. */
+html.tel { --sg: env(safe-area-inset-left, 0px); --sd: env(safe-area-inset-right, 0px); --sh: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --col: 80px; background: #18201d; overscroll-behavior: none; }
+#tel, #telTourne { display: none; }
+html.tel body { -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; background: #101614; }
+html.tel #bulle { display: none; }
+.telCache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ----- Intro et menu ----- */
+html.tel #tel { position: fixed; inset: 0; z-index: 20; display: block; }
+html.tel[data-ecran="jeu"] #tel { display: none; }
+#telCv { position: absolute; inset: 0; width: 100%; height: 100%; cursor: default; touch-action: manipulation; }
+#telTouche { position: absolute; inset: 0; width: 100%; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: none; border: 0; color: #f1f4ef; font: 26px var(--craie-police); font-family: var(--craie-police); }
+#telTouche svg { width: 64px; fill: none; stroke: #f1f4ef; stroke-width: 2.6; stroke-linejoin: round; stroke-linecap: round; animation: telTape 1.6s ease-in-out infinite; }
+@keyframes telTape { 50% { transform: translateY(6px) scale(.94); } }
+html[data-ecran="touche"] #telTouche { display: flex; }
+#telMenu, #telBas { visibility: hidden; opacity: 0; transition: opacity .5s; }
+html[data-ecran="menu"] #telMenu, html[data-ecran="menu"] #telBas { visibility: visible; opacity: 1; }
+#telMenu { position: absolute; display: grid; gap: 10px; left: 50%; top: 56%; width: min(320px, 82vw); transform: translateX(-50%); }
+#telMenu .btn { min-height: 48px; font-size: 16px; }
+#telJouer { min-height: 62px !important; display: grid; place-content: center; }
+#telJouer b { font: 700 22px/1.1 var(--titre); letter-spacing: .1em; }
+#telJouer small { font: 600 12px/1.3 var(--titre); opacity: .8; }
+#telScore { margin: 0; text-align: center; font: 600 13px var(--mono); color: #a9bcb3; }
+#telScore b { color: var(--am); font-size: 16px; } #telScore i { font-style: normal; color: var(--cy); margin-left: 12px; }
+#telBas { position: absolute; left: calc(12px + var(--sg)); right: calc(12px + var(--sd)); bottom: calc(6px + var(--sb)); display: flex; align-items: center; gap: 4px; }
+#telBas button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; background: none; border: 0; color: #b9c9c1; font: 600 13px var(--titre); white-space: nowrap; }
+#telPC { margin-left: auto; color: #ffd08a !important; }
+#telPC svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+@media (orientation: landscape) { #telMenu { left: auto; right: calc(9vw + var(--sd)); top: 36%; width: min(310px, 40vw); transform: none; } }
+@media (orientation: landscape) and (max-height: 350px) { #telMenu { gap: 7px; } #telMenu .btn { min-height: 44px; } #telJouer { min-height: 54px !important; } }
+
+/* La fiche « Fuski sur PC » et la vidéo */
+#telFiche { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(3, 5, 5, .65); }
+#telFiche[hidden] { display: none; }
+#telFiche .fiche { position: relative; max-width: 420px; }
+#telFiche .fiche > b { display: block; font: 700 18px/1.2 var(--titre); padding-right: 40px; }
+#telFiche p { margin: 10px 0 16px; font-size: 15px; } #telFiche strong { color: var(--mi); }
+#telFiche .btn { min-height: 44px; flex: 1; }
+.telX { position: absolute; top: 6px; right: 6px; z-index: 1; width: 44px; height: 44px; border: 0; background: none; color: var(--ink); font-size: 18px; }
+#telFilm { position: fixed; inset: 0; z-index: 60; background: #000; display: grid; place-items: center; }
+#telFilm video { width: 100%; max-height: 100%; }
+#telFilm .telX { top: calc(8px + var(--sh)); right: calc(8px + var(--sd)); border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; }
+
+/* ----- « Tourne ton téléphone » ----- */
+html.tel[data-tourne] #telTourne { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 40%, #33403b, #18201d); color: #f1f4ef; }
+html[data-tourne="droit"] #telTourne g { animation-direction: reverse; }
+#telTourne svg { width: 130px; fill: none; stroke: #f1f4ef; stroke-width: 3; stroke-linecap: round; }
+#telTourne g { transform-origin: 60px 60px; animation: telTourne 2.4s ease-in-out infinite; }
+@keyframes telTourne { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+#telTourne p { margin: 0; font-size: 26px; } #telTourne .btn { min-height: 44px; }
+
+/* ----- En jeu ----- */
+html.tel #cadre {
+  --larg: min(calc((100vh - 14px) * 16 / 9), calc(100vw - 2 * var(--col) - 20px - var(--sg) - var(--sd)));
+  width: 100vw; height: 100vh; padding: 0 calc(6px + var(--sd)) 0 calc(6px + var(--sg)); border: 0; border-radius: 0; box-shadow: none; background: #101614;
+  display: grid; grid-template-columns: minmax(var(--col), 1fr) auto minmax(var(--col), 1fr); align-items: center; gap: 4px;
+}
+@supports (height: 100dvh) { html.tel #cadre { height: 100dvh; --larg: min(calc((100dvh - 14px) * 16 / 9), calc(100vw - 2 * var(--col) - 20px - var(--sg) - var(--sd))); } }
+html.tel #cadre > .barre { display: none; }
+html.tel .telCol { height: 100%; padding: 8px 0 calc(8px + var(--sb)); display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+html.tel #cadre.film .telCol > * { visibility: hidden; }
+html.tel .ico { width: 46px; height: 46px; }
+html.tel .telCol #bUndo { margin-top: auto; }
+html.tel .score { flex-direction: column; gap: 0; line-height: 1.1; }
+html.tel #etoilesNiveau span { font-size: 19px; letter-spacing: 1px; }
+html.tel #totalCarte { grid-template-columns: auto; text-align: center; gap: 1px; }
+html.tel #totalCarte small { font: 600 10px var(--mono); color: var(--mut); letter-spacing: .08em; }
+html.tel #craie { flex-direction: column; gap: 5px; width: 72px; } html.tel #craie small { display: none; }
+html.tel .jauge { width: 72px; margin-top: 12px; } html.tel #encreNb { min-width: 0; font-size: 12px; line-height: 1; }
+html.tel #encres { flex-direction: column; gap: 4px; width: 78px; }
+html.tel #encres button, html.tel #encres.quatre button { height: 38px; padding: 0 5px; gap: 5px; font-size: 10.5px; }
+html.tel #encres.quatre button { height: 34px; } html.tel #encres.quatre button:not(.actif) span { display: flex; }
+html.tel #encres .bt { width: 5px; height: 18px; flex: none; }
+html.tel .lacher { margin-top: auto; width: 78px; min-height: 60px; padding: 0; flex-direction: column; justify-content: center; gap: 2px; font-size: 13px; } html.tel .lacher kbd { display: none; }
+html.tel .nav { margin: auto 0; flex-direction: column; } html.tel #points { display: none; } html.tel .nav .ico { width: 60px; height: 60px; font-size: 30px; }
+html.tel .nav { flex-direction: column-reverse; }
+/* par-dessus l'ardoise */
+html.tel .ecran .titres { position: absolute; left: 14px; top: 8px; pointer-events: none; } html.tel .ecran .titres small { font-size: 9px; color: var(--mut); } html.tel .ecran #titre { font-size: 17px; }
+html.tel #noteCarte { text-shadow: 0 1px 3px #000; position: absolute; left: 14px; right: 14px; bottom: 8px; text-align: left; font-size: 11px; pointer-events: none; }
+html.tel #msg { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 28px); max-height: none; padding: 6px 12px; font-size: 13px; text-align: center; background: rgba(10, 16, 14, .86); border: 1px solid #3d564d; box-shadow: none; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 2; }
+html.tel #msg.voit { opacity: 1; }
+#telLoupe { display: none; } html.tel #telLoupe { display: block; position: absolute; top: 8px; left: 8px; width: 108px; height: 108px; border-radius: 50%; border: 2px solid rgba(255, 181, 71, .8); opacity: 0; pointer-events: none; z-index: 2; } html.tel #telLoupe.voit { opacity: 1; } html.tel #telLoupe.droite { left: auto; right: 8px; }
+/* le bilan prend tout l'écran, plus serré */
+html.tel #bilan { position: fixed; z-index: 8; padding: 6px calc(10px + var(--sd)) 6px calc(10px + var(--sg)); }
+html.tel #bilan .fiche { width: min(520px, 100%); max-height: calc(100vh - 12px); overflow-y: auto; padding: 10px 14px; }
+html.tel #bilan .lbl { margin-bottom: 4px; } html.tel #bilan .stamp { font-size: 19px; border-width: 2px; margin-bottom: 8px; }
+html.tel #bilanListe { margin-bottom: 8px; } html.tel #bilanListe li { padding: 4px 10px; margin-bottom: 4px; font-size: 13px; }
+html.tel #bilan .badge { margin-bottom: 8px; padding: 5px 10px; font-size: 12.5px; }
+html.tel #bilan .btn { min-height: 44px; flex: 1; white-space: nowrap; } html.tel #bPasser { min-height: 44px; }
+
+/* ----- Les 20 niveaux debout (22/12/2026) : l'ardoise en largeur, les boutons au-dessus et au-dessous ----- */
+html.tel.debout #cadre {
+  --autour: calc(142px + var(--sh) + var(--sb)); --larg: min(calc(100vw - 14px), calc((100vh - var(--autour)) * 540 / 840));
+  grid-template-columns: repeat(12, 1fr); grid-template-rows: auto auto auto auto; align-content: center; gap: 8px 4px; padding: calc(6px + var(--sh)) 8px calc(6px + var(--sb));
+}
+@supports (height: 100dvh) { html.tel.debout #cadre { --larg: min(calc(100vw - 14px), calc((100dvh - var(--autour)) * 540 / 840)); } }
+html.tel.debout #cadre:has(#encres:not(.cache)) { --autour: calc(190px + var(--sh) + var(--sb)); }
+html.tel.debout .telCol { display: contents; }
+html.tel.debout .ecran { grid-row: 2; grid-column: 1 / -1; justify-self: center; aspect-ratio: 540 / 840; }
+html.tel.debout #bNiveaux { grid-area: 1 / 1 / 2 / 3; } html.tel.debout #telAide { grid-area: 1 / 3 / 2 / 5; }
+html.tel.debout .score { grid-area: 1 / 5 / 2 / 9; flex-direction: row; justify-content: center; align-items: center; gap: 8px; }
+html.tel.debout #craie { grid-area: 1 / 9 / 2 / 13; width: 100%; } html.tel.debout .jauge { width: 100%; }
+html.tel.debout #encres { grid-area: 3 / 1 / 4 / 13; flex-direction: row; justify-content: center; width: 100%; gap: 8px; } html.tel.debout #encres button { height: 40px; flex: 1; max-width: 170px; font-size: 13px; justify-content: center; }
+html.tel.debout #bUndo { grid-area: 4 / 1 / 5 / 3; margin: 0; } html.tel.debout #bReset { grid-area: 4 / 3 / 5 / 5; } html.tel.debout #bRetry { grid-area: 4 / 5 / 5 / 7; }
+html.tel.debout .lacher { grid-area: 4 / 7 / 5 / 13; width: 100%; min-height: 56px; margin: 0; flex-direction: row; gap: 8px; font-size: 17px; }
+html.tel.debout #cadre .ico { justify-self: center; align-self: center; }
+html.tel.debout #banniere .n { font-size: 20px; } html.tel.debout #banniere .nom { font-size: clamp(26px, 9vw, 40px); text-align: center; }
+html.tel.debout #bilan .choix { flex-wrap: wrap; } html.tel.debout #bSuivant { flex: 1 0 100%; }
+
+/* La liste des 20 niveaux */
+#telListe, #telFin { position: absolute; inset: 0; display: none; padding: calc(12px + var(--sh)) calc(14px + var(--sd)) calc(12px + var(--sb)) calc(14px + var(--sg)); background: radial-gradient(circle at 50% 35%, #33403b, #18201d); color: #f1f4ef; overflow-y: auto; }
+html[data-ecran="liste"] #telListe { display: flex; flex-direction: column; gap: 14px; }
+#telListe .tete { display: flex; align-items: center; gap: 12px; } #telListe .tete b { font-size: 23px; font-weight: 400; } #telListe .tete span { margin-left: auto; font: 600 14px var(--mono); color: var(--am); white-space: nowrap; } #telListe .ico { font-size: 24px; flex: none; }
+#telListe .grille { flex: 1 1 0; min-height: 330px; max-height: 580px; margin: auto 0; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(58px, 1fr); gap: 10px; }
+#telListe .grille button { display: grid; place-content: center; gap: 2px; border: 2px solid rgba(241, 244, 239, .55); border-radius: 14px 11px 15px 10px; background: rgba(255, 255, 255, .04); color: #f1f4ef; font-family: var(--craie-police); }
+#telListe .grille b { font-size: 25px; font-weight: 400; line-height: 1.1; } #telListe .grille small { font-size: 13px; letter-spacing: 1px; color: rgba(255, 255, 255, .28); } #telListe .grille i { font-style: normal; color: var(--am); }
+#telListe .grille button:disabled { border-style: dashed; opacity: .38; } #telRevoir { min-height: 46px; flex: none; } #telRevoir[hidden] { display: none; }
+@media (orientation: landscape) { #telListe .grille { grid-template-columns: repeat(10, 1fr); min-height: 140px; max-height: 220px; } }
+
+/* La fin : la cinématique du jeu PC, puis « La suite se joue sur PC » */
+html[data-ecran="fin"] #telFin { display: block; }
+#telFin > div { display: none; } #telFin p { margin: 0; }
+#telFin[data-etape="avant"] .avant, #telFin[data-etape="apres"] .apres { min-height: 100%; max-width: 400px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; font-size: 16px; line-height: 1.45; }
+#telFin p, #telFin small { text-wrap: balance; }
+#telFin .craie { font-size: 29px; line-height: 1.2; } #telFin .btn { min-height: 52px; width: 100%; font-size: 16px; } #telFin small, #telFin .petit { font-size: 13px; color: #b9c9c1; }
+#telFin strong { font: 700 38px/1 var(--titre); color: var(--am); letter-spacing: .04em; } #telFin .petit { margin-top: -8px; }
+#telFin .choix { display: flex; gap: 18px; } #telFin .lien { min-height: 44px; padding: 0 8px; background: none; border: 0; color: #b9c9c1; font: 600 14px var(--titre); text-decoration: underline; }
+/* le cadre reste affiché dès le chargement (caché derrière) : un cadre « display: none » ne se prépare pas partout pareil */
+#telFin .cadreCine { display: grid; place-items: center; position: fixed; inset: 0; background: #04060a; visibility: hidden; pointer-events: none; }
+#telFin[data-etape="film"] .cadreCine { visibility: visible; pointer-events: auto; }
+#telFin iframe { border: 0; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; }
